@@ -29,6 +29,19 @@ interface WalkerEntity {
   isAnimal?: boolean;
 }
 
+interface LifeActor {
+  sprite: Phaser.GameObjects.Sprite;
+  spriteBase: string;
+  role: "kid" | "stroller" | "cat" | "dog_owner" | "dog" | "commuter" | "arcade_goer";
+  waypoints: { x: number; y: number; pause?: boolean; enterDoor?: boolean }[];
+  wpIdx: number;
+  speed: number;
+  waitTimer: number;
+  insideTimer: number;
+  randomOrder?: boolean;
+  scale: number;
+}
+
 interface CarEntity {
   sprite: Phaser.GameObjects.Sprite;
   brakeGlow: Phaser.GameObjects.Rectangle;
@@ -88,10 +101,16 @@ export class WorldScene extends Phaser.Scene {
   private bugs: WalkerEntity[] = [];
   private fountainSprite: Phaser.GameObjects.Image | null = null;
   private fountainGlow: Phaser.GameObjects.Image | null = null;
+  private fountainMistTimer = 0;
   private stallGlows: Phaser.GameObjects.Image[] = [];
   private fountainFrame = 0;
   private fountainTimer = 0;
   private walkers: WalkerEntity[] = [];
+  private lifeActors: LifeActor[] = [];
+  private leashGraphics: Phaser.GameObjects.Graphics | null = null;
+  private chatAdults: { sprite: Phaser.GameObjects.Sprite; bubble: Phaser.GameObjects.Text }[] = [];
+  private chatTimer = 0;
+  private chatSpeaker = 0;
   private animTick = 0;
   private isCompact = false;
   private bugsSquashed = 0;
@@ -143,6 +162,10 @@ export class WorldScene extends Phaser.Scene {
     this.npcPrompts.clear();
     this.bugs = [];
     this.walkers = [];
+    this.lifeActors = [];
+    this.leashGraphics = null;
+    this.chatAdults = [];
+    this.chatTimer = 0;
     this.fountainSprite = null;
     this.fountainGlow = null;
     this.stallGlows = [];
@@ -592,32 +615,181 @@ export class WorldScene extends Phaser.Scene {
       this.npcSprites.push({ def, sprite, spriteBase });
     }
 
-    // Wandering Ambient Pedestrians & Animals strolling around the Central Fountain Plaza!
-    const walkerSpecs: { base: string; nodeIdx: number; speed: number; isAnimal?: boolean }[] = [
-      { base: "npc_human_2", nodeIdx: 0, speed: 24 },
-      { base: "npc_human_3", nodeIdx: 2, speed: 22 },
-      { base: "animal_dog", nodeIdx: 1, speed: 30, isAnimal: true },
-      { base: "animal_cat", nodeIdx: 3, speed: 18, isAnimal: true },
-    ];
-    if (!this.isCompact) {
-      walkerSpecs.push({ base: "npc_human_4", nodeIdx: 5, speed: 21 });
-      walkerSpecs.push({ base: "npc_human_0", nodeIdx: 7, speed: 23 });
-    }
-    for (const w of walkerSpecs) {
-      const startNode = this.mapData.wanderNodes[w.nodeIdx % this.mapData.wanderNodes.length];
-      const sx = startNode.x * TILE_SIZE + TILE_SIZE / 2;
-      const sy = startNode.y * TILE_SIZE + TILE_SIZE / 2;
-      const sp = this.add.sprite(sx, sy, `${w.base}_0`).setScale(HD_DISPLAY_INV);
-      sp.setOrigin(0.5, 0.85);
-      sp.setDepth(sy);
-      this.walkers.push({
+    // Varied, Natural City-Life Scenarios (zero boring continuous loop, zero overcrowding!)
+    const makeActor = (
+      role: LifeActor["role"],
+      spriteBase: string,
+      waypoints: LifeActor["waypoints"],
+      speed: number,
+      scale = HD_DISPLAY_INV,
+      randomOrder = false,
+      startIdx = 0
+    ): LifeActor => {
+      const start = waypoints[startIdx % waypoints.length];
+      const sp = this.add
+        .sprite(start.x * TILE_SIZE + TILE_SIZE / 2, start.y * TILE_SIZE + TILE_SIZE / 2, `${spriteBase}_0`)
+        .setScale(scale)
+        .setOrigin(0.5, 0.85);
+      sp.setDepth(sp.y);
+      const actor: LifeActor = {
         sprite: sp,
-        spriteBase: w.base,
-        speed: w.speed,
-        nodeIdx: (w.nodeIdx + 1) % this.mapData.wanderNodes.length,
+        spriteBase,
+        role,
+        waypoints,
+        wpIdx: (startIdx + 1) % waypoints.length,
+        speed,
         waitTimer: Math.random() * 1.4,
-        isAnimal: w.isAnimal,
-      });
+        insideTimer: 0,
+        randomOrder,
+        scale,
+      };
+      this.lifeActors.push(actor);
+      return actor;
+    };
+
+    // 1. Two kids playfully chasing / pausing in NW corner of Central Park
+    makeActor(
+      "kid",
+      "npc_human_2",
+      [
+        { x: 27, y: 20 }, { x: 29, y: 21 }, { x: 30, y: 20 }, { x: 28, y: 21 },
+      ],
+      40,
+      HD_DISPLAY_INV * 0.78,
+      true,
+      0
+    );
+    makeActor(
+      "kid",
+      "npc_human_3",
+      [
+        { x: 29, y: 21 }, { x: 30, y: 20 }, { x: 28, y: 21 }, { x: 27, y: 20 },
+      ],
+      38,
+      HD_DISPLAY_INV * 0.78,
+      true,
+      2
+    );
+
+    // 2. Two adults chatting near SE park bench (alternating tiny conversation pips!)
+    const chatPos: [number, number, string, boolean][] = [
+      [34.3, 26.8, "npc_human_0", false],
+      [35.4, 26.8, "npc_human_4", true],
+    ];
+    chatPos.forEach(([tx, ty, base, flip], i) => {
+      const sp = this.add
+        .sprite(tx * TILE_SIZE, ty * TILE_SIZE, `${base}_0`)
+        .setScale(HD_DISPLAY_INV)
+        .setOrigin(0.5, 0.85)
+        .setFlipX(flip);
+      sp.setDepth(sp.y);
+      const bubble = this.add
+        .text(tx * TILE_SIZE, ty * TILE_SIZE - 26, i === 0 ? "•••" : "!", {
+          fontFamily: '"Space Grotesk", Inter, system-ui, sans-serif',
+          fontSize: "7px",
+          fontStyle: "bold",
+          color: "#0f172a",
+          backgroundColor: "rgba(255,252,246,0.92)",
+          padding: { x: 3.5, y: 1 },
+          resolution: 3,
+        })
+        .setOrigin(0.5, 1)
+        .setAlpha(i === 0 ? 0.95 : 0)
+        .setDepth(905);
+      this.chatAdults.push({ sprite: sp, bubble });
+    });
+
+    // 3. Person walking their golden dog on a real subtle leash along the south park edge!
+    this.leashGraphics = this.add.graphics().setDepth(4);
+    makeActor(
+      "dog_owner",
+      "npc_human_1",
+      [
+        { x: 28, y: 27, pause: true },
+        { x: 30, y: 27 },
+        { x: 33, y: 27, pause: true },
+        { x: 35, y: 27 },
+        { x: 31, y: 28, pause: true },
+      ],
+      20,
+      HD_DISPLAY_INV,
+      false,
+      0
+    );
+    makeActor(
+      "dog",
+      "animal_dog",
+      [{ x: 27.3, y: 27.1 }],
+      30,
+      HD_DISPLAY_INV,
+      false,
+      0
+    );
+
+    // 4. Relaxed solo park stroller pausing randomly around the fountain
+    makeActor(
+      "stroller",
+      "npc_human_4",
+      [
+        { x: 32, y: 20, pause: true },
+        { x: 36, y: 22, pause: true },
+        { x: 36, y: 25, pause: true },
+        { x: 27, y: 24, pause: true },
+        { x: 27, y: 22, pause: true },
+      ],
+      21,
+      HD_DISPLAY_INV,
+      true,
+      1
+    );
+
+    // 5. Relaxed ginger cat meandering & napping near sunny NE corner
+    makeActor(
+      "cat",
+      "animal_cat",
+      [
+        { x: 34, y: 20, pause: true },
+        { x: 35, y: 21, pause: true },
+        { x: 33, y: 21, pause: true },
+      ],
+      14,
+      HD_DISPLAY_INV,
+      true,
+      0
+    );
+
+    // 6. Desktop extras: Office commuter entering/leaving WORK & visitor entering/leaving ARCADE!
+    if (!this.isCompact) {
+      makeActor(
+        "commuter",
+        "npc_human_0",
+        [
+          { x: 22, y: 13 },
+          { x: 12, y: 13 },
+          { x: 12, y: 11, enterDoor: true },
+          { x: 12, y: 13 },
+          { x: 26, y: 13, pause: true },
+        ],
+        28,
+        HD_DISPLAY_INV,
+        false,
+        0
+      );
+      makeActor(
+        "arcade_goer",
+        "npc_human_3",
+        [
+          { x: 43, y: 23 },
+          { x: 46, y: 23 },
+          { x: 50, y: 26, enterDoor: true },
+          { x: 46, y: 27, pause: true },
+          { x: 43, y: 25 },
+        ],
+        26,
+        HD_DISPLAY_INV,
+        false,
+        0
+      );
     }
 
     // Express Metro Train on East track
@@ -1223,13 +1395,31 @@ export class WorldScene extends Phaser.Scene {
       y >= view.y - pad &&
       y <= view.y + view.height + pad;
 
-    // Animated 4-frame Central Fountain (culled when off-screen!)
+    // Animated 4-frame Central Fountain + delicate rising mist droplets (culled when off-screen!)
     if (this.fountainSprite && isNearView(this.fountainSprite.x, this.fountainSprite.y, 120)) {
       this.fountainTimer += dt;
-      if (this.fountainTimer > 0.22) {
+      if (this.fountainTimer > 0.16) {
         this.fountainTimer = 0;
         this.fountainFrame = (this.fountainFrame + 1) % 4;
         this.fountainSprite.setTexture(`city_fountain_${this.fountainFrame}`);
+      }
+      this.fountainMistTimer += dt;
+      if (this.fountainMistTimer > (this.isCompact ? 0.55 : 0.34)) {
+        this.fountainMistTimer = 0;
+        const mx = this.fountainSprite.x + (Math.random() - 0.5) * 18;
+        const my = this.fountainSprite.y - 26 + (Math.random() - 0.5) * 6;
+        const mist = this.add.circle(mx, my, 1.4 + Math.random() * 1.2, 0xe0f7ff, 0.62);
+        mist.setDepth(this.fountainSprite.depth + 6);
+        this.tweens.add({
+          targets: mist,
+          y: my - 10 - Math.random() * 6,
+          x: mx + (Math.random() - 0.5) * 12,
+          alpha: 0,
+          scale: 2.1,
+          duration: 900,
+          ease: "Sine.easeOut",
+          onComplete: () => mist.destroy(),
+        });
       }
     }
 
@@ -1254,9 +1444,14 @@ export class WorldScene extends Phaser.Scene {
           n.sprite.setTexture(`${n.spriteBase}_${this.waterFrame}`);
         }
       });
-      this.walkers.forEach((w) => {
-        if (isNearView(w.sprite.x, w.sprite.y, 60)) {
-          w.sprite.setTexture(`${w.spriteBase}_${this.waterFrame}`);
+      this.lifeActors.forEach((a) => {
+        if (a.sprite.visible && isNearView(a.sprite.x, a.sprite.y, 70)) {
+          a.sprite.setTexture(`${a.spriteBase}_${this.waterFrame}`);
+        }
+      });
+      this.chatAdults.forEach((c) => {
+        if (isNearView(c.sprite.x, c.sprite.y, 70)) {
+          c.sprite.setTexture(`${c.sprite.texture.key.replace(/_[01]$/, "")}_${this.waterFrame}`);
         }
       });
     }
@@ -1271,24 +1466,89 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    // Wandering Human Pedestrians & Animals strolling around the Central Fountain!
-    for (const w of this.walkers) {
-      w.waitTimer -= dt;
-      if (w.waitTimer > 0) continue;
-      const target = this.mapData.wanderNodes[w.nodeIdx];
+    // Alternating subtle chat pips between the two adults talking near the SE bench
+    if (this.chatAdults.length === 2) {
+      this.chatTimer += dt;
+      if (this.chatTimer > 2.8) {
+        this.chatTimer = 0;
+        this.chatSpeaker = 1 - this.chatSpeaker;
+        this.chatAdults.forEach((c, idx) => {
+          c.bubble.setAlpha(idx === this.chatSpeaker ? 0.92 : 0);
+        });
+      }
+    }
+
+    // Diverse organic city-life actor updates (kids playing, dog-walker w/ leash, commuters entering/leaving!)
+    const dogOwner = this.lifeActors.find((a) => a.role === "dog_owner");
+    const dogActor = this.lifeActors.find((a) => a.role === "dog");
+    for (const a of this.lifeActors) {
+      if (a.role === "dog") continue; // dog follows owner right below!
+      if (a.insideTimer > 0) {
+        a.insideTimer -= dt;
+        if (a.insideTimer <= 0) {
+          a.sprite.setVisible(true);
+          a.sprite.setAlpha(1);
+          a.wpIdx = (a.wpIdx + 1) % a.waypoints.length;
+        }
+        continue;
+      }
+      if (a.waitTimer > 0) {
+        a.waitTimer -= dt;
+        continue;
+      }
+      const target = a.waypoints[a.wpIdx];
       const tx = target.x * TILE_SIZE + TILE_SIZE / 2;
       const ty = target.y * TILE_SIZE + TILE_SIZE / 2;
-      const dx = tx - w.sprite.x;
-      const dy = ty - w.sprite.y;
+      const dx = tx - a.sprite.x;
+      const dy = ty - a.sprite.y;
       const dist = Math.hypot(dx, dy);
       if (dist < 4) {
-        w.nodeIdx = (w.nodeIdx + 1) % this.mapData.wanderNodes.length;
-        w.waitTimer = w.isAnimal ? 0.8 + Math.random() * 1.8 : 0.4 + Math.random() * 1.0;
+        if (target.enterDoor) {
+          // Commuter / visitor steps inside the building for a natural pause!
+          a.sprite.setVisible(false);
+          a.insideTimer = 4.5 + Math.random() * 4.5;
+          continue;
+        }
+        if (a.randomOrder && a.waypoints.length > 2) {
+          let nextIdx = Math.floor(Math.random() * a.waypoints.length);
+          if (nextIdx === a.wpIdx) nextIdx = (nextIdx + 1) % a.waypoints.length;
+          a.wpIdx = nextIdx;
+        } else {
+          a.wpIdx = (a.wpIdx + 1) % a.waypoints.length;
+        }
+        if (a.role === "kid") a.waitTimer = 0.25 + Math.random() * 0.9;
+        else if (a.role === "cat") a.waitTimer = 3.8 + Math.random() * 3.5;
+        else if (target.pause) a.waitTimer = 2.0 + Math.random() * 2.8;
+        else a.waitTimer = 0.3 + Math.random() * 0.8;
       } else {
-        w.sprite.x += (dx / dist) * w.speed * dt;
-        w.sprite.y += (dy / dist) * w.speed * dt;
-        w.sprite.setFlipX(dx < -0.5);
-        w.sprite.setDepth(w.sprite.y);
+        a.sprite.x += (dx / dist) * a.speed * dt;
+        a.sprite.y += (dy / dist) * a.speed * dt;
+        a.sprite.setFlipX(dx < -0.5);
+        a.sprite.setDepth(a.sprite.y);
+      }
+    }
+
+    // Golden dog follows its owner on a subtle leash!
+    if (dogOwner && dogActor && this.leashGraphics) {
+      const leadX = dogOwner.sprite.x + (dogOwner.sprite.flipX ? 11 : -11);
+      const leadY = dogOwner.sprite.y + 1;
+      const dx = leadX - dogActor.sprite.x;
+      const dy = leadY - dogActor.sprite.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 2) {
+        const move = Math.min(d, dogActor.speed * dt);
+        dogActor.sprite.x += (dx / d) * move;
+        dogActor.sprite.y += (dy / d) * move;
+        dogActor.sprite.setFlipX(dx < -0.4);
+      }
+      dogActor.sprite.setDepth(dogActor.sprite.y);
+      this.leashGraphics.clear();
+      if (isNearView(dogOwner.sprite.x, dogOwner.sprite.y, 120)) {
+        this.leashGraphics.lineStyle(1.0, 0x78350f, 0.7);
+        this.leashGraphics.beginPath();
+        this.leashGraphics.moveTo(dogOwner.sprite.x + (dogOwner.sprite.flipX ? -2 : 2), dogOwner.sprite.y - 6);
+        this.leashGraphics.lineTo(dogActor.sprite.x + (dogActor.sprite.flipX ? -3 : 3), dogActor.sprite.y - 4);
+        this.leashGraphics.strokePath();
       }
     }
 

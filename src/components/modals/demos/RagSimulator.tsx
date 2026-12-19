@@ -24,7 +24,7 @@ export default function RagSimulator() {
             RAG PIPELINE DEMO · DASHCLICKS
           </span>
         </div>
-        <span className="text-[10px] font-mono-code opacity-75">95% acc · DashClicks</span>
+        <span className="text-[10px] font-mono-code opacity-75">Example search flow</span>
       </div>
 
       <p className="text-[11px] opacity-80">

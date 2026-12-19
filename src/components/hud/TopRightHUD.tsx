@@ -174,7 +174,7 @@ export default function TopRightHUD() {
         </div>
 
         {mobileOpen && (
-          <div className="gta-panel-sm p-1.5 flex flex-col items-stretch gap-1 min-w-[132px]">
+          <div className="gta-panel-sm animate-panel-in p-1.5 flex flex-col items-stretch gap-1 min-w-[144px] shadow-xl">
             <button
               type="button"
               onClick={() => openAndCollapse("cv")}

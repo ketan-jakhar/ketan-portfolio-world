@@ -394,6 +394,12 @@ const INTERIOR_TEXTURE_KEYS = [
   "int_plaque",
   "int_stairs_up",
   "int_stairs_down",
+  "int_table",
+  "int_meeting_table",
+  "int_lamp_floor",
+  "int_cabinet",
+  "int_clock",
+  "int_arcade_cab",
 ];
 
 /** Generate lightweight outdoor world textures once (shared across the city). */
@@ -627,6 +633,148 @@ export function ensureInteriorTextures(scene: Phaser.Scene) {
     ctx.fill();
     register(scene, `int_stairs_${dir}`, c);
   });
+
+  // Cozy Coffee / Cafe Table with chairs, cup & notebook
+  {
+    const [c, ctx] = makeCanvas(28, 22);
+    shadowEllipse(ctx, 14, 19, 12.5, 3, 0.26);
+    // Side chairs
+    rrect(ctx, 2, 9, 4.5, 6.5, 1.2, "#475569");
+    strokeRRect(ctx, 2, 9, 4.5, 6.5, 1.2, "#0f172a", 0.65);
+    rrect(ctx, 21.5, 9, 4.5, 6.5, 1.2, "#475569");
+    strokeRRect(ctx, 21.5, 9, 4.5, 6.5, 1.2, "#0f172a", 0.65);
+    // Oak table top & legs
+    rrect(ctx, 7.5, 13, 1.8, 6, 0.5, "#451a03");
+    rrect(ctx, 18.7, 13, 1.8, 6, 0.5, "#451a03");
+    const wood = ctx.createLinearGradient(6, 5, 22, 13);
+    wood.addColorStop(0, "#d49b6a");
+    wood.addColorStop(1, "#9a5425");
+    rrect(ctx, 5.5, 5.5, 17, 9, 2.2, wood);
+    strokeRRect(ctx, 5.5, 5.5, 17, 9, 2.2, "#3b1c0a", 0.8);
+    // Mug & small open notebook
+    rrect(ctx, 8.2, 7.6, 4.5, 3.6, 0.5, "#f8fafc");
+    ctx.fillStyle = "#e2e8f0"; ctx.fillRect(10.4, 7.6, 0.5, 3.6);
+    rrect(ctx, 15.8, 8.2, 3, 3, 1, "#fef08a");
+    register(scene, "int_table", c);
+  }
+
+  // Wide Conference / Library Study Table with chairs & laptops
+  {
+    const [c, ctx] = makeCanvas(44, 24);
+    shadowEllipse(ctx, 22, 20.5, 20, 3.5, 0.28);
+    // Back chairs
+    [7, 19.5, 32].forEach((cx) => {
+      rrect(ctx, cx, 2, 5, 5, 1.2, "#334155");
+      strokeRRect(ctx, cx, 2, 5, 5, 1.2, "#0f172a", 0.6);
+    });
+    // Table legs
+    rrect(ctx, 6, 14, 2.4, 6.5, 0.6, "#3b1c0a");
+    rrect(ctx, 35.6, 14, 2.4, 6.5, 0.6, "#3b1c0a");
+    // Wood top
+    const top = ctx.createLinearGradient(2, 5, 42, 16);
+    top.addColorStop(0, "#c88a55");
+    top.addColorStop(1, "#85451b");
+    rrect(ctx, 2.5, 5.8, 39, 10, 2.2, top);
+    strokeRRect(ctx, 2.5, 5.8, 39, 10, 2.2, "#3b1c0a", 0.85);
+    // Laptops & notepad
+    rrect(ctx, 7.5, 8.2, 6.2, 4.2, 0.6, "#1e293b");
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(8.2, 8.8, 4.8, 2.6);
+    rrect(ctx, 19, 8.6, 5.5, 3.8, 0.5, "#f8fafc");
+    rrect(ctx, 30, 8.2, 6.2, 4.2, 0.6, "#1e293b");
+    ctx.fillStyle = "#a78bfa"; ctx.fillRect(30.7, 8.8, 4.8, 2.6);
+    register(scene, "int_meeting_table", c);
+  }
+
+  // Tall Standing Floor Lamp with warm shade
+  {
+    const [c, ctx] = makeCanvas(16, 28);
+    shadowEllipse(ctx, 8, 25, 4.8, 1.6, 0.24);
+    rrect(ctx, 4.5, 22.8, 7, 2.4, 1, "#334155");
+    rrect(ctx, 7.1, 8, 1.8, 15.5, 0.6, "#475569");
+    const shade = ctx.createLinearGradient(2, 2, 14, 10);
+    shade.addColorStop(0, "#fef9c3");
+    shade.addColorStop(1, "#f59e0b");
+    ctx.fillStyle = shade;
+    ctx.beginPath();
+    ctx.moveTo(4.4, 2);
+    ctx.lineTo(11.6, 2);
+    ctx.lineTo(13.5, 9.5);
+    ctx.lineTo(2.5, 9.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    register(scene, "int_lamp_floor", c);
+  }
+
+  // Low Sideboard Credenza / Storage Cabinet
+  {
+    const [c, ctx] = makeCanvas(28, 20);
+    shadowEllipse(ctx, 14, 18, 12.5, 2.4, 0.24);
+    rrect(ctx, 2, 6, 24, 11, 1.6, "#6b3714");
+    strokeRRect(ctx, 2, 6, 24, 11, 1.6, "#2b1204", 0.8);
+    rrect(ctx, 3.5, 7.8, 9.6, 7.2, 0.8, "#9a5425");
+    rrect(ctx, 14.9, 7.8, 9.6, 7.2, 0.8, "#9a5425");
+    ctx.fillStyle = "#fde68a";
+    ctx.fillRect(11.2, 10.6, 1.2, 1.6);
+    ctx.fillRect(15.6, 10.6, 1.2, 1.6);
+    // Tiny potted succulent & books on top
+    rrect(ctx, 5, 2.6, 4.5, 3.6, 0.5, "#38bdf8");
+    rrect(ctx, 18, 3.2, 4, 3, 0.8, "#c2410c");
+    ctx.fillStyle = "#22c55e";
+    ctx.beginPath(); ctx.arc(20, 2.2, 2.4, 0, Math.PI * 2); ctx.fill();
+    register(scene, "int_cabinet", c);
+  }
+
+  // Minimalist Wall Clock
+  {
+    const [c, ctx] = makeCanvas(14, 14);
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath(); ctx.arc(7, 7, 6.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath(); ctx.arc(7, 7, 4.9, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.0;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(7, 7); ctx.lineTo(7, 3.8);
+    ctx.moveTo(7, 7); ctx.lineTo(9.8, 7.8);
+    ctx.stroke();
+    register(scene, "int_clock", c);
+  }
+
+  // Upright Retro Neon Arcade Cabinet
+  {
+    const [c, ctx] = makeCanvas(20, 28);
+    shadowEllipse(ctx, 10, 25, 8.2, 2.5, 0.3);
+    const cab = ctx.createLinearGradient(2, 2, 18, 24);
+    cab.addColorStop(0, "#312e81");
+    cab.addColorStop(1, "#0f0720");
+    rrect(ctx, 2.2, 1.8, 15.6, 23, 2.2, cab);
+    strokeRRect(ctx, 2.2, 1.8, 15.6, 23, 2.2, "#ec4899", 0.9);
+    // Glowing top marquee
+    rrect(ctx, 3.8, 3.1, 12.4, 3.4, 0.8, "#f472b6");
+    ctx.fillStyle = "#fef08a"; ctx.fillRect(5.2, 4.2, 9.6, 1.2);
+    // Bright CRT screen
+    rrect(ctx, 4, 7.6, 12, 8.5, 1, "#020617");
+    const crt = ctx.createLinearGradient(4, 8, 16, 16);
+    crt.addColorStop(0, "#38bdf8");
+    crt.addColorStop(1, "#34d399");
+    rrect(ctx, 4.8, 8.4, 10.4, 6.9, 0.8, crt);
+    // Control deck with joystick & buttons
+    rrect(ctx, 3.2, 16.5, 13.6, 3.2, 0.8, "#1e1b4b");
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath(); ctx.arc(6.5, 17.8, 1.1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath(); ctx.arc(11.6, 18.0, 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath(); ctx.arc(13.6, 17.6, 0.8, 0, Math.PI * 2); ctx.fill();
+    // Coin slot
+    rrect(ctx, 8.2, 21.2, 3.6, 2.4, 0.5, "#090d16");
+    ctx.fillStyle = "#fb923c"; ctx.fillRect(9.5, 21.8, 1, 1.2);
+    register(scene, "int_arcade_cab", c);
+  }
 }
 
 /** Release interior-only GPU textures when returning outdoors to keep memory low. */
@@ -1889,6 +2037,65 @@ function generatePropTextures(scene: Phaser.Scene) {
     ctx.arc(8, 1.8, 1.8, 0, Math.PI * 2);
     ctx.fill();
     register(scene, "prop_fence_pillar", c);
+  }
+
+  // Fancy Architectural Concrete Park Balustrade Fence (horizontal, 16×16 logical)
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    shadowEllipse(ctx, 8, 14.5, 8, 1.4, 0.22);
+    // Low beveled plinth base
+    rrect(ctx, 0, 10.6, 16, 4.2, 0.4, "#64748b");
+    strokeRRect(ctx, 0, 10.6, 16, 4.2, 0.4, "#1e293b", 0.55);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(0, 10.8, 16, 1.2);
+    // Sculpted concrete balusters
+    [2, 6, 10, 13.5].forEach((bx) => {
+      rrect(ctx, bx, 5.2, 2, 5.8, 0.6, "#e2e8f0");
+      strokeRRect(ctx, bx, 5.2, 2, 5.8, 0.6, "#334155", 0.45);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(bx + 1.1, 5.8, 0.6, 4.8);
+    });
+    // Top cap rail with sunlit lip
+    rrect(ctx, 0, 3.6, 16, 2.4, 0.5, "#94a3b8");
+    strokeRRect(ctx, 0, 3.6, 16, 2.4, 0.5, "#1e293b", 0.55);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(0, 3.8, 16, 0.9);
+    register(scene, "prop_concrete_fence_h", c);
+  }
+
+  // Fancy Architectural Concrete Park Balustrade Fence (vertical, 16×16 logical)
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    shadowEllipse(ctx, 8.5, 8, 3.2, 8, 0.2);
+    rrect(ctx, 5.5, 0, 5, 16, 0.5, "#64748b");
+    strokeRRect(ctx, 5.5, 0, 5, 16, 0.5, "#1e293b", 0.55);
+    rrect(ctx, 6.2, 0, 3.6, 16, 0.4, "#cbd5e1");
+    [2, 7, 12].forEach((by) => {
+      rrect(ctx, 6.6, by, 2.8, 2.2, 0.5, "#f1f5f9");
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(6.6, by + 2.2, 2.8, 0.7);
+    });
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(6.4, 0, 0.9, 16);
+    register(scene, "prop_concrete_fence_v", c);
+  }
+
+  // Sleek Fancy Concrete Corner / Gate Pillar (no clunky brass ball — modern recessed cap!)
+  {
+    const [c, ctx] = makeCanvas(16, 20);
+    shadowEllipse(ctx, 8.5, 17.8, 6.2, 1.8, 0.26);
+    rrect(ctx, 3, 4.5, 10, 13, 1.1, "#64748b");
+    strokeRRect(ctx, 3, 4.5, 10, 13, 1.1, "#1e293b", 0.65);
+    rrect(ctx, 4.2, 6, 7.6, 10, 0.8, "#cbd5e1");
+    rrect(ctx, 4.6, 6.4, 3.4, 9.2, 0.5, "#e2e8f0");
+    // Recessed stepped cap
+    rrect(ctx, 1.8, 2.5, 12.4, 2.8, 0.7, "#94a3b8");
+    strokeRRect(ctx, 1.8, 2.5, 12.4, 2.8, 0.7, "#1e293b", 0.6);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(2.2, 2.8, 11.6, 0.9);
+    // Tiny warm recessed bollard light slot
+    rrect(ctx, 6.4, 8.8, 3.2, 1.6, 0.5, "#fef08a");
+    register(scene, "prop_concrete_pillar", c);
   }
 
   // Cozy Market / Chai Street Stalls (scalloped awnings + cast underside shadow + warm bulbs!)

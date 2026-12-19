@@ -69,7 +69,7 @@ function ModalFrame({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`gta-panel-sm w-full ${
+        className={`gta-panel-sm animate-panel-in w-full ${
           wide ? "max-w-4xl" : "max-w-2xl"
         } max-h-[90dvh] flex flex-col overflow-hidden ${isPrintCv ? "print-cv-card" : ""}`}
         style={{
@@ -676,28 +676,21 @@ export default function ModalManager() {
   if (modal.type === "stats") {
     return (
       <ModalFrame
-        title="PRODUCTION IMPACT SCOREBOARD"
-        subtitle="Verified numbers across Ketan's CV"
+        title="Achievements & Highlights"
+        subtitle="Key work across past teams"
         accent="#10b981"
         onClose={closeModal}
       >
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {PROFILE.tickerMetrics.map((m) => (
-            <div
-              key={`${m.company}-${m.label}`}
-              className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-center"
+        <ul className="space-y-2.5">
+          {PROFILE.achievements.map((item) => (
+            <li
+              key={item}
+              className="rounded-lg border border-stone-300/60 dark:border-slate-700 bg-white/60 dark:bg-slate-900/60 px-3.5 py-2.5 text-xs leading-relaxed"
             >
-              <div className="font-pixel text-base gta-cash">{m.value}</div>
-              <div className="text-[10px] font-mono-code opacity-85 mt-1">{m.label}</div>
-              <div className="text-[9.5px] font-mono-code font-semibold text-amber-700 dark:text-amber-300 mt-1">
-                {m.company}
-              </div>
-            </div>
+              {item}
+            </li>
           ))}
-        </div>
-        <p className="mt-4 text-[11px] gta-muted font-mono-code">
-          {discoveredZones.length}/{EXPLORABLE_ZONE_IDS.length} buildings explored · Keys 0–7 to warp
-        </p>
+        </ul>
       </ModalFrame>
     );
   }

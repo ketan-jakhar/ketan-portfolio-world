@@ -50,6 +50,9 @@ export interface PropPlacement {
     | "scooter"
     | "fence_h"
     | "fence_pillar"
+    | "concrete_fence_h"
+    | "concrete_fence_v"
+    | "concrete_pillar"
     | "stall_amber"
     | "stall_blue"
     | "noticeboard"
@@ -170,13 +173,19 @@ export function buildWorldMap(): WorldMapData {
   solidGrid[fountain.tileY + fountain.h - 1][fountain.tileX] = false;
   solidGrid[fountain.tileY + fountain.h - 1][fountain.tileX + fountain.w - 1] = false;
 
-  // Lush botanical grass beds on both sides of the fountain plaza (around carts & flowers!)
-  fillRect(24, 19, 2, 3, "grass");
-  fillRect(24, 26, 2, 3, "grass");
-  fillRect(38, 19, 2, 3, "grass");
-  fillRect(38, 26, 2, 3, "grass");
-  tiles[24][25] = "grass";
-  tiles[24][38] = "grass";
+  // Single clean inner grass strip framing the entire Central Park (1 row only, zero doubled rows!)
+  for (let c = 25; c <= 38; c++) {
+    if (c < 30 || c > 33) {
+      tiles[18][c] = "grass";
+      tiles[29][c] = "grass";
+    }
+  }
+  for (let r = 19; r <= 28; r++) {
+    if (r < 22 || r > 25) {
+      tiles[r][25] = "grass";
+      tiles[r][38] = "grass";
+    }
+  }
 
   // =========================================================================
   // SURROUNDING COHESIVE SIDEWALK BLOCKS (clustered closely around center!)
@@ -398,9 +407,9 @@ export function buildWorldMap(): WorldMapData {
     [20, 30], [23, 30], [40, 30], [43, 30],
   ].forEach(([x, y]) => addProp({ kind: "traffic", tileX: x, tileY: y, solid: true }));
 
-  // Benches arranged naturally around the Central Fountain Plaza & side parks
+  // Benches arranged naturally inside Central Park & side plazas
   [
-    [26, 20], [37, 20], [26, 27], [37, 27],
+    [28, 19], [35, 19], [27, 27], [36, 27],
     [16, 27], [46, 27], [22, 34], [40, 34],
   ].forEach(([x, y]) => addProp({ kind: "bench", tileX: x, tileY: y, solid: true }));
 
@@ -429,16 +438,16 @@ export function buildWorldMap(): WorldMapData {
     [45, 41], [47, 41], [49, 41], [51, 41], [53, 41],
   ].forEach(([x, y]) => addProp({ kind: "bush", tileX: x, tileY: y, solid: true }));
 
-  // Colorful flower planters around the Central Fountain Plaza (solid opaque props!)
+  // Colorful flower planters symmetrically framing the North & South park entrances
   [
-    [28, 19], [35, 19], [28, 28], [35, 28],
-    [25, 24], [38, 24], [26, 35], [36, 35],
+    [29, 19], [34, 19], [29, 28], [34, 28],
+    [26, 35], [36, 35],
   ].forEach(([x, y]) => addProp({ kind: "flower", tileX: x, tileY: y, solid: true }));
 
-  // Cohesive Streetlamps (solid iron poles!)
+  // Cohesive Streetlamps (shifted cleanly clear of park fence corners!)
   const lanternCoords = [
     [6, 14], [15, 14], [26, 14], [36, 14], [45, 14], [53, 14],
-    [24, 18], [39, 18], [24, 29], [39, 29],
+    [23, 18], [40, 18], [23, 29], [40, 29],
     [8, 30], [17, 30], [46, 30], [54, 30],
     [24, 33], [38, 33], [17, 33], [44, 33],
   ];
@@ -452,20 +461,34 @@ export function buildWorldMap(): WorldMapData {
   addProp({ kind: "server", tileX: 17, tileY: 9, solid: true });
   addProp({ kind: "server", tileX: 37, tileY: 9, solid: true });
 
-  // Ornate Wrought-Iron Plaza Fences & Stone Gate Pillars framing Central Fountain Square
-  // (Wide open cardinal entrance gates at x=30..33!)
+  // OUTER RING: Fancy architectural concrete balustrade fence & bollard pillars
+  // (Wide open cardinal entrances at x=30..33 N/S and y=22..25 W/E!)
   [25, 26, 27, 28, 35, 36, 37, 38].forEach((x) => {
-    addProp({ kind: "fence_h", tileX: x, tileY: 17, solid: true });
-    addProp({ kind: "fence_h", tileX: x, tileY: 30, solid: true });
+    addProp({ kind: "concrete_fence_h", tileX: x, tileY: 17, solid: true });
+    addProp({ kind: "concrete_fence_h", tileX: x, tileY: 30, solid: true });
+  });
+  [18, 19, 20, 21, 26, 27, 28, 29].forEach((y) => {
+    addProp({ kind: "concrete_fence_v", tileX: 24, tileY: y, solid: true });
+    addProp({ kind: "concrete_fence_v", tileX: 39, tileY: y, solid: true });
   });
   [
     [24, 17], [29, 17], [34, 17], [39, 17],
     [24, 30], [29, 30], [34, 30], [39, 30],
-  ].forEach(([x, y]) => addProp({ kind: "fence_pillar", tileX: x, tileY: y, solid: true }));
+  ].forEach(([x, y]) => addProp({ kind: "concrete_pillar", tileX: x, tileY: y, solid: true }));
 
-  // Cozy Market / Chai Street Stalls framing the Fountain Square
-  addProp({ kind: "stall_amber", tileX: 25, tileY: 21, solid: true });
-  addProp({ kind: "stall_blue", tileX: 38, tileY: 21, solid: true });
+  // INNER RING: Single crisp row of grass hedge fencing inside the concrete balustrade!
+  [25, 26, 27, 28, 29, 34, 35, 36, 37, 38].forEach((x) => {
+    addProp({ kind: "bush", tileX: x, tileY: 18, solid: true });
+    addProp({ kind: "bush", tileX: x, tileY: 29, solid: true });
+  });
+  [19, 20, 21, 26, 27, 28].forEach((y) => {
+    addProp({ kind: "bush", tileX: 25, tileY: y, solid: true });
+    addProp({ kind: "bush", tileX: 38, tileY: y, solid: true });
+  });
+
+  // Cozy Market / Chai Street Stalls neatly inside the park corners (clear of grass ring!)
+  addProp({ kind: "stall_amber", tileX: 26, tileY: 20, solid: true });
+  addProp({ kind: "stall_blue", tileX: 37, tileY: 20, solid: true });
 
   // Community Notice Boards, Vintage Postbox & Birdhouses (clean non-overlapping spots!)
   addProp({ kind: "noticeboard", tileX: 23, tileY: 13, solid: true });
@@ -474,17 +497,6 @@ export function buildWorldMap(): WorldMapData {
   addProp({ kind: "birdhouse", tileX: 19, tileY: 12, solid: true });
   addProp({ kind: "birdhouse", tileX: 43, tileY: 12, solid: true });
   addProp({ kind: "birdhouse", tileX: 24, tileY: 34, solid: true });
-
-  // Lush grass hedge fencing framing both side cart & flower beds around the Central Fountain Plaza
-  // (Leaves cardinal crosswalk promenades at rows 22–25 wide open & walkable!)
-  [
-    // West side grass fencing
-    [24, 19], [24, 20], [24, 21], [25, 19], [25, 20],
-    [24, 26], [24, 27], [24, 28], [25, 26], [25, 27], [25, 28],
-    // East side grass fencing
-    [39, 19], [39, 20], [39, 21], [38, 19], [38, 20],
-    [39, 26], [39, 27], [39, 28], [38, 26], [38, 27], [38, 28],
-  ].forEach(([x, y]) => addProp({ kind: "bush", tileX: x, tileY: y, solid: true }));
 
   // Cute Parked Scooters / Vespas outside Arcade & Hobbies (no overlap with benches!)
   addProp({ kind: "scooter", tileX: 45, tileY: 27, solid: true });

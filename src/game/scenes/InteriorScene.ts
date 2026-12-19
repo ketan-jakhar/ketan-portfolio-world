@@ -145,10 +145,34 @@ export class InteriorScene extends Phaser.Scene {
       const sprite = this.add.image(px, py, `int_${d.prop}`).setScale(HD_DISPLAY_INV);
       sprite.setOrigin(0.5, 0.88);
       sprite.setDepth(py);
-      if (d.solid) this.solidGrid[d.tileY][d.tileX] = true;
+      if (d.solid) {
+        this.solidGrid[d.tileY][d.tileX] = true;
+        if (d.prop === "meeting_table") {
+          if (d.tileX - 1 > 0) this.solidGrid[d.tileY][d.tileX - 1] = true;
+          if (d.tileX + 1 < bp.cols - 1) this.solidGrid[d.tileY][d.tileX + 1] = true;
+        }
+      }
       if (d.prop === "server") {
         const led = this.add.rectangle(px - 2, py - 12, 2, 2, 0x38bdf8, 1).setDepth(py + 2);
         this.ledDots.push(led);
+      } else if (d.prop === "lamp_floor") {
+        // Warm cozy radial light pool radiating around standing lamps!
+        this.add
+          .image(px, py - 18, "fx_glow")
+          .setTint(0xfde68a)
+          .setScale(3.1)
+          .setAlpha(0.32)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(1.9);
+      } else if (d.prop === "arcade_cab") {
+        // Neon floor reflection glow beneath arcade machines!
+        this.add
+          .image(px, py - 4, "fx_glow")
+          .setTint(0xec4899)
+          .setScale(2.1)
+          .setAlpha(0.24)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(1.8);
       }
     });
 
@@ -469,13 +493,25 @@ export class InteriorScene extends Phaser.Scene {
   private renderWalls(bp: InteriorBlueprint, roomW: number, roomH: number) {
     this.add.rectangle(roomW / 2, TILE_SIZE, roomW, TILE_SIZE * 2, bp.wallHex).setDepth(1);
     this.add.rectangle(roomW / 2, 4, roomW, 8, bp.wallTopHex).setDepth(2);
-    // Crisp wall-floor baseboard & shadow
-    this.add.rectangle(roomW / 2, TILE_SIZE * 2 + 3, roomW - TILE_SIZE * 2, 6, 0x000000, 0.22).setDepth(1.2);
-    this.add.rectangle(roomW / 2, TILE_SIZE * 2 - 1, roomW - TILE_SIZE * 2, 2, 0xf8fafc, 0.24).setDepth(1.5);
+    // Crisp wall-floor baseboard & ambient occlusion along ALL 4 walls
+    this.add.rectangle(roomW / 2, TILE_SIZE * 2 + 3, roomW - TILE_SIZE * 2, 6, 0x000000, 0.24).setDepth(1.2);
+    this.add.rectangle(roomW / 2, TILE_SIZE * 2 - 1, roomW - TILE_SIZE * 2, 2, 0xf8fafc, 0.26).setDepth(1.5);
+    this.add.rectangle(TILE_SIZE + 2, roomH / 2, 4, roomH - TILE_SIZE * 2, 0x000000, 0.16).setDepth(1.2);
+    this.add.rectangle(roomW - TILE_SIZE - 2, roomH / 2, 4, roomH - TILE_SIZE * 2, 0x000000, 0.16).setDepth(1.2);
 
-    // Bottom wall frame with doorway gap
+    // Subtle corner architectural pilasters
+    [TILE_SIZE, roomW - TILE_SIZE].forEach((cx) => {
+      this.add.rectangle(cx, TILE_SIZE + 2, 6, TILE_SIZE * 2 + 2, bp.wallTopHex, 0.9).setDepth(2.2);
+    });
+
+    // Bottom wall frame with doorway trim jambs
     for (let c = 0; c < bp.cols; c++) {
-      if (c === bp.exitTile.x) continue;
+      if (c === bp.exitTile.x) {
+        // Subtle timber doorway frame flanking the exit
+        this.add.rectangle(c * TILE_SIZE + 1, (bp.rows - 1) * TILE_SIZE + TILE_SIZE / 2, 2.5, TILE_SIZE, 0xd9a066).setDepth(2);
+        this.add.rectangle((c + 1) * TILE_SIZE - 1, (bp.rows - 1) * TILE_SIZE + TILE_SIZE / 2, 2.5, TILE_SIZE, 0xd9a066).setDepth(2);
+        continue;
+      }
       this.add
         .rectangle(c * TILE_SIZE + TILE_SIZE / 2, (bp.rows - 1) * TILE_SIZE + TILE_SIZE / 2, TILE_SIZE, TILE_SIZE, bp.wallTopHex)
         .setDepth(1);
@@ -483,22 +519,32 @@ export class InteriorScene extends Phaser.Scene {
     this.add.rectangle(TILE_SIZE / 2, roomH / 2, TILE_SIZE, roomH, bp.wallTopHex).setDepth(1);
     this.add.rectangle(roomW - TILE_SIZE / 2, roomH / 2, TILE_SIZE, roomH, bp.wallTopHex).setDepth(1);
 
-    // North-wall windows tailored per building architecture!
+    // North-wall windows tailored per building + real sunlit shafts onto the floor!
     if (bp.theme === "concierge") {
-      // Wide floor-to-ceiling panoramic waterfront glass
-      this.add.rectangle(roomW * 0.24, TILE_SIZE, 64, 18, 0x38bdf8, 0.42).setStrokeStyle(1.5, 0xe0f2fe, 0.9).setDepth(2);
-      this.add.rectangle(roomW * 0.76, TILE_SIZE, 64, 18, 0x38bdf8, 0.42).setStrokeStyle(1.5, 0xe0f2fe, 0.9).setDepth(2);
-    } else if (bp.theme === "arcade") {
-      // Glowing retro neon wall stripes instead of office windows
-      this.add.rectangle(roomW / 2, TILE_SIZE * 0.35, roomW - TILE_SIZE * 2, 3, 0xec4899, 0.9).setDepth(2);
-      this.add.rectangle(roomW / 2, TILE_SIZE * 1.85, roomW - TILE_SIZE * 2, 2.5, 0x38bdf8, 0.9).setDepth(2);
-    } else {
-      [3.5, bp.cols - 3.5].forEach((wx) => {
-        this.add
-          .rectangle(wx * TILE_SIZE, TILE_SIZE, 28, 14, bp.theme === "cyber" ? 0x0ea5e9 : 0x38bdf8, 0.36)
-          .setStrokeStyle(1.5, 0xf8fafc, 0.8)
-          .setDepth(2);
+      [0.24, 0.76].forEach((frac) => {
+        this.add.rectangle(roomW * frac, TILE_SIZE, 64, 18, 0x7dd3fc, 0.48).setStrokeStyle(1.5, 0xe0f2fe, 0.92).setDepth(2);
+        this.add.rectangle(roomW * frac, TILE_SIZE, 1.5, 18, 0xe0f2fe, 0.7).setDepth(2.1);
+        this.add.rectangle(roomW * frac + 8, TILE_SIZE * 4.2, 54, 48, 0xfef9c3, 0.08).setDepth(1.05);
       });
+    } else if (bp.theme === "arcade") {
+      this.add.rectangle(roomW / 2, TILE_SIZE * 0.35, roomW - TILE_SIZE * 2, 3, 0xec4899, 0.92).setDepth(2);
+      this.add.rectangle(roomW / 2, TILE_SIZE * 1.85, roomW - TILE_SIZE * 2, 2.5, 0x38bdf8, 0.92).setDepth(2);
+    } else {
+      [2.6, bp.cols - 2.6].forEach((wx) => {
+        this.add
+          .rectangle(wx * TILE_SIZE, TILE_SIZE, 30, 15, bp.theme === "cyber" ? 0x38bdf8 : 0x7dd3fc, 0.42)
+          .setStrokeStyle(1.5, 0xf8fafc, 0.85)
+          .setDepth(2);
+        this.add.rectangle(wx * TILE_SIZE, TILE_SIZE, 1.2, 15, 0xf8fafc, 0.65).setDepth(2.1);
+        // Subtle sunlit window patch on the floor right below!
+        this.add.rectangle(wx * TILE_SIZE + 5, TILE_SIZE * 3.6, 26, 28, 0xfef9c3, 0.08).setDepth(1.05);
+      });
+    }
+
+    // Wall clock positioned cleanly on solid wall (never overlapping north windows!)
+    if (this.textures.exists("int_clock")) {
+      const clockXFrac = bp.theme === "concierge" ? 0.105 : bp.theme === "arcade" ? 0.14 : 0.192;
+      this.add.image(roomW * clockXFrac, TILE_SIZE + 1, "int_clock").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.6);
     }
 
     // Thematic wall artwork (scaled 0.5 for 2x HD!)

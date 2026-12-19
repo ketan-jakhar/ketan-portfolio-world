@@ -1,22 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, GraduationCap, MapPin } from "lucide-react";
+import { ArrowRight, CheckCircle2, GraduationCap, MapPin } from "lucide-react";
 import { SkillChip } from "@/components/ui/SkillLogo";
 import { EXPERIENCE, PROFILE } from "@/data/portfolio";
 
 const CORE_SKILLS = [
   "TypeScript",
   "Python",
-  "React.js",
   "Node.js",
+  "React.js",
   "Next.js",
   "FastAPI",
   "LangGraph",
-  "LangChain",
   "MCP",
-  "RAG",
-  "Qdrant",
+  "PostgreSQL",
   "Elasticsearch",
   "Apache Kafka",
   "Redis",
@@ -62,8 +60,40 @@ export default function AboutSection() {
         </p>
       </div>
 
-      {/* Work Timeline */}
-      <div className="space-y-3">
+      {/* Services / What I Can Help With */}
+      <div className="space-y-2.5">
+        <h3 className="text-sm font-semibold gta-title">What I can help with</h3>
+        <div className="grid sm:grid-cols-2 gap-2.5">
+          {PROFILE.services.map((service) => (
+            <div
+              key={service.title}
+              className="rounded-lg border border-stone-300/60 dark:border-slate-700/80 bg-white/55 dark:bg-slate-900/55 p-3.5 space-y-1"
+            >
+              <h4 className="text-sm font-semibold">{service.title}</h4>
+              <p className="text-xs leading-relaxed opacity-80">{service.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Selected Achievements */}
+      <div className="space-y-2.5">
+        <h3 className="text-sm font-semibold gta-title">Selected achievements</h3>
+        <ul className="space-y-2">
+          {PROFILE.achievements.map((item) => (
+            <li
+              key={item}
+              className="rounded-lg border border-stone-300/55 dark:border-slate-700/70 bg-white/45 dark:bg-slate-900/45 px-3.5 py-2.5 flex items-start gap-2.5 text-xs leading-relaxed"
+            >
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <span className="opacity-90">{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Experience */}
+      <div className="space-y-2.5">
         <h3 className="text-sm font-semibold gta-title">Experience</h3>
         <div className="space-y-2">
           {ROLES.map((key) => {
@@ -91,7 +121,7 @@ export default function AboutSection() {
 
       {/* Tools */}
       <div className="space-y-2.5">
-        <h3 className="text-sm font-semibold gta-title">Tools I use often</h3>
+        <h3 className="text-sm font-semibold gta-title">Tools I work with</h3>
         <div className="flex flex-wrap gap-1.5">
           {CORE_SKILLS.map((skill) => (
             <SkillChip key={skill} name={skill} size="sm" />
@@ -113,16 +143,16 @@ export default function AboutSection() {
       {/* Actions */}
       <div className="flex flex-wrap gap-2.5 pt-1">
         <Link
+          href="/contact"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
+        >
+          Work with me <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+        <Link
           href="/projects"
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 text-xs font-semibold transition"
         >
           See projects <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-        <Link
-          href="/contact"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
-        >
-          Get in touch <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
     </div>

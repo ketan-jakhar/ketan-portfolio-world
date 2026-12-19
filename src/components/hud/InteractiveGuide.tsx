@@ -62,26 +62,22 @@ export default function InteractiveGuide() {
   const contextTip = useMemo(() => {
     if (currentInteriorId) {
       return isTouch
-        ? "Tap glowing stations to inspect, or walk onto stairs to reach the next floor."
-        : "Walk up to glowing stations and press E to inspect, or climb stairs to reach Floor 2.";
+        ? "Tap stations inside. Walk onto stairs for the next floor."
+        : "Press E at stations. Walk onto stairs for the next floor.";
     }
     if (nearby?.kind === "zone") {
-      return isTouch
-        ? "You're near a building! Tap the Enter button below to step inside."
-        : "You're near a building! Press E or click the button below to step inside.";
+      return isTouch ? "Tap Enter below to step inside." : "Press E to step inside.";
     }
     if (nearby?.kind === "npc") {
-      return isTouch
-        ? "Tap Talk to chat with this local guide."
-        : "Press E to chat with this local guide.";
+      return isTouch ? "Tap Talk to say hi." : "Press E to say hi.";
     }
     if (visitedCount === 0) {
-      return "Pick a spot below to jump straight there, or walk around the square.";
+      return "Pick a spot below or explore the square.";
     }
     if (visitedCount >= totalStops) {
-      return "You've visited every building. Play a quick game or send a note anytime.";
+      return "All spots visited. Play a game or say hi.";
     }
-    return `${visitedCount} of ${totalStops} visited. Try ${nextStop.label} next.`;
+    return `${visitedCount}/${totalStops} visited. Try ${nextStop.label} next.`;
   }, [currentInteriorId, isTouch, nearby, nextStop.label, totalStops, visitedCount]);
 
   if (modal) return null;
@@ -92,10 +88,10 @@ export default function InteractiveGuide() {
   };
 
   return (
-    <div className="no-print fixed top-14 right-2 sm:top-auto sm:bottom-4 sm:right-4 z-20 safe-right pointer-events-none flex flex-col items-end gap-2">
+    <div className="no-print fixed top-16 right-2 sm:top-auto sm:bottom-4 sm:right-4 z-20 safe-right pointer-events-none flex flex-col-reverse sm:flex-col items-end gap-2">
       {/* Expanded Interactive Guide Card */}
       {open && (
-        <div className="pointer-events-auto gta-panel w-[264px] sm:w-[292px] p-3 flex flex-col gap-2.5 shadow-2xl">
+        <div className="pointer-events-auto gta-panel animate-panel-in w-[268px] sm:w-[292px] p-3.5 flex flex-col gap-2.5 shadow-2xl">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/50 flex items-center justify-center text-sky-600 dark:text-sky-300 shrink-0">
@@ -215,7 +211,7 @@ export default function InteractiveGuide() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={open ? "Close interactive city guide" : "Open interactive city guide"}
-        className="pointer-events-auto gta-panel-sm px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-900 dark:text-slate-100 cursor-pointer hover:brightness-105 transition shadow-lg"
+        className="pointer-events-auto gta-panel-sm px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[36px] sm:min-h-0 flex items-center gap-1.5 text-[11px] font-semibold text-slate-900 dark:text-slate-100 cursor-pointer hover:brightness-105 active:scale-95 transition shadow-lg"
       >
         <Compass className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
         <span>{open ? "Close" : "Guide"}</span>

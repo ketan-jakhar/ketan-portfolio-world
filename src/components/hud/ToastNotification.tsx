@@ -10,7 +10,7 @@ export default function ToastNotification() {
   if (!toast) return null;
 
   return (
-    <div className="no-print fixed top-20 md:top-14 right-4 z-40 max-w-xs pointer-events-auto">
+    <div className="no-print fixed top-20 md:top-14 right-4 z-40 max-w-xs pointer-events-auto animate-toast-in">
       <div
         className="gta-panel p-3 flex items-start gap-2.5"
         style={{ borderColor: toast.accent || "#10b981" }}

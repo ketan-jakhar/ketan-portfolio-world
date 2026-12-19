@@ -58,8 +58,8 @@ export default function TopLeftHUD() {
                 {aboutExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </span>
             </div>
-            <p className="text-[10px] md:text-[11px] font-medium leading-tight opacity-90">
-              Fullstack Engineer · Sephora
+            <p className="text-[10px] md:text-[10.5px] font-medium leading-tight opacity-90">
+              Backend &amp; AI · Product &amp; Design
             </p>
             <div className="flex items-center gap-1 text-[9.5px] gta-muted mt-0.5">
               <MapPin className="w-2.5 h-2.5 text-orange-500 shrink-0" />

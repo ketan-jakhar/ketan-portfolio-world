@@ -27,12 +27,12 @@ export interface InteriorStation {
   tileX: number;
   tileY: number;
   color: string;
-  prop: "desk" | "screen" | "trophy" | "bar" | "shelf" | "stairs_up" | "stairs_down";
+  prop: "desk" | "screen" | "trophy" | "bar" | "shelf" | "stairs_up" | "stairs_down" | "arcade_cab";
   action: StationAction;
 }
 
 export interface InteriorDecor {
-  prop: "plant" | "sofa" | "shelf" | "desk" | "server";
+  prop: "plant" | "sofa" | "shelf" | "desk" | "server" | "table" | "meeting_table" | "lamp_floor" | "cabinet" | "arcade_cab";
   tileX: number;
   tileY: number;
   solid?: boolean;
@@ -91,10 +91,14 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     decor: [
       { prop: "plant", tileX: 2, tileY: 3, solid: true },
       { prop: "plant", tileX: 21, tileY: 3, solid: true },
-      { prop: "plant", tileX: 2, tileY: 12, solid: true },
-      { prop: "plant", tileX: 21, tileY: 12, solid: true },
+      { prop: "lamp_floor", tileX: 3, tileY: 9, solid: true },
+      { prop: "table", tileX: 6, tileY: 8, solid: true },
       { prop: "sofa", tileX: 5, tileY: 10, solid: true },
       { prop: "sofa", tileX: 8, tileY: 10, solid: true },
+      { prop: "cabinet", tileX: 16, tileY: 12, solid: true },
+      { prop: "lamp_floor", tileX: 20, tileY: 11, solid: true },
+      { prop: "plant", tileX: 2, tileY: 12, solid: true },
+      { prop: "plant", tileX: 21, tileY: 12, solid: true },
       { prop: "shelf", tileX: 5, tileY: 2, solid: true },
       { prop: "shelf", tileX: 15, tileY: 2, solid: true },
     ],
@@ -125,8 +129,12 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       decor: [
         { prop: "plant", tileX: 2, tileY: 3, solid: true },
         { prop: "plant", tileX: 21, tileY: 3, solid: true },
-        { prop: "sofa", tileX: 10, tileY: 10, solid: true },
-        { prop: "sofa", tileX: 14, tileY: 10, solid: true },
+        { prop: "lamp_floor", tileX: 3, tileY: 9, solid: true },
+        { prop: "lamp_floor", tileX: 20, tileY: 10, solid: true },
+        { prop: "table", tileX: 12, tileY: 10, solid: true },
+        { prop: "sofa", tileX: 9, tileY: 10, solid: true },
+        { prop: "sofa", tileX: 15, tileY: 10, solid: true },
+        { prop: "cabinet", tileX: 18, tileY: 12, solid: true },
         { prop: "shelf", tileX: 18, tileY: 2, solid: true },
       ],
       npcs: [],
@@ -156,9 +164,13 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     decor: [
       { prop: "server", tileX: 2, tileY: 3, solid: true },
       { prop: "server", tileX: 25, tileY: 3, solid: true },
+      { prop: "cabinet", tileX: 3, tileY: 8, solid: true },
+      { prop: "lamp_floor", tileX: 4, tileY: 12, solid: true },
+      { prop: "meeting_table", tileX: 19, tileY: 10, solid: true },
       { prop: "plant", tileX: 2, tileY: 14, solid: true },
       { prop: "sofa", tileX: 8, tileY: 12, solid: true },
       { prop: "sofa", tileX: 11, tileY: 12, solid: true },
+      { prop: "table", tileX: 9, tileY: 10, solid: true },
       { prop: "plant", tileX: 9, tileY: 3, solid: true },
       { prop: "plant", tileX: 18, tileY: 3, solid: true },
     ],
@@ -189,9 +201,13 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       decor: [
         { prop: "server", tileX: 2, tileY: 3, solid: true },
         { prop: "server", tileX: 25, tileY: 3, solid: true },
+        { prop: "cabinet", tileX: 3, tileY: 8, solid: true },
+        { prop: "lamp_floor", tileX: 4, tileY: 10, solid: true },
+        { prop: "lamp_floor", tileX: 24, tileY: 12, solid: true },
+        { prop: "meeting_table", tileX: 20, tileY: 10, solid: true },
         { prop: "plant", tileX: 25, tileY: 14, solid: true },
-        { prop: "sofa", tileX: 13, tileY: 11, solid: true },
-        { prop: "sofa", tileX: 16, tileY: 11, solid: true },
+        { prop: "sofa", tileX: 11, tileY: 12, solid: true },
+        { prop: "sofa", tileX: 14, tileY: 12, solid: true },
       ],
       npcs: [
         {
@@ -238,6 +254,12 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     decor: [
       { prop: "server", tileX: 2, tileY: 3, solid: true },
       { prop: "server", tileX: 2, tileY: 8, solid: true },
+      { prop: "cabinet", tileX: 25, tileY: 9, solid: true },
+      { prop: "lamp_floor", tileX: 4, tileY: 11, solid: true },
+      { prop: "lamp_floor", tileX: 25, tileY: 11, solid: true },
+      { prop: "sofa", tileX: 6, tileY: 13, solid: true },
+      { prop: "table", tileX: 9, tileY: 13, solid: true },
+      { prop: "meeting_table", tileX: 19, tileY: 13, solid: true },
       { prop: "plant", tileX: 2, tileY: 14, solid: true },
       { prop: "plant", tileX: 25, tileY: 14, solid: true },
     ],
@@ -270,6 +292,12 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       decor: [
         { prop: "server", tileX: 2, tileY: 3, solid: true },
         { prop: "server", tileX: 25, tileY: 3, solid: true },
+        { prop: "cabinet", tileX: 25, tileY: 9, solid: true },
+        { prop: "lamp_floor", tileX: 4, tileY: 9, solid: true },
+        { prop: "lamp_floor", tileX: 24, tileY: 12, solid: true },
+        { prop: "meeting_table", tileX: 14, tileY: 10, solid: true },
+        { prop: "sofa", tileX: 11, tileY: 13, solid: true },
+        { prop: "sofa", tileX: 17, tileY: 13, solid: true },
         { prop: "plant", tileX: 25, tileY: 14, solid: true },
       ],
       npcs: [],
@@ -299,8 +327,14 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     decor: [
       { prop: "plant", tileX: 2, tileY: 3, solid: true },
       { prop: "plant", tileX: 23, tileY: 3, solid: true },
+      { prop: "cabinet", tileX: 3, tileY: 8, solid: true },
+      { prop: "lamp_floor", tileX: 4, tileY: 11, solid: true },
+      { prop: "lamp_floor", tileX: 23, tileY: 8, solid: true },
+      { prop: "table", tileX: 9, tileY: 12, solid: true },
       { prop: "sofa", tileX: 8, tileY: 10, solid: true },
       { prop: "sofa", tileX: 11, tileY: 10, solid: true },
+      { prop: "plant", tileX: 2, tileY: 13, solid: true },
+      { prop: "plant", tileX: 23, tileY: 13, solid: true },
     ],
     npcs: [
       {
@@ -329,7 +363,11 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       decor: [
         { prop: "server", tileX: 2, tileY: 3, solid: true },
         { prop: "plant", tileX: 23, tileY: 3, solid: true },
-        { prop: "sofa", tileX: 12, tileY: 10, solid: true },
+        { prop: "cabinet", tileX: 22, tileY: 8, solid: true },
+        { prop: "lamp_floor", tileX: 4, tileY: 8, solid: true },
+        { prop: "lamp_floor", tileX: 22, tileY: 12, solid: true },
+        { prop: "meeting_table", tileX: 16, tileY: 10, solid: true },
+        { prop: "sofa", tileX: 11, tileY: 10, solid: true },
       ],
       npcs: [],
     },
@@ -350,12 +388,16 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     exitTile: { x: 13, y: 14 },
     spawnTile: { x: 13, y: 12 },
     stations: [
-      { id: "arc-snake", label: "SNAKE", prompt: "Press E · Play Snake", tileX: 6, tileY: 5, color: "#34d399", prop: "screen", action: { kind: "arcade", tab: "snake" } },
-      { id: "arc-bricks", label: "BRICK BREAKER", prompt: "Press E · Play Brick Breaker", tileX: 13, tileY: 5, color: "#38bdf8", prop: "screen", action: { kind: "arcade", tab: "bricks" } },
-      { id: "arc-match", label: "MEMORY MATCH", prompt: "Press E · Play Memory Match", tileX: 20, tileY: 5, color: "#f472b6", prop: "screen", action: { kind: "arcade", tab: "match" } },
+      { id: "arc-snake", label: "SNAKE", prompt: "Press E · Play Snake", tileX: 6, tileY: 5, color: "#34d399", prop: "arcade_cab", action: { kind: "arcade", tab: "snake" } },
+      { id: "arc-bricks", label: "BRICK BREAKER", prompt: "Press E · Play Brick Breaker", tileX: 13, tileY: 5, color: "#38bdf8", prop: "arcade_cab", action: { kind: "arcade", tab: "bricks" } },
+      { id: "arc-match", label: "MEMORY MATCH", prompt: "Press E · Play Memory Match", tileX: 20, tileY: 5, color: "#f472b6", prop: "arcade_cab", action: { kind: "arcade", tab: "match" } },
       { id: "arc-all", label: "ALL GAMES", prompt: "Press E · Open Arcade", tileX: 13, tileY: 10, color: "#fbbf24", prop: "trophy", action: { kind: "arcade" } },
     ],
     decor: [
+      { prop: "arcade_cab", tileX: 3, tileY: 5, solid: true },
+      { prop: "arcade_cab", tileX: 23, tileY: 5, solid: true },
+      { prop: "table", tileX: 5, tileY: 9, solid: true },
+      { prop: "table", tileX: 20, tileY: 9, solid: true },
       { prop: "sofa", tileX: 4, tileY: 11, solid: true },
       { prop: "sofa", tileX: 7, tileY: 11, solid: true },
       { prop: "sofa", tileX: 18, tileY: 11, solid: true },
@@ -405,6 +447,10 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       { prop: "shelf", tileX: 6, tileY: 2, solid: true },
       { prop: "shelf", tileX: 15, tileY: 2, solid: true },
       { prop: "shelf", tileX: 18, tileY: 2, solid: true },
+      { prop: "meeting_table", tileX: 16, tileY: 10, solid: true },
+      { prop: "table", tileX: 7, tileY: 11, solid: true },
+      { prop: "lamp_floor", tileX: 3, tileY: 10, solid: true },
+      { prop: "lamp_floor", tileX: 20, tileY: 7, solid: true },
       { prop: "sofa", tileX: 4, tileY: 11, solid: true },
       { prop: "plant", tileX: 2, tileY: 6, solid: true },
     ],
@@ -435,6 +481,10 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
         { prop: "shelf", tileX: 4, tileY: 2, solid: true },
         { prop: "shelf", tileX: 8, tileY: 2, solid: true },
         { prop: "shelf", tileX: 16, tileY: 2, solid: true },
+        { prop: "meeting_table", tileX: 11, tileY: 10, solid: true },
+        { prop: "lamp_floor", tileX: 3, tileY: 8, solid: true },
+        { prop: "lamp_floor", tileX: 20, tileY: 10, solid: true },
+        { prop: "cabinet", tileX: 18, tileY: 12, solid: true },
         { prop: "sofa", tileX: 16, tileY: 10, solid: true },
         { prop: "plant", tileX: 20, tileY: 4, solid: true },
       ],
@@ -463,6 +513,11 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       { id: "hob-arcade", label: "ARCADE", prompt: "Press E · Classic Games", tileX: 18, tileY: 10, color: "#f472b6", prop: "screen", action: { kind: "arcade" } },
     ],
     decor: [
+      { prop: "table", tileX: 5, tileY: 8, solid: true },
+      { prop: "table", tileX: 15, tileY: 8, solid: true },
+      { prop: "lamp_floor", tileX: 3, tileY: 9, solid: true },
+      { prop: "lamp_floor", tileX: 20, tileY: 5, solid: true },
+      { prop: "cabinet", tileX: 9, tileY: 12, solid: true },
       { prop: "sofa", tileX: 4, tileY: 10, solid: true },
       { prop: "sofa", tileX: 7, tileY: 10, solid: true },
       { prop: "plant", tileX: 2, tileY: 3, solid: true },
@@ -510,10 +565,15 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     decor: [
       { prop: "plant", tileX: 2, tileY: 3, solid: true },
       { prop: "plant", tileX: 21, tileY: 3, solid: true },
+      { prop: "lamp_floor", tileX: 3, tileY: 7, solid: true },
+      { prop: "lamp_floor", tileX: 20, tileY: 7, solid: true },
+      { prop: "table", tileX: 7, tileY: 11, solid: true },
+      { prop: "table", tileX: 16, tileY: 11, solid: true },
+      { prop: "cabinet", tileX: 4, tileY: 4, solid: true },
       { prop: "plant", tileX: 2, tileY: 12, solid: true },
       { prop: "plant", tileX: 21, tileY: 12, solid: true },
-      { prop: "sofa", tileX: 5, tileY: 11, solid: true },
-      { prop: "sofa", tileX: 18, tileY: 11, solid: true },
+      { prop: "sofa", tileX: 4, tileY: 11, solid: true },
+      { prop: "sofa", tileX: 19, tileY: 11, solid: true },
     ],
     npcs: [
       {

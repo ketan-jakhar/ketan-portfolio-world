@@ -98,13 +98,13 @@ export const PROFILE = {
   name: "Ketan Jakhar",
   hudName: "Ketan Jakhar",
   worldName: "Ketan's World",
-  title: "Fullstack AI Engineer at Sephora",
-  tagline: "I build web apps, backend systems, and practical automation.",
+  title: "Backend & AI Engineer · Product & Design",
+  tagline: "Primarily backend and AI, with a strong eye for frontend, design, and product.",
   currentCompany: "SEPHORA",
   currentRoleLabel: "Fullstack AI Engineer · Sephora",
   hometown: "Chittorgarh, Rajasthan, India",
   shortLocation: "Chittorgarh, Rajasthan",
-  cityStory: "An interactive portfolio you can walk around.",
+  cityStory: "An interactive way to browse my background, services, and work.",
   availability: "Open to consulting & freelance",
   availabilityShort: "Consulting",
   availabilityDetail: "Available for consulting and freelance projects.",
@@ -117,31 +117,55 @@ export const PROFILE = {
   linkedin: "https://www.linkedin.com/in/ketan-jakhar-841282191",
   linkedinHandle: "ketan-jakhar-841282191",
   summary:
-    "Fullstack engineer with 5+ years of experience building web products, backend pipelines, and practical agent tools. Currently working remotely with Sephora from Chittorgarh, India.",
+    "Backend and AI engineer who also handles frontend, design, and product calls. I move fast and turn rough ideas into working products.",
   personalBio:
-    "Software engineer from Chittorgarh working remotely with Sephora. I enjoy building clean products, reliable backends, and useful automation.",
+    "Backend & AI engineer with a product and design mindset.",
+  services: [
+    {
+      title: "Backend & APIs",
+      desc: "Node.js, TypeScript, Python, queues, and cloud.",
+    },
+    {
+      title: "AI & automation",
+      desc: "Internal tools and workflows that save time.",
+    },
+    {
+      title: "Frontend & product",
+      desc: "Clean UIs, flows, and design decisions.",
+    },
+    {
+      title: "MVPs & advisory",
+      desc: "Fast prototypes and architecture reviews.",
+    },
+  ],
+  achievements: [
+    "Led UnTrade backend — 28K+ users, $4M+ assets.",
+    "Led backend & cloud at ResourcePlan — 65K+ contacts.",
+    "Built catalog, CMS & workflow tools at Sephora.",
+    "Shipping production APIs since 2021.",
+  ],
   philosophy: [
     {
-      title: "Ship simply",
-      desc: "Favor straightforward code that solves the actual problem.",
+      title: "Product first",
+      desc: "Understand the business need before picking tools.",
     },
     {
-      title: "Stay grounded",
-      desc: "Back work with clear reviews, tests, and real usage.",
+      title: "Simple & readable",
+      desc: "Clear code and UI beat unnecessary complexity.",
     },
     {
-      title: "Own the stack",
-      desc: "Comfortable from database and API design up to the UI.",
+      title: "Fast with AI",
+      desc: "Use modern AI tools to iterate quickly without cutting corners.",
     },
   ],
   nowFocus: [
-    "Catalog and CMS features at Sephora",
-    "Internal workflow tooling and bug triage",
-    "Selective consulting & freelance builds",
+    "Fullstack engineering & workflow tools at Sephora",
+    "Taking consulting and freelance product builds",
+    "Exploring better ways to blend engineering and design",
   ],
   hudBars: [
-    { id: "ai", label: "Focus", value: 94, text: "Agents & Web", color: "#0ea5e9", detail: "Day-to-day work across web apps, APIs, and agent workflows" },
-    { id: "build", label: "Stack", value: 90, text: "TS · Python", color: "#f472b6", detail: "TypeScript, Node.js, React, Python, and cloud services" },
+    { id: "ai", label: "Core", value: 95, text: "Backend & AI", color: "#0ea5e9", detail: "APIs, event pipelines, databases, and practical automation" },
+    { id: "build", label: "Extra", value: 88, text: "Product & UI", color: "#f472b6", detail: "Frontend builds, creative direction, and product thinking" },
     { id: "exp", label: "Exp", value: 84, text: "5+ yrs", color: "#10b981", detail: "5+ years across 5 companies (Nov 2021 – Present)" },
   ],
   tickerMetrics: [
@@ -279,7 +303,7 @@ export const EXPERIENCE: Record<
     location: "San Francisco, CA (Remote)",
     period: "Nov 2025 – Present",
     badge: "CURRENT",
-    summary: "Working on catalog tooling, CMS features, and internal workflow automation.",
+    summary: "Catalog, CMS, and internal workflow tools.",
     highlights: [
       {
         label: "Catalog & CMS",
@@ -303,21 +327,15 @@ export const EXPERIENCE: Record<
     location: "Remote",
     period: "Jan 2025 – Oct 2025",
     badge: "PREVIOUS",
-    summary: "Documentation search across microservices, release sync checks, and billing migrations.",
+    summary: "Docs search, PR sync checks, and Stripe billing.",
     highlights: [
       {
-        label: "Docs platform",
-        text: "Built search and docs generation across 15+ Node.js services.",
-        metric: "100K+ lines · 95%",
+        label: "Docs & search",
+        text: "Built internal documentation search across 15+ Node.js services.",
       },
       {
-        label: "Search pipeline",
-        text: "Combined query routing with vector search for grounded answers.",
-      },
-      {
-        label: "Auto sync checks",
-        text: "GitHub Actions job that kept markdown docs close to code changes.",
-        metric: "-95% drift",
+        label: "Release sync",
+        text: "Automated GitHub Actions checks so docs stayed aligned with PRs.",
       },
       {
         label: "Payments & database",
@@ -333,7 +351,7 @@ export const EXPERIENCE: Record<
     location: "Rajasthan, India",
     period: "Feb 2024 – Dec 2024",
     badge: "LEAD",
-    summary: "Led backend services and cloud setup across two customer-facing products.",
+    summary: "Backend and cloud lead across two products.",
     highlights: [
       {
         label: "EngagexAI",
@@ -359,7 +377,7 @@ export const EXPERIENCE: Record<
     location: "Rajasthan, India",
     period: "Dec 2022 – Feb 2024",
     badge: "SCALE",
-    summary: "Built the core backend and event pipelines for the UnTrade platform.",
+    summary: "Core backend and event pipelines for UnTrade.",
     highlights: [
       {
         label: "UnTrade platform",
@@ -386,7 +404,7 @@ export const EXPERIENCE: Record<
     location: "Rajasthan, India",
     period: "Nov 2021 – Nov 2022",
     badge: "WEB3",
-    summary: "Built core user APIs and transaction handling for high-traffic launches.",
+    summary: "User APIs and launch traffic handling.",
     highlights: [
       {
         label: "Core APIs",
@@ -757,7 +775,7 @@ export const RAG_PRESETS: RagPreset[] = [
     intent: "architecture.rag_agents",
     vectorMatches: ["dashclicks.rag (0.98)", "dashclicks.ai_pipeline (0.96)", "sephora.agents (0.92)"],
     answer:
-      "At DashClicks, he architected a Gemini + Docusaurus RAG platform generating 100,000+ lines of docs for 15+ Node.js microservices at 95% semantic accuracy, backed by multi-node AI pipelines and GitHub Actions LLM-grounded validation (-95% drift).",
+      "At DashClicks, he built documentation search and GitHub Actions sync workflows across 15+ Node.js microservices so docs stayed current with code changes.",
     sourceZone: "work",
   },
   {
@@ -766,7 +784,7 @@ export const RAG_PRESETS: RagPreset[] = [
     intent: "experience.current_role",
     vectorMatches: ["sephora.consult (0.97)", "sephora.jira_agent (0.95)", "dashclicks.ai (0.91)"],
     answer:
-      "He is a Fullstack AI Engineer at SEPHORA (SF, Remote), architecting AI personalization across CMS/e-commerce catalogs, autonomous internal workflow agents, and an automated TypeScript/Node.js Jira bug triage & resolution agent. Previously, he built RAG documentation pipelines at DashClicks.",
+      "He is a Fullstack AI Engineer at Sephora working remotely from Chittorgarh, building catalog/CMS features and internal workflow automation.",
     sourceZone: "work",
   },
   {
