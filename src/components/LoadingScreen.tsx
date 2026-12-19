@@ -58,7 +58,7 @@ export default function LoadingScreen() {
             {PROFILE.name}
           </h1>
           <p className="text-xs sm:text-sm font-medium text-sky-700 dark:text-sky-300">
-            Backend &amp; AI · Product &amp; Design
+            {PROFILE.title}
           </p>
           <p className="inline-flex items-center justify-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
             <MapPin className="w-3 h-3 text-orange-500" />

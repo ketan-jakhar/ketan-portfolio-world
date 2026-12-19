@@ -95,7 +95,7 @@ export const metadata: Metadata = {
         url: OG_IMAGE_URL,
         width: 1200,
         height: 630,
-        alt: "Ketan Jakhar — Fullstack AI Engineer · Backend, Product & Design",
+        alt: "Ketan Jakhar — Fullstack AI Engineer",
       },
     ],
   },

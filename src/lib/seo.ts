@@ -10,7 +10,7 @@ export const SITE_TITLE = "Ketan Jakhar · Portfolio";
 export const OG_IMAGE_URL = `${SITE_URL}/opengraph-image`;
 
 export const DEFAULT_DESCRIPTION =
-  "Ketan Jakhar is a Fullstack AI Engineer at Sephora based in Chittorgarh, India. Backend systems, AI & automation, product design, and consulting.";
+  "Fullstack AI Engineer at Sephora building AI agents, scalable backends, and end-to-end products. Based in Chittorgarh, India. Open to consulting.";
 
 export function buildPageMetadata({
   title,

@@ -98,8 +98,8 @@ export const PROFILE = {
   name: "Ketan Jakhar",
   hudName: "Ketan Jakhar",
   worldName: "Ketan's World",
-  title: "Backend & AI Engineer · Product & Design",
-  tagline: "Primarily backend and AI, with a strong eye for frontend, design, and product.",
+  title: "Fullstack AI Engineer",
+  tagline: "AI builder at heart — strong on backend scale, sharp on design and product.",
   currentCompany: "SEPHORA",
   currentRoleLabel: "Fullstack AI Engineer · Sephora",
   hometown: "Chittorgarh, Rajasthan, India",
@@ -117,9 +117,9 @@ export const PROFILE = {
   linkedin: "https://www.linkedin.com/in/ketan-jakhar-841282191",
   linkedinHandle: "ketan-jakhar-841282191",
   summary:
-    "Backend and AI engineer who also handles frontend, design, and product calls. I move fast and turn rough ideas into working products.",
+    "Fullstack AI Engineer at Sephora with 5+ years turning ideas into production software — from AI agents and high-scale backends to clean, thoughtful interfaces. Comfortable owning architecture, design direction, and product trade-offs end to end.",
   personalBio:
-    "Backend & AI engineer with a product and design mindset.",
+    "Building AI systems, scalable backends, and the products around them.",
   services: [
     {
       title: "Backend & APIs",
@@ -139,10 +139,10 @@ export const PROFILE = {
     },
   ],
   achievements: [
-    "Led UnTrade backend — 28K+ users, $4M+ assets.",
-    "Led backend & cloud at ResourcePlan — 65K+ contacts.",
-    "Built catalog, CMS & workflow tools at Sephora.",
-    "Shipping production APIs since 2021.",
+    "Built Sephora's catalog, CMS, and internal Jira automation workflows.",
+    "Scaled UnTrade's backend to 28K+ users and $4M+ in managed assets.",
+    "Led backend & cloud at ResourcePlan, powering 65K+ contacts.",
+    "Automated ops and billing workflows at DashClicks and ResourcePlan.",
   ],
   philosophy: [
     {
@@ -164,7 +164,7 @@ export const PROFILE = {
     "Exploring better ways to blend engineering and design",
   ],
   hudBars: [
-    { id: "ai", label: "Core", value: 95, text: "Backend & AI", color: "#0ea5e9", detail: "APIs, event pipelines, databases, and practical automation" },
+    { id: "ai", label: "Core", value: 95, text: "AI & Backend", color: "#0ea5e9", detail: "AI agents, APIs, event pipelines, databases, and automation" },
     { id: "build", label: "Extra", value: 88, text: "Product & UI", color: "#f472b6", detail: "Frontend builds, creative direction, and product thinking" },
     { id: "exp", label: "Exp", value: 84, text: "5+ yrs", color: "#10b981", detail: "5+ years across 5 companies (Nov 2021 – Present)" },
   ],

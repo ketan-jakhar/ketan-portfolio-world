@@ -59,7 +59,7 @@ export default function TopLeftHUD() {
               </span>
             </div>
             <p className="text-[10px] md:text-[10.5px] font-medium leading-tight opacity-90">
-              Backend &amp; AI · Product &amp; Design
+              {PROFILE.title}
             </p>
             <div className="flex items-center gap-1 text-[9.5px] gta-muted mt-0.5">
               <MapPin className="w-2.5 h-2.5 text-orange-500 shrink-0" />
