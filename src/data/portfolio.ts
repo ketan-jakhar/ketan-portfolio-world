@@ -141,7 +141,7 @@ export const PROFILE = {
     "Building anything fast with AI tooling",
   ],
   hudBars: [
-    { id: "ai", label: "AI", value: 96, text: "Agents · Apps", color: "#0ea5e9", detail: "AI Agents, RAG & autonomous workflows @ SEPHORA & DashClicks" },
+    { id: "ai", label: "AI", value: 96, text: "AI Agents", color: "#0ea5e9", detail: "AI Agents, RAG & autonomous workflows @ SEPHORA & DashClicks" },
     { id: "build", label: "BUILD", value: 94, text: "AI-First", color: "#f472b6", detail: "Building fullstack AI apps & tooling end-to-end" },
     { id: "exp", label: "EXP", value: 84, text: "5+ yrs", color: "#10b981", detail: "5+ years across 5 companies (Nov 2021 – Present)" },
   ],

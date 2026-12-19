@@ -13,7 +13,7 @@ import { eventBus, type InteractablePayload, type ThemeMode } from "@/game/event
 import { retroAudio } from "@/game/systems/audio";
 import { buildWorldMap, type WorldMapData } from "@/game/systems/mapData";
 import { findPath, type GridPoint } from "@/game/systems/pathfinding";
-import { generateWorldTextures } from "@/game/systems/textures";
+import { generateWorldTextures, getNpcSpriteBase } from "@/game/systems/textures";
 
 const BASE_SPEED = 116;
 const SPRINT_MULT = 1.62;
@@ -36,6 +36,7 @@ interface CarEntity {
   speed: number;
   currentSpeed: number;
   dir: 1 | -1;
+  halfW: number;
 }
 
 interface BlossomParticle {
@@ -78,7 +79,7 @@ export class WorldScene extends Phaser.Scene {
   private trafficTimer = 0;
   private enterPrompts: Map<ZoneId, Phaser.GameObjects.Text> = new Map();
   private npcPrompts: Map<string, Phaser.GameObjects.Text> = new Map();
-  private npcSprites: { def: NpcDefinition; sprite: Phaser.GameObjects.Sprite }[] = [];
+  private npcSprites: { def: NpcDefinition; sprite: Phaser.GameObjects.Sprite; spriteBase: string }[] = [];
   private spawnZoneId: ZoneId | null = null;
   private questMarkers: Map<ZoneId, Phaser.GameObjects.Image> = new Map();
   private visitedZones: Set<ZoneId> = new Set();
@@ -407,13 +408,13 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private buildAmbientEntities() {
-    // NPC Guide & District Bots
+    // NPC Guides — varied mix of hand-colored Humans & distinct Robots!
     for (const def of NPCS) {
       const nx = def.tileX * TILE_SIZE + TILE_SIZE / 2;
       const ny = def.tileY * TILE_SIZE + TILE_SIZE;
-      const sprite = this.add.sprite(nx, ny, "npc_bot_0");
+      const spriteBase = getNpcSpriteBase(def.id);
+      const sprite = this.add.sprite(nx, ny, `${spriteBase}_0`);
       sprite.setOrigin(0.5, 0.9);
-      sprite.setTint(Phaser.Display.Color.HexStringToColor(def.color).color);
       sprite.setDepth(ny);
 
       const nLabel = this.add.text(nx, ny - 23, def.name, {
@@ -466,7 +467,7 @@ export class WorldScene extends Phaser.Scene {
         ease: "Sine.easeInOut",
       });
 
-      this.npcSprites.push({ def, sprite });
+      this.npcSprites.push({ def, sprite, spriteBase });
     }
 
     // Runaway Jira Bugs near Sephora AI HQ
@@ -494,20 +495,21 @@ export class WorldScene extends Phaser.Scene {
       this.trainCars.push(car);
     }
 
-    // Lively cruising city cars on horizontal avenues!
-    const carSpecs: { row: number; x: number; speed: number; dir: 1 | -1; color: number }[] = [
-      { row: 15.6, x: 10, speed: 58, dir: 1, color: 0xfacc15 },  // yellow cab
-      { row: 16.4, x: 46, speed: 46, dir: -1, color: 0x38bdf8 }, // cyan EV
-      { row: 29.6, x: 24, speed: 52, dir: 1, color: 0xf43f5e },  // coral coupe
-      { row: 30.4, x: 52, speed: 62, dir: -1, color: 0xf8fafc }, // white sedan
+    // Lively varied city vehicles on horizontal avenues (distinct hand-colored types!)
+    const carSpecs: { row: number; x: number; speed: number; dir: 1 | -1; texture: string; halfW: number }[] = [
+      { row: 15.6, x: 10, speed: 56, dir: 1, texture: "car_taxi", halfW: 13 },  // yellow taxi cab
+      { row: 16.4, x: 46, speed: 50, dir: -1, texture: "car_ev", halfW: 13 },   // sleek cyan EV coupe
+      { row: 15.6, x: 36, speed: 44, dir: 1, texture: "car_van", halfW: 15 },   // mint delivery van
+      { row: 29.6, x: 24, speed: 52, dir: 1, texture: "car_suv", halfW: 14 },   // coral city SUV
+      { row: 30.4, x: 52, speed: 60, dir: -1, texture: "car_sedan", halfW: 13 },// slate executive sedan
+      { row: 30.4, x: 18, speed: 48, dir: -1, texture: "car_taxi", halfW: 13 }, // return yellow cab
     ];
     carSpecs.forEach((spec) => {
-      const s = this.add.sprite(spec.x * TILE_SIZE, spec.row * TILE_SIZE, "sprite_car");
-      s.setTint(spec.color);
+      const s = this.add.sprite(spec.x * TILE_SIZE, spec.row * TILE_SIZE, spec.texture);
       s.setFlipX(spec.dir === -1);
       s.setDepth(spec.row * TILE_SIZE);
       const brakeGlow = this.add.rectangle(
-        spec.x * TILE_SIZE + (spec.dir === 1 ? -12 : 12),
+        spec.x * TILE_SIZE + (spec.dir === 1 ? -spec.halfW : spec.halfW),
         spec.row * TILE_SIZE,
         3,
         6,
@@ -516,7 +518,7 @@ export class WorldScene extends Phaser.Scene {
       );
       brakeGlow.setDepth(spec.row * TILE_SIZE + 1);
       const headlight = this.add.image(
-        spec.x * TILE_SIZE + (spec.dir === 1 ? 22 : -22),
+        spec.x * TILE_SIZE + (spec.dir === 1 ? spec.halfW + 10 : -(spec.halfW + 10)),
         spec.row * TILE_SIZE,
         "fx_glow"
       );
@@ -525,7 +527,15 @@ export class WorldScene extends Phaser.Scene {
       headlight.setAlpha(0);
       headlight.setBlendMode(Phaser.BlendModes.ADD);
       headlight.setDepth(10000);
-      this.cars.push({ sprite: s, brakeGlow, headlight, speed: spec.speed, currentSpeed: spec.speed, dir: spec.dir });
+      this.cars.push({
+        sprite: s,
+        brakeGlow,
+        headlight,
+        speed: spec.speed,
+        currentSpeed: spec.speed,
+        dir: spec.dir,
+        halfW: spec.halfW,
+      });
     });
 
     // Park birds
@@ -1024,7 +1034,7 @@ export class WorldScene extends Phaser.Scene {
       for (const ws of this.waterSprites) {
         ws.setTexture(`tile_water_${this.waterFrame}`);
       }
-      this.npcSprites.forEach((n) => n.sprite.setTexture(`npc_bot_${this.waterFrame}`));
+      this.npcSprites.forEach((n) => n.sprite.setTexture(`${n.spriteBase}_${this.waterFrame}`));
     }
 
     // Cycle city traffic lights!
@@ -1080,13 +1090,13 @@ export class WorldScene extends Phaser.Scene {
 
       // Subtle red brake lights glow when stopping for the player!
       car.brakeGlow.setPosition(
-        car.sprite.x + (car.dir === 1 ? -12 : 12),
+        car.sprite.x + (car.dir === 1 ? -car.halfW : car.halfW),
         car.sprite.y
       );
       car.brakeGlow.setAlpha(shouldStop ? 0.9 : 0);
       // Warm headlight beam in Dark/Night mode!
       car.headlight.setPosition(
-        car.sprite.x + (car.dir === 1 ? 22 : -22),
+        car.sprite.x + (car.dir === 1 ? car.halfW + 10 : -(car.halfW + 10)),
         car.sprite.y
       );
       car.headlight.setAlpha(this.currentTheme === "dark" ? 0.65 : 0);

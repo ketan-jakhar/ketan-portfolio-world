@@ -11,6 +11,7 @@ import {
 } from "@/data/portfolio";
 import { INTERIORS } from "@/data/interiors";
 import { buildWorldMap } from "@/game/systems/mapData";
+import { buildStructuredData, SITE_URL } from "@/lib/seo";
 
 describe("portfolio data integrity", () => {
   it("celebrates Chittorgarh hometown with zero Jaipur mentions", () => {
@@ -86,6 +87,18 @@ describe("portfolio data integrity", () => {
       // Doorway mat itself must always remain walkable
       expect(map.solidGrid[b.doorY][b.doorX]).toBe(false);
     }
+  });
+
+  it("generates valid SEO structured data with zero Jaipur mentions", () => {
+    const jsonLd = buildStructuredData();
+    const serialized = JSON.stringify(jsonLd);
+    expect(SITE_URL).toMatch(/^https:\/\//);
+    expect(serialized).toContain("Person");
+    expect(serialized).toContain("WebSite");
+    expect(serialized).toContain("ProfilePage");
+    expect(serialized).toContain("SEPHORA");
+    expect(serialized).toContain("Chittorgarh");
+    expect(serialized.toLowerCase()).not.toContain("jaipur");
   });
 
   it("has walkable spawn tiles for every zone inside map bounds", () => {

@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import {
+  buildStructuredData,
+  DEFAULT_DESCRIPTION,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -22,38 +28,78 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ketan Jakhar · Ketan City (Interactive AI Portfolio)",
-  description:
-    "Explore Ketan Jakhar's walkable pixel-art tech city — Fullstack AI Engineer from Chittorgarh. Includes Light/Day & Dark/Night modes, mobile joystick controls, GTA-style HUD, side projects, hobbies, and contact form.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Ketan Jakhar — AI Engineer & Builder | Ketan City",
+    template: "%s | Ketan Jakhar",
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: "Ketan Jakhar", url: SITE_URL }],
+  creator: "Ketan Jakhar",
+  publisher: "Ketan Jakhar",
+  category: "technology",
   keywords: [
     "Ketan Jakhar",
-    "Chittorgarh",
-    "Ketan City",
+    "AI Engineer",
+    "AI Builder",
     "Fullstack AI Engineer",
-    "Interactive Portfolio",
-    "Pixel Art Portfolio",
-    "Phaser",
-    "Next.js",
-    "RAG",
     "AI Agents",
+    "Autonomous Agents",
+    "RAG",
     "LangGraph",
+    "LangChain",
+    "MCP",
+    "SEPHORA",
+    "Chittorgarh",
+    "Rajasthan",
+    "AI Consulting",
+    "Freelance AI Engineer",
     "TypeScript",
+    "Python",
+    "Next.js",
+    "Interactive Portfolio",
   ],
+  alternates: {
+    canonical: SITE_URL,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
-    title: "Ketan Jakhar · Ketan City Portfolio",
-    description:
-      "Walk through Ketan's interactive pixel-art tech city or browse the instant GTA-style HUD & CV.",
+    title: "Ketan Jakhar — AI Engineer & Builder | Ketan City",
+    description: DEFAULT_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    locale: "en_US",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Ketan Jakhar — AI Engineer & Builder",
+    description: DEFAULT_DESCRIPTION,
+  },
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
   },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
-  themeColor: "#0f172a",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fffcf7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1120" },
+  ],
 };
 
 export default function RootLayout({
@@ -61,6 +107,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const structuredData = buildStructuredData();
+
   return (
     <html
       lang="en"
@@ -68,7 +116,13 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrains.variable}`}
       suppressHydrationWarning
     >
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

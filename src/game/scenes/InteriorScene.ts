@@ -4,6 +4,7 @@ import { TILE_SIZE, type NpcDefinition, type ZoneId } from "@/data/portfolio";
 import { eventBus, type InteractablePayload, type ThemeMode } from "@/game/events";
 import { retroAudio } from "@/game/systems/audio";
 import { findPath, type GridPoint } from "@/game/systems/pathfinding";
+import { getNpcSpriteBase } from "@/game/systems/textures";
 
 const ROOM_SPEED = 116;
 
@@ -46,7 +47,7 @@ export class InteriorScene extends Phaser.Scene {
   private pendingInteractAfterWalk: InteractablePayload | null = null;
   private stationPrompts: Map<string, Phaser.GameObjects.Text> = new Map();
   private npcPrompts: Map<string, Phaser.GameObjects.Text> = new Map();
-  private npcSprites: Phaser.GameObjects.Sprite[] = [];
+  private npcSprites: { sprite: Phaser.GameObjects.Sprite; spriteBase: string }[] = [];
   private npcAnimTimer = 0;
   private npcFrame = 0;
   private exitPrompt!: Phaser.GameObjects.Text;
@@ -167,15 +168,15 @@ export class InteriorScene extends Phaser.Scene {
       this.stationPrompts.set(st.id, prompt);
     });
 
-    // 5. Friendly Interactive Indoor NPCs!
+    // 5. Friendly Interactive Indoor NPCs (mix of Humans & distinct Robots!)
     bp.npcs.forEach((def) => {
       const nx = def.tileX * TILE_SIZE + TILE_SIZE / 2;
       const ny = def.tileY * TILE_SIZE + TILE_SIZE;
-      const sprite = this.add.sprite(nx, ny, "npc_bot_0");
+      const spriteBase = getNpcSpriteBase(def.id);
+      const sprite = this.add.sprite(nx, ny, `${spriteBase}_0`);
       sprite.setOrigin(0.5, 0.9);
-      sprite.setTint(Phaser.Display.Color.HexStringToColor(def.color).color);
       sprite.setDepth(ny);
-      this.npcSprites.push(sprite);
+      this.npcSprites.push({ sprite, spriteBase });
 
       const tag = this.add.text(
         nx,
@@ -555,8 +556,8 @@ export class InteriorScene extends Phaser.Scene {
     const roomH = this.blueprint.rows * TILE_SIZE;
     const isDesktopHud = w >= 768 && h >= 540;
     const leftPad = isDesktopHud ? 286 : 16;
-    const rightPad = isDesktopHud ? 228 : 16;
-    const topPad = isDesktopHud ? 22 : 96;
+    const rightPad = isDesktopHud ? 44 : 16;
+    const topPad = isDesktopHud ? 62 : 96;
     const bottomPad = isDesktopHud ? 76 : 120;
     const usableW = Math.max(240, w - leftPad - rightPad);
     const usableH = Math.max(200, h - topPad - bottomPad);
@@ -653,7 +654,7 @@ export class InteriorScene extends Phaser.Scene {
     if (this.npcAnimTimer > 0.55) {
       this.npcAnimTimer = 0;
       this.npcFrame = 1 - this.npcFrame;
-      this.npcSprites.forEach((s) => s.setTexture(`npc_bot_${this.npcFrame}`));
+      this.npcSprites.forEach((s) => s.sprite.setTexture(`${s.spriteBase}_${this.npcFrame}`));
     }
 
     // Floating dust motes / arcade sparkles

@@ -944,20 +944,230 @@ function generatePlayerSprites(scene: Phaser.Scene) {
   });
 }
 
+export const NPC_SPRITE_BY_ID: Record<string, string> = {
+  // Outdoor NPCs — rich mix of distinct Humans (5) + Robots (2)!
+  "work-guide": "npc_human_0",     // Woman in plum blazer (corporate guide)
+  "skills-guide": "npc_bot_classic", // Sleek white/cyan AI assistant bot
+  "projects-guide": "npc_human_2", // Creative designer in coral jacket
+  "arcade-host": "npc_bot_arcade", // Retro pink boxy arcade robot
+  "campus-guide": "npc_human_3",   // Student in crimson varsity jacket & cap
+  "hobbies-host": "npc_human_4",   // Cozy barista in amber apron
+  "chai-master": "npc_human_1",    // Friendly dev host in sky hoodie & glasses
+
+  // Indoor NPCs — varied mix of Humans + Robots tailored per room!
+  "about-host": "npc_bot_classic",
+  "work-eng-lead": "npc_human_0",
+  "work-qa-agent": "npc_bot_classic",
+  "skills-architect": "npc_human_1",
+  "proj-curator": "npc_human_2",
+  "arcade-insider": "npc_bot_arcade",
+  "edu-guide": "npc_human_3",
+  "chai-host-inside": "npc_human_4",
+  "contact-concierge": "npc_bot_tall",
+};
+
+export function getNpcSpriteBase(npcId: string): string {
+  return NPC_SPRITE_BY_ID[npcId] ?? "npc_human_1";
+}
+
 function generateEntityTextures(scene: Phaser.Scene) {
+  // 5 Distinct Hand-Colored Human NPCs (2 idle bob frames each!)
+  const humanSpecs: {
+    key: string;
+    skin: string;
+    hair: string;
+    hairStyle: "bob" | "short" | "bun" | "cap" | "wavy";
+    top: string;
+    topAccent: string;
+    pants: string;
+    shoes: string;
+    accessory?: "glasses" | "headphones" | "scarf" | "apron" | "badge";
+  }[] = [
+    {
+      key: "npc_human_0", // Corporateblazer woman
+      skin: "#eab68a",
+      hair: "#23192d",
+      hairStyle: "bob",
+      top: "#7e22ce",
+      topAccent: "#f8fafc",
+      pants: "#1e293b",
+      shoes: "#0f172a",
+      accessory: "badge",
+    },
+    {
+      key: "npc_human_1", // Friendly hoodie dev with glasses
+      skin: "#d99b6c",
+      hair: "#3b2314",
+      hairStyle: "short",
+      top: "#0284c7",
+      topAccent: "#bae6fd",
+      pants: "#334155",
+      shoes: "#f8fafc",
+      accessory: "glasses",
+    },
+    {
+      key: "npc_human_2", // Creative designer in coral jacket & scarf
+      skin: "#8d5524",
+      hair: "#111827",
+      hairStyle: "bun",
+      top: "#e11d48",
+      topAccent: "#fde047",
+      pants: "#1f2937",
+      shoes: "#f1f5f9",
+      accessory: "scarf",
+    },
+    {
+      key: "npc_human_3", // Campus student in crimson varsity jacket & cap
+      skin: "#f1c29b",
+      hair: "#271c19",
+      hairStyle: "cap",
+      top: "#dc2626",
+      topAccent: "#f8fafc",
+      pants: "#1d4ed8",
+      shoes: "#ffffff",
+    },
+    {
+      key: "npc_human_4", // Cozy barista in olive shirt & amber apron
+      skin: "#c68655",
+      hair: "#451a03",
+      hairStyle: "wavy",
+      top: "#15803d",
+      topAccent: "#f59e0b",
+      pants: "#292524",
+      shoes: "#44403c",
+      accessory: "apron",
+    },
+  ];
+
+  humanSpecs.forEach((h) => {
+    for (let f = 0; f < 2; f++) {
+      const [c, ctx] = makeCanvas(16, 22);
+      const bob = f === 1 ? -1 : 0;
+
+      // Ground shadow
+      px(ctx, 3, 19, 10, 3, "rgba(0,0,0,0.26)");
+      // Legs & shoes
+      px(ctx, 5, 16, 2, 4, h.pants);
+      px(ctx, 9, 16, 2, 4, h.pants);
+      px(ctx, 4, 19, 3, 2, h.shoes);
+      px(ctx, 9, 19, 3, 2, h.shoes);
+      // Torso & sleeves
+      px(ctx, 4, 10 + bob, 8, 6, h.top);
+      px(ctx, 2, 11 + bob, 2, 4, h.top);
+      px(ctx, 12, 11 + bob, 2, 4, h.top);
+      px(ctx, 2, 15 + bob, 2, 1, h.skin);
+      px(ctx, 12, 15 + bob, 2, 1, h.skin);
+
+      // Outfit accents
+      if (h.accessory === "apron") {
+        px(ctx, 5, 11 + bob, 6, 6, h.topAccent);
+        px(ctx, 6, 12 + bob, 4, 2, "#78350f");
+      } else if (h.accessory === "scarf") {
+        px(ctx, 4, 10 + bob, 8, 2, h.topAccent);
+        px(ctx, 9, 12 + bob, 2, 3, h.topAccent);
+      } else if (h.accessory === "badge") {
+        px(ctx, 7, 10 + bob, 2, 5, h.topAccent);
+        px(ctx, 9, 12 + bob, 2, 2, "#38bdf8");
+      } else {
+        px(ctx, 7, 10 + bob, 2, 5, h.topAccent);
+      }
+
+      // Head & face
+      px(ctx, 4, 3 + bob, 8, 7, h.skin);
+      px(ctx, 5, 6 + bob, 2, 2, "#0f172a");
+      px(ctx, 9, 6 + bob, 2, 2, "#0f172a");
+      px(ctx, 5, 6 + bob, 1, 1, "#ffffff");
+      px(ctx, 9, 6 + bob, 1, 1, "#ffffff");
+      px(ctx, 6, 9 + bob, 4, 1, "#7c2d12"); // warm subtle smile
+
+      if (h.accessory === "glasses") {
+        px(ctx, 4, 6 + bob, 3, 2, "rgba(15,23,42,0.22)");
+        px(ctx, 9, 6 + bob, 3, 2, "rgba(15,23,42,0.22)");
+        px(ctx, 7, 6 + bob, 2, 1, "#0f172a");
+      }
+
+      // Distinct Hairstyles
+      if (h.hairStyle === "bob") {
+        px(ctx, 3, 2 + bob, 10, 3, h.hair);
+        px(ctx, 3, 4 + bob, 1, 6, h.hair);
+        px(ctx, 12, 4 + bob, 1, 6, h.hair);
+      } else if (h.hairStyle === "bun") {
+        px(ctx, 5, 0 + bob, 6, 3, h.hair);
+        px(ctx, 3, 2 + bob, 10, 3, h.hair);
+        px(ctx, 3, 4 + bob, 1, 3, h.hair);
+        px(ctx, 12, 4 + bob, 1, 3, h.hair);
+      } else if (h.hairStyle === "cap") {
+        px(ctx, 3, 1 + bob, 10, 3, "#1d4ed8");
+        px(ctx, 2, 3 + bob, 12, 1, "#1e3a8a"); // cap brim
+        px(ctx, 3, 4 + bob, 1, 2, h.hair);
+        px(ctx, 12, 4 + bob, 1, 2, h.hair);
+      } else if (h.hairStyle === "wavy") {
+        px(ctx, 3, 1 + bob, 10, 4, h.hair);
+        px(ctx, 3, 4 + bob, 2, 4, h.hair);
+        px(ctx, 11, 4 + bob, 2, 4, h.hair);
+      } else {
+        px(ctx, 3, 2 + bob, 10, 3, h.hair);
+        px(ctx, 3, 4 + bob, 1, 2, h.hair);
+        px(ctx, 12, 4 + bob, 1, 2, h.hair);
+      }
+
+      register(scene, `${h.key}_${f}`, c);
+    }
+  });
+
+  // 3 Distinct Robot NPCs (2 idle frames each!)
+  // 1. Sleek White/Cyan AI Assistant Bot
   for (let f = 0; f < 2; f++) {
     const [c, ctx] = makeCanvas(16, 20);
     const bob = f === 1 ? -1 : 0;
     px(ctx, 3, 17, 10, 3, "rgba(0,0,0,0.25)");
-    px(ctx, 7, 1 + bob, 2, 3, "#cbd5e1");
+    px(ctx, 7, 1 + bob, 2, 3, "#94a3b8");
     px(ctx, 6, 0 + bob, 4, 2, "#38bdf8");
-    px(ctx, 3, 4 + bob, 10, 8, "#ffffff");
+    px(ctx, 3, 4 + bob, 10, 8, "#f8fafc");
     px(ctx, 4, 6 + bob, 8, 4, "#0f172a");
     px(ctx, 5, 7 + bob, 2, 2, "#38bdf8");
     px(ctx, 9, 7 + bob, 2, 2, "#38bdf8");
     px(ctx, 4, 12 + bob, 8, 5, "#e2e8f0");
-    px(ctx, 6, 13 + bob, 4, 2, "#f59e0b");
-    register(scene, `npc_bot_${f}`, c);
+    px(ctx, 6, 13 + bob, 4, 2, "#0ea5e9");
+    register(scene, `npc_bot_classic_${f}`, c);
+    register(scene, `npc_bot_${f}`, c); // legacy alias
+  }
+
+  // 2. Retro Pink Boxy Arcade Robot
+  for (let f = 0; f < 2; f++) {
+    const [c, ctx] = makeCanvas(16, 20);
+    const bob = f === 1 ? -1 : 0;
+    px(ctx, 3, 17, 10, 3, "rgba(0,0,0,0.26)");
+    px(ctx, 7, 0 + bob, 2, 3, "#fbbf24");
+    px(ctx, 6, 0 + bob, 4, 2, "#ef4444"); // joystick knob
+    px(ctx, 2, 3 + bob, 12, 8, "#be185d");
+    px(ctx, 3, 4 + bob, 10, 6, "#ec4899");
+    px(ctx, 4, 5 + bob, 8, 4, "#090d1f");
+    px(ctx, 5, 6 + bob, 2, 2, f === 0 ? "#4ade80" : "#facc15");
+    px(ctx, 9, 6 + bob, 2, 2, f === 0 ? "#4ade80" : "#facc15");
+    px(ctx, 4, 11 + bob, 8, 6, "#312e81");
+    px(ctx, 6, 12 + bob, 4, 3, "#38bdf8");
+    px(ctx, 5, 17, 2, 2, "#64748b");
+    px(ctx, 9, 17, 2, 2, "#64748b");
+    register(scene, `npc_bot_arcade_${f}`, c);
+  }
+
+  // 3. Tall Emerald-Teal Concierge Droid
+  for (let f = 0; f < 2; f++) {
+    const [c, ctx] = makeCanvas(16, 22);
+    const bob = f === 1 ? -1 : 0;
+    px(ctx, 3, 19, 10, 3, "rgba(0,0,0,0.25)");
+    px(ctx, 4, 2 + bob, 8, 7, "#0f766e");
+    px(ctx, 5, 3 + bob, 6, 5, "#14b8a6");
+    px(ctx, 5, 5 + bob, 6, 2, "#0f172a");
+    px(ctx, f === 0 ? 6 : 8, 5 + bob, 2, 2, "#6ee7b7"); // scanning eye
+    px(ctx, 3, 9 + bob, 10, 7, "#115e59");
+    px(ctx, 2, 10 + bob, 1, 3, "#fbbf24"); // shoulder glow
+    px(ctx, 13, 10 + bob, 1, 3, "#fbbf24");
+    px(ctx, 6, 11 + bob, 4, 3, "#34d399");
+    px(ctx, 5, 16, 2, 4, "#334155");
+    px(ctx, 9, 16, 2, 4, "#334155");
+    register(scene, `npc_bot_tall_${f}`, c);
   }
 
   // Jira bug sprite
@@ -987,19 +1197,100 @@ function generateEntityTextures(scene: Phaser.Scene) {
     register(scene, "sprite_train", c);
   }
 
-  // Cute horizontal pixel city car (neutral white body, tinted per car!)
+  // 5 Distinct Hand-Colored City Vehicles (NO flat tinting!)
+  // 1. Classic Yellow Taxi Cab
   {
-    const [c, ctx] = makeCanvas(24, 12);
-    px(ctx, 1, 9, 22, 3, "rgba(0,0,0,0.28)");
-    px(ctx, 2, 4, 20, 6, "#ffffff");
-    px(ctx, 5, 1, 13, 4, "#f1f5f9");
-    px(ctx, 7, 2, 4, 3, "#0f172a");
-    px(ctx, 12, 2, 4, 3, "#0f172a");
+    const [c, ctx] = makeCanvas(26, 13);
+    px(ctx, 1, 10, 24, 3, "rgba(0,0,0,0.28)");
+    px(ctx, 1, 5, 24, 5, "#facc15");
+    px(ctx, 2, 4, 22, 2, "#fde047");
+    px(ctx, 6, 1, 13, 4, "#eab308");
+    px(ctx, 8, 2, 4, 3, "#1e293b");
+    px(ctx, 13, 2, 4, 3, "#1e293b");
+    px(ctx, 10, 0, 5, 2, "#fef9c3"); // TAXI roof sign
+    // Black/white checker stripe
+    for (let x = 4; x <= 20; x += 4) px(ctx, x, 7, 2, 1, "#0f172a");
     px(ctx, 4, 9, 4, 3, "#0f172a");
-    px(ctx, 16, 9, 4, 3, "#0f172a");
-    px(ctx, 21, 5, 2, 2, "#fef08a"); // headlight
-    px(ctx, 1, 5, 1, 2, "#ef4444");  // taillight
-    register(scene, "sprite_car", c);
+    px(ctx, 18, 9, 4, 3, "#0f172a");
+    px(ctx, 5, 10, 2, 1, "#94a3b8");
+    px(ctx, 19, 10, 2, 1, "#94a3b8");
+    px(ctx, 23, 6, 2, 2, "#fef08a");
+    px(ctx, 1, 6, 1, 2, "#ef4444");
+    register(scene, "car_taxi", c);
+  }
+
+  // 2. Sleek Cyan Electric Coupe
+  {
+    const [c, ctx] = makeCanvas(26, 12);
+    px(ctx, 1, 9, 24, 3, "rgba(0,0,0,0.28)");
+    px(ctx, 2, 5, 22, 4, "#0284c7");
+    px(ctx, 4, 4, 18, 2, "#38bdf8");
+    px(ctx, 7, 1, 11, 4, "#0f172a"); // panoramic glass roof
+    px(ctx, 8, 2, 9, 2, "#bae6fd");
+    px(ctx, 4, 8, 4, 3, "#0f172a");
+    px(ctx, 18, 8, 4, 3, "#0f172a");
+    px(ctx, 5, 9, 2, 1, "#cbd5e1");
+    px(ctx, 19, 9, 2, 1, "#cbd5e1");
+    px(ctx, 23, 5, 2, 2, "#e0f2fe"); // LED lightbar
+    px(ctx, 1, 5, 2, 1, "#f43f5e");
+    register(scene, "car_ev", c);
+  }
+
+  // 3. Coral/Ruby City SUV with Roof Rack
+  {
+    const [c, ctx] = makeCanvas(28, 14);
+    px(ctx, 1, 11, 26, 3, "rgba(0,0,0,0.28)");
+    px(ctx, 2, 5, 24, 6, "#be123c");
+    px(ctx, 2, 4, 23, 2, "#f43f5e");
+    px(ctx, 3, 1, 17, 4, "#e11d48");
+    px(ctx, 5, 2, 5, 3, "#0f172a");
+    px(ctx, 11, 2, 6, 3, "#0f172a");
+    px(ctx, 4, 0, 15, 1, "#334155"); // roof rack
+    px(ctx, 4, 9, 5, 4, "#0f172a");
+    px(ctx, 19, 9, 5, 4, "#0f172a");
+    px(ctx, 5, 10, 3, 2, "#94a3b8");
+    px(ctx, 20, 10, 3, 2, "#94a3b8");
+    px(ctx, 25, 6, 2, 2, "#fef08a");
+    px(ctx, 1, 6, 2, 2, "#ef4444");
+    register(scene, "car_suv", c);
+  }
+
+  // 4. White/Emerald Delivery Van
+  {
+    const [c, ctx] = makeCanvas(30, 14);
+    px(ctx, 1, 11, 28, 3, "rgba(0,0,0,0.28)");
+    px(ctx, 2, 2, 20, 9, "#f8fafc"); // tall cargo body
+    px(ctx, 2, 7, 20, 2, "#10b981"); // emerald stripe
+    px(ctx, 22, 5, 6, 6, "#e2e8f0"); // cab
+    px(ctx, 21, 3, 5, 4, "#1e293b"); // windshield
+    px(ctx, 10, 0, 3, 2, "#f59e0b"); // roof beacon
+    px(ctx, 5, 10, 4, 3, "#0f172a");
+    px(ctx, 21, 10, 4, 3, "#0f172a");
+    px(ctx, 6, 11, 2, 1, "#cbd5e1");
+    px(ctx, 22, 11, 2, 1, "#cbd5e1");
+    px(ctx, 27, 7, 2, 2, "#fef08a");
+    px(ctx, 1, 7, 1, 2, "#ef4444");
+    register(scene, "car_van", c);
+  }
+
+  // 5. Sleek Slate Executive Sedan
+  {
+    const [c, ctx] = makeCanvas(26, 12);
+    px(ctx, 1, 9, 24, 3, "rgba(0,0,0,0.28)");
+    px(ctx, 1, 5, 24, 4, "#334155");
+    px(ctx, 2, 4, 22, 2, "#64748b");
+    px(ctx, 6, 1, 13, 4, "#475569");
+    px(ctx, 8, 2, 4, 3, "#0f172a");
+    px(ctx, 13, 2, 4, 3, "#0f172a");
+    px(ctx, 3, 7, 20, 1, "#94a3b8"); // subtle chrome trim
+    px(ctx, 4, 8, 4, 3, "#0f172a");
+    px(ctx, 18, 8, 4, 3, "#0f172a");
+    px(ctx, 5, 9, 2, 1, "#e2e8f0");
+    px(ctx, 19, 9, 2, 1, "#e2e8f0");
+    px(ctx, 23, 5, 2, 2, "#fef08a");
+    px(ctx, 1, 5, 1, 2, "#ef4444");
+    register(scene, "car_sedan", c);
+    register(scene, "sprite_car", c); // legacy alias
   }
 
   {

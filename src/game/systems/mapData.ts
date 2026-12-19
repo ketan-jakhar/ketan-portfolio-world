@@ -105,13 +105,11 @@ export function buildWorldMap(): WorldMapData {
   setSolidRect(57, 2, 5, 1, true);
 
   // Cohesive Sidewalk & Urban Block Architecture (Buildings lined up ONE AFTER ANOTHER!)
-  // North-West Tech Row (WORK + SKILLS sharing one unified block & sidewalk!)
+  // North-West Tech Row (WORK + SKILLS sharing one unified clean sidewalk!)
   fillRect(4, 4, 23, 10, "sidewalk");
-  fillRect(5, 10, 21, 3, "tech");
 
-  // North-East Maker & Arcade Row (PROJECTS + ARCADE side-by-side sharing one unified block!)
+  // North-East Maker & Arcade Row (PROJECTS + ARCADE side-by-side sharing one unified clean sidewalk!)
   fillRect(31, 4, 25, 10, "sidewalk");
-  fillRect(32, 10, 23, 3, "tech");
 
   // Mid-West Collegiate Quad (EDUCATION campus block)
   fillRect(4, 18, 15, 10, "plaza");
