@@ -163,8 +163,20 @@ export function buildWorldMap(): WorldMapData {
     centerTileX: 32,
     centerTileY: 24,
   };
-  // Solid fountain basin (walk seamlessly all around it!)
+  // Solid curved fountain basin (exact ellipse match — 4 outer corners left walkable!)
   setSolidRect(fountain.tileX, fountain.tileY, fountain.w, fountain.h, true);
+  solidGrid[fountain.tileY][fountain.tileX] = false;
+  solidGrid[fountain.tileY][fountain.tileX + fountain.w - 1] = false;
+  solidGrid[fountain.tileY + fountain.h - 1][fountain.tileX] = false;
+  solidGrid[fountain.tileY + fountain.h - 1][fountain.tileX + fountain.w - 1] = false;
+
+  // Lush botanical grass beds on both sides of the fountain plaza (around carts & flowers!)
+  fillRect(24, 19, 2, 3, "grass");
+  fillRect(24, 26, 2, 3, "grass");
+  fillRect(38, 19, 2, 3, "grass");
+  fillRect(38, 26, 2, 3, "grass");
+  tiles[24][25] = "grass";
+  tiles[24][38] = "grass";
 
   // =========================================================================
   // SURROUNDING COHESIVE SIDEWALK BLOCKS (clustered closely around center!)
@@ -455,16 +467,27 @@ export function buildWorldMap(): WorldMapData {
   addProp({ kind: "stall_amber", tileX: 25, tileY: 21, solid: true });
   addProp({ kind: "stall_blue", tileX: 38, tileY: 21, solid: true });
 
-  // Community Notice Boards, Vintage Postbox & Birdhouses (environmental storytelling!)
+  // Community Notice Boards, Vintage Postbox & Birdhouses (clean non-overlapping spots!)
   addProp({ kind: "noticeboard", tileX: 23, tileY: 13, solid: true });
   addProp({ kind: "noticeboard", tileX: 39, tileY: 13, solid: true });
-  addProp({ kind: "postbox", tileX: 26, tileY: 35, solid: true });
+  addProp({ kind: "postbox", tileX: 25, tileY: 35, solid: true });
   addProp({ kind: "birdhouse", tileX: 19, tileY: 12, solid: true });
   addProp({ kind: "birdhouse", tileX: 43, tileY: 12, solid: true });
-  addProp({ kind: "birdhouse", tileX: 25, tileY: 34, solid: true });
+  addProp({ kind: "birdhouse", tileX: 24, tileY: 34, solid: true });
 
-  // Cute Parked Scooters / Vespas outside Arcade & Hobbies
-  addProp({ kind: "scooter", tileX: 46, tileY: 27, solid: true });
+  // Lush grass hedge fencing framing both side cart & flower beds around the Central Fountain Plaza
+  // (Leaves cardinal crosswalk promenades at rows 22–25 wide open & walkable!)
+  [
+    // West side grass fencing
+    [24, 19], [24, 20], [24, 21], [25, 19], [25, 20],
+    [24, 26], [24, 27], [24, 28], [25, 26], [25, 27], [25, 28],
+    // East side grass fencing
+    [39, 19], [39, 20], [39, 21], [38, 19], [38, 20],
+    [39, 26], [39, 27], [39, 28], [38, 26], [38, 27], [38, 28],
+  ].forEach(([x, y]) => addProp({ kind: "bush", tileX: x, tileY: y, solid: true }));
+
+  // Cute Parked Scooters / Vespas outside Arcade & Hobbies (no overlap with benches!)
+  addProp({ kind: "scooter", tileX: 45, tileY: 27, solid: true });
   addProp({ kind: "scooter", tileX: 44, tileY: 36, solid: true, flipX: true });
 
   // Moored Wooden Rowboats & Water Lilies in the scenic South waterfront!
@@ -476,7 +499,7 @@ export function buildWorldMap(): WorldMapData {
   addProp({ kind: "lilypad", tileX: 22, tileY: 46, solid: false });
   addProp({ kind: "lilypad", tileX: 42, tileY: 46, solid: false });
 
-  // Roadside Bike Rack & Parked Bicycles across the city!
+  // Roadside Bike Rack & Parked Bicycles across the city! (clean non-overlapping spots!)
   addProp({ kind: "bikerack", tileX: 18, tileY: 11, solid: false });
   addProp({ kind: "bike_red", tileX: 18, tileY: 11, solid: true });
   addProp({ kind: "bike_blue", tileX: 25, tileY: 11, solid: true });
@@ -484,8 +507,8 @@ export function buildWorldMap(): WorldMapData {
   addProp({ kind: "bike_blue", tileX: 18, tileY: 25, solid: true });
   addProp({ kind: "bike_red", tileX: 44, tileY: 25, solid: true, flipX: true });
   addProp({ kind: "bike_mint", tileX: 19, tileY: 35, solid: true });
-  addProp({ kind: "bike_red", tileX: 43, tileY: 35, solid: true, flipX: true });
-  addProp({ kind: "bike_blue", tileX: 25, tileY: 26, solid: true });
+  addProp({ kind: "bike_red", tileX: 42, tileY: 35, solid: true, flipX: true });
+  addProp({ kind: "bike_blue", tileX: 23, tileY: 27, solid: true });
 
   // Parked Cars in neat curb parking bays!
   let parkedCarCount = 0;

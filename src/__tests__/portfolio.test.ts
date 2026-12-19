@@ -97,7 +97,7 @@ describe("portfolio data integrity", () => {
     const map = buildWorldMap();
     expect(map.fountain.centerTileX).toBe(32);
     expect(map.fountain.centerTileY).toBe(24);
-    expect(map.solidGrid[map.fountain.tileY][map.fountain.tileX]).toBe(true);
+    expect(map.solidGrid[map.fountain.centerTileY][map.fountain.centerTileX]).toBe(true);
     expect(map.parkedCarCount).toBeGreaterThanOrEqual(4);
     // Multi-storey interiors have stairs both up & down
     for (const id of ["hub", "work", "skills", "projects", "education"] as const) {
@@ -107,15 +107,26 @@ describe("portfolio data integrity", () => {
     }
   });
 
-  it("enforces solid collision on full fountain basin, planters, lamps, and keeps spawns/wander nodes clear", () => {
+  it("enforces solid collision on curved fountain basin, planters, lamps, zero duplicate prop overlaps, and clear spawns/wander nodes", () => {
     const map = buildWorldMap();
     const f = map.fountain;
+    // Inner basin core is solid while the 4 empty diagonal corners remain walkable
     for (let r = f.tileY; r < f.tileY + f.h; r++) {
       for (let c = f.tileX; c < f.tileX + f.w; c++) {
-        expect(map.solidGrid[r][c]).toBe(true);
+        const isCorner =
+          (r === f.tileY || r === f.tileY + f.h - 1) &&
+          (c === f.tileX || c === f.tileX + f.w - 1);
+        expect(map.solidGrid[r][c]).toBe(!isCorner);
       }
     }
+    const seen = new Map<string, string>();
     for (const p of map.props) {
+      const k = `${p.tileX},${p.tileY}`;
+      if (seen.has(k)) {
+        // Only intentional overlap is bike sitting inside bike rack
+        expect([seen.get(k), p.kind]).toEqual(["bikerack", "bike_red"]);
+      }
+      seen.set(k, p.kind);
       if (p.kind === "flower" || p.kind === "lamp" || p.kind.startsWith("parked_") || p.kind === "bench" || p.kind === "stall_amber" || p.kind === "stall_blue") {
         expect(p.solid).toBe(true);
         expect(map.solidGrid[p.tileY][p.tileX]).toBe(true);

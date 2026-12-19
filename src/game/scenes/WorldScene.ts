@@ -103,7 +103,6 @@ export class WorldScene extends Phaser.Scene {
   private trainY = -80;
   private cars: CarEntity[] = [];
   private solidBoxes: { cx: number; cy: number; hw: number; hh: number }[] = [];
-  private birds: { sprite: Phaser.GameObjects.Sprite; vx: number; vy: number; homeX: number; homeY: number; hopTimer: number }[] = [];
   private petals: BlossomParticle[] = [];
   private steamTimer = 0;
 
@@ -152,7 +151,6 @@ export class WorldScene extends Phaser.Scene {
     this.clouds = [];
     this.ledDots = [];
     this.buildingGlows = [];
-    this.birds = [];
     this.petals = [];
     this.lanternGlows = [];
     this.unsubs.forEach((u) => u());
@@ -416,8 +414,8 @@ export class WorldScene extends Phaser.Scene {
       const bx = bb.x * TILE_SIZE + 8;
       const by = bb.y * TILE_SIZE + 10;
       this.add.image(bx, by, "prop_billboard").setScale(HD_DISPLAY_INV).setOrigin(0.5, 0.85).setDepth(by - 1);
-      this.add.text(bx, by - 11, bb.top, crispLabel("rgba(15,23,42,0.0)", bb.color, "4.6px")).setOrigin(0.5).setDepth(900);
-      this.add.text(bx, by - 5.5, bb.sub, crispLabel("rgba(15,23,42,0.0)", "#e2e8f0", "3.8px")).setOrigin(0.5).setDepth(900);
+      this.add.text(bx, by - 13, bb.top, crispLabel("rgba(15,23,42,0.0)", bb.color, "4.6px")).setOrigin(0.5).setDepth(900);
+      this.add.text(bx, by - 7.5, bb.sub, crispLabel("rgba(15,23,42,0.0)", "#e2e8f0", "3.8px")).setOrigin(0.5).setDepth(900);
       // Mark billboard base solid so player cannot walk through it
       if (bb.y >= 0 && bb.y < this.mapData.rows && bb.x >= 0 && bb.x < this.mapData.cols) {
         this.mapData.solidGrid[bb.y][bb.x] = true;
@@ -668,19 +666,7 @@ export class WorldScene extends Phaser.Scene {
       });
     });
 
-    // Park birds hopping around the Central Fountain Plaza
-    [
-      [27, 25],
-      [36, 22],
-      [30, 28],
-      [34, 19],
-    ].forEach(([c, r]) => {
-      const bx = c * TILE_SIZE + TILE_SIZE / 2;
-      const by = r * TILE_SIZE + TILE_SIZE / 2;
-      const b = this.add.sprite(bx, by, "sprite_bird_0").setScale(HD_DISPLAY_INV);
-      b.setDepth(by);
-      this.birds.push({ sprite: b, vx: 0, vy: 0, homeX: bx, homeY: by, hopTimer: Math.random() * 2 });
-    });
+    // (Roaming ducks/birds removed per design request — clean concrete plaza!)
 
     // Ambient fountain mist/blossom sparkles (capped for low-memory mobile!)
     const petalCount = this.isCompact ? 5 : 10;
@@ -907,14 +893,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private canOccupy(wx: number, wy: number): boolean {
-    const r = 5.4;
-    // 1. Check full body footprint + center against solidGrid (walls, buildings, fountain, planters, lamps, NPCs, props)
+    const r = 3.8;
+    // 1. Crisp real-life foot footprint (prevents overlapping solids without catching on invisible air!)
     const checks = [
-      [wx, wy - 2],
-      [wx - r, wy - 6],
-      [wx + r, wy - 6],
-      [wx - r, wy + 2],
-      [wx + r, wy + 2],
+      [wx, wy - 1],
+      [wx - r, wy - 3.5],
+      [wx + r, wy - 3.5],
+      [wx - r, wy + 1.5],
+      [wx + r, wy + 1.5],
     ];
     const tilesClear = checks.every(([x, y]) =>
       this.isTileWalkable(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE))
@@ -922,24 +908,24 @@ export class WorldScene extends Phaser.Scene {
     if (!tilesClear) return false;
 
     // 2. Exact elliptical barrier matching the Central Fountain's carved concrete rim
-    if (this.isInsideFountain(wx, wy - 2, 5)) {
+    if (this.isInsideFountain(wx, wy - 1, 2.5)) {
       const curDist = Math.hypot(
-        (this.playerX - this.mapData.fountain.centerTileX * TILE_SIZE) / 48,
-        (this.playerY - 2 - this.mapData.fountain.centerTileY * TILE_SIZE) / 37
+        (this.playerX - this.mapData.fountain.centerTileX * TILE_SIZE) / 45.5,
+        (this.playerY - 1 - this.mapData.fountain.centerTileY * TILE_SIZE) / 34.5
       );
       const newDist = Math.hypot(
-        (wx - this.mapData.fountain.centerTileX * TILE_SIZE) / 48,
-        (wy - 2 - this.mapData.fountain.centerTileY * TILE_SIZE) / 37
+        (wx - this.mapData.fountain.centerTileX * TILE_SIZE) / 45.5,
+        (wy - 1 - this.mapData.fountain.centerTileY * TILE_SIZE) / 34.5
       );
       if (newDist <= curDist) return false;
     }
 
-    // 3. Exact opaque pixel AABB collision for all 8 building facades
+    // 3. Exact opaque pixel AABB collision matching visible building facades (no extra invisible padding!)
     for (const b of this.mapData.buildings) {
-      const minX = b.tileX * TILE_SIZE - r;
-      const maxX = (b.tileX + b.w) * TILE_SIZE + r;
-      const minY = b.tileY * TILE_SIZE - 2;
-      const maxY = (b.tileY + b.h) * TILE_SIZE + 5;
+      const minX = b.tileX * TILE_SIZE - 2;
+      const maxX = (b.tileX + b.w) * TILE_SIZE + 2;
+      const minY = b.tileY * TILE_SIZE;
+      const maxY = (b.tileY + b.h) * TILE_SIZE + 2;
       if (wx > minX && wx < maxX && wy > minY && wy < maxY) {
         return false;
       }
@@ -949,7 +935,7 @@ export class WorldScene extends Phaser.Scene {
     for (const box of this.solidBoxes) {
       const dxNew = Math.abs(wx - box.cx);
       const dyNew = Math.abs(wy - box.cy);
-      if (dxNew < box.hw + r * 0.8 && dyNew < box.hh + 3.5) {
+      if (dxNew < box.hw + 2.2 && dyNew < box.hh + 1.8) {
         const curDist = Math.hypot(this.playerX - box.cx, this.playerY - box.cy);
         const newDist = Math.hypot(dxNew, dyNew);
         if (newDist <= curDist) return false;
@@ -960,7 +946,7 @@ export class WorldScene extends Phaser.Scene {
     for (const car of this.cars) {
       const dxNew = Math.abs(wx - car.sprite.x);
       const dyNew = Math.abs(wy - car.sprite.y);
-      if (dxNew < car.halfW + 3.5 && dyNew < 7.5) {
+      if (dxNew < car.halfW + 2.5 && dyNew < 6.8) {
         const dxCur = Math.abs(this.playerX - car.sprite.x);
         const dyCur = Math.abs(this.playerY - car.sprite.y);
         const curDist = Math.hypot(dxCur, dyCur);
@@ -1247,11 +1233,6 @@ export class WorldScene extends Phaser.Scene {
           w.sprite.setTexture(`${w.spriteBase}_${this.waterFrame}`);
         }
       });
-      this.birds.forEach((b) => {
-        if (isNearView(b.sprite.x, b.sprite.y, 60)) {
-          b.sprite.setTexture(`sprite_bird_${this.waterFrame}`);
-        }
-      });
     }
 
     // Cycle city traffic lights (culled when off-screen!)
@@ -1344,37 +1325,13 @@ export class WorldScene extends Phaser.Scene {
       if (cl.img.x > MAP_COLS * TILE_SIZE + 160) cl.img.x = -160;
     }
 
-    // Distance-throttled LED blinking & park birds
-    if (this.animTick % 2 === 0) {
-      if (Math.random() < dt * 4) {
-        this.ledDots.forEach((led) => {
-          if (isNearView(led.x, led.y, 40) && Math.random() < 0.4) {
-            led.setFillStyle(Math.random() < 0.5 ? 0x38bdf8 : Math.random() < 0.5 ? 0x22c55e : 0xf59e0b);
-          }
-        });
-      }
-
-      for (const bird of this.birds) {
-        bird.hopTimer -= dt * 2;
-        if (bird.hopTimer <= 0) {
-          bird.hopTimer = 1.6 + Math.random() * 2.5;
-          bird.vx = (Math.random() - 0.5) * 18;
-          bird.vy = (Math.random() - 0.5) * 18;
+    // Distance-throttled LED blinking
+    if (this.animTick % 2 === 0 && Math.random() < dt * 4) {
+      this.ledDots.forEach((led) => {
+        if (isNearView(led.x, led.y, 40) && Math.random() < 0.4) {
+          led.setFillStyle(Math.random() < 0.5 ? 0x38bdf8 : Math.random() < 0.5 ? 0x22c55e : 0xf59e0b);
         }
-        const nextX = bird.sprite.x + bird.vx * dt * 2;
-        const nextY = bird.sprite.y + bird.vy * dt * 2;
-        if (
-          Math.hypot(nextX - bird.homeX, nextY - bird.homeY) < 42 &&
-          !this.isInsideFountain(nextX, nextY, 4)
-        ) {
-          bird.sprite.x = nextX;
-          bird.sprite.y = nextY;
-          bird.sprite.setFlipX(bird.vx < -0.5);
-          bird.sprite.setDepth(nextY);
-        }
-        bird.vx *= 0.94;
-        bird.vy *= 0.94;
-      }
+      });
     }
 
     for (const p of this.petals) {
