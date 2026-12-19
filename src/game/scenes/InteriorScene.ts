@@ -33,6 +33,13 @@ export class InteriorScene extends Phaser.Scene {
   private activeFloor!: InteriorFloorData;
   private isSwitchingFloor = false;
   private isExiting = false;
+  private arrivedViaElevator = false;
+  private elevatorDoors: {
+    left: Phaser.GameObjects.Rectangle;
+    right: Phaser.GameObjects.Rectangle;
+    centerX: number;
+    centerY: number;
+  } | null = null;
   private stairCooldownUntil = 0;
   private solidGrid: boolean[][] = [];
   private player!: Phaser.GameObjects.Sprite;
@@ -76,10 +83,12 @@ export class InteriorScene extends Phaser.Scene {
     super("InteriorScene");
   }
 
-  init(data: { zoneId?: ZoneId; floor?: 1 | 2 }) {
+  init(data: { zoneId?: ZoneId; floor?: 1 | 2; viaElevator?: boolean }) {
     this.zoneId = data.zoneId ?? "work";
     this.blueprint = INTERIORS[this.zoneId] ?? INTERIORS.hub;
     this.floor = data.floor === 2 && this.blueprint.upperFloor ? 2 : 1;
+    this.arrivedViaElevator = Boolean(data.viaElevator);
+    this.elevatorDoors = null;
     this.activeFloor =
       this.floor === 2 && this.blueprint.upperFloor
         ? this.blueprint.upperFloor
@@ -147,7 +156,12 @@ export class InteriorScene extends Phaser.Scene {
       sprite.setDepth(py);
       if (d.solid) {
         this.solidGrid[d.tileY][d.tileX] = true;
-        if (d.prop === "meeting_table" || d.prop === "reception") {
+        if (
+          d.prop === "meeting_table" ||
+          d.prop === "reception" ||
+          d.prop === "book_table" ||
+          d.prop === "cafe_counter"
+        ) {
           if (d.tileX - 1 > 0) this.solidGrid[d.tileY][d.tileX - 1] = true;
           if (d.tileX + 1 < bp.cols - 1) this.solidGrid[d.tileY][d.tileX + 1] = true;
         }
@@ -203,12 +217,26 @@ export class InteriorScene extends Phaser.Scene {
         this.solidGrid[st.tileY][st.tileX] = true;
       }
 
+      if (st.prop === "elevator") {
+        // Dark shaft recess + animated sliding brushed-steel left/right doors!
+        this.add.rectangle(sx, sy - 6, 20, 21, 0x020617, 1).setDepth(sy - 6);
+        const leftDoor = this.add
+          .rectangle(sx - 4.8, sy - 6, 9.6, 20.5, 0x94a3b8, 1)
+          .setStrokeStyle(0.7, 0xe2e8f0, 0.85)
+          .setDepth(sy + 14);
+        const rightDoor = this.add
+          .rectangle(sx + 4.8, sy - 6, 9.6, 20.5, 0x94a3b8, 1)
+          .setStrokeStyle(0.7, 0xe2e8f0, 0.85)
+          .setDepth(sy + 14);
+        this.elevatorDoors = { left: leftDoor, right: rightDoor, centerX: sx, centerY: sy - 2 };
+      }
+
       if (st.prop === "screen") {
         const led = this.add.rectangle(sx + 7, sy - 6, 2, 2, accentInt, 1).setDepth(sy + 8);
         this.ledDots.push(led);
       }
 
-      // Company logo + name + from–to dates placed cleanly above workstations with crisp padding!
+      // Company logo + name + from–to dates OR clean label + subtitle placed above station!
       if (st.logoKey && this.textures.exists(st.logoKey)) {
         const nameY = st.dateLabel ? sy - 27 : sy - 18;
         const textMaxW = Math.max(st.label.length * 5.2, (st.dateLabel?.length ?? 0) * 3.6);
@@ -244,6 +272,32 @@ export class InteriorScene extends Phaser.Scene {
             .setOrigin(0.5, 0.5)
             .setDepth(901);
         }
+      } else if (st.dateLabel) {
+        const nameY = sy - 25;
+        const badgeW = Math.max(66, Math.max(st.label.length * 4.9, st.dateLabel.length * 3.7) + 12);
+        this.add
+          .rectangle(sx, nameY + 4, badgeW, 18, 0x0f172a, 0.9)
+          .setStrokeStyle(0.8, accentInt, 0.65)
+          .setDepth(898);
+        this.add
+          .text(sx, nameY - 0.2, st.label, {
+            fontFamily: '"Space Grotesk", Inter, system-ui, -apple-system, sans-serif',
+            fontSize: "6.3px",
+            fontStyle: "bold",
+            color: st.color,
+            resolution: 3,
+          })
+          .setOrigin(0.5, 0.5)
+          .setDepth(901);
+        this.add
+          .text(sx, nameY + 8.2, st.dateLabel, {
+            fontFamily: '"Space Grotesk", Inter, system-ui, -apple-system, sans-serif',
+            fontSize: "5px",
+            color: "#cbd5e1",
+            resolution: 3,
+          })
+          .setOrigin(0.5, 0.5)
+          .setDepth(901);
       } else {
         const nameTag = this.add.text(
           sx,
@@ -407,6 +461,11 @@ export class InteriorScene extends Phaser.Scene {
     this.updateCameraZoom();
     this.cameras.main.fadeIn(180, 12, 16, 28);
 
+    // Arrival elevator animation: doors open -> MC steps out -> doors close!
+    if (this.arrivedViaElevator && this.elevatorDoors) {
+      this.playElevatorArrival();
+    }
+
     this.themeOverlay = this.add.rectangle(0, 0, 4000, 4000, 0x0b1026, 0);
     this.themeOverlay.setScrollFactor(0);
     this.themeOverlay.setDepth(9999);
@@ -485,43 +544,53 @@ export class InteriorScene extends Phaser.Scene {
       // Warm amber fireplace glow in north center
       this.add.image(roomW / 2, TILE_SIZE * 2.2, "fx_glow").setTint(0xfb923c).setScale(4, 2.2).setAlpha(0.32).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.6);
     } else if (bp.theme === "office") {
-      // Polished executive architectural office — subtle slate/wood inlays, glass dividers & spotlights (NO basic neon boxes!)
       if (this.floor === 1) {
-        // Warm marble entrance corridor leading straight to reception & workstations
-        this.add.rectangle(TILE_SIZE * 14.5, TILE_SIZE * 13.6, TILE_SIZE * 4.5, TILE_SIZE * 3.8, 0xe2e8f0, 0.14).setDepth(1);
-        this.add.rectangle(TILE_SIZE * 11, TILE_SIZE * 13, TILE_SIZE * 5.2, TILE_SIZE * 2.5, 0xf8fafc, 0.08).setStrokeStyle(0.8, 0xfbbf24, 0.35).setDepth(1.05);
-        // Subtle architectural desk inlays beneath all 5 company workstations
+        // Corporate Lobby: dedicated feature background wall directly behind centered reception desk!
+        this.add.rectangle(TILE_SIZE * 14.5, TILE_SIZE * 13.8, TILE_SIZE * 6.5, TILE_SIZE * 3.8, 0xe2e8f0, 0.14).setDepth(1);
+        // Feature dark-walnut & brass reception accent wall section (cleanly framed, zero text behind Receptionist!)
+        this.add.rectangle(TILE_SIZE * 14.5, TILE_SIZE * 11.4, TILE_SIZE * 7.8, TILE_SIZE * 2.8, 0x1e293b, 0.72).setStrokeStyle(1.4, 0xfbbf24, 0.55).setDepth(1.1);
+        this.add.image(TILE_SIZE * 14.5, TILE_SIZE * 11.5, "fx_glow").setTint(0xfde68a).setScale(4.2, 1.8).setAlpha(0.24).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.3);
+
+        // Clean architectural desk inlays for all 5 companies behind reception
         [
           [6.5, 5.5], [14.5, 5.5], [22.5, 5.5],
-          [7.5, 10.5], [16.5, 10.5],
+          [10.5, 8.5], [18.5, 8.5],
         ].forEach(([cx, cy]) => {
-          this.add.rectangle(TILE_SIZE * cx, TILE_SIZE * cy, TILE_SIZE * 5.4, TILE_SIZE * 3.2, 0x0f172a, 0.24).setStrokeStyle(0.9, 0x94a3b8, 0.35).setDepth(1);
-          this.add.image(TILE_SIZE * cx, TILE_SIZE * (cy - 0.3), "fx_glow").setTint(0xfef3c7).setScale(2.8, 1.8).setAlpha(0.16).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.3);
+          this.add.rectangle(TILE_SIZE * cx, TILE_SIZE * cy, TILE_SIZE * 5.6, TILE_SIZE * 2.9, 0x0f172a, 0.24).setStrokeStyle(0.9, 0x94a3b8, 0.35).setDepth(1);
+          this.add.image(TILE_SIZE * cx, TILE_SIZE * (cy - 0.3), "fx_glow").setTint(0xfef3c7).setScale(2.8, 1.6).setAlpha(0.14).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.3);
         });
-        // Frosted glass acoustic partitions between top-row pods
-        this.add.rectangle(TILE_SIZE * 10.5, TILE_SIZE * 5.4, 2.5, TILE_SIZE * 3.1, 0xbae6fd, 0.38).setDepth(3);
-        this.add.rectangle(TILE_SIZE * 18.5, TILE_SIZE * 5.4, 2.5, TILE_SIZE * 3.1, 0xbae6fd, 0.38).setDepth(3);
-        // Brushed-steel elevator lobby bay inlay on east wall
-        this.add.rectangle(TILE_SIZE * 24.5, TILE_SIZE * 10.5, TILE_SIZE * 3.2, TILE_SIZE * 3.2, 0x1e293b, 0.5).setStrokeStyle(1, 0x34d399, 0.5).setDepth(1);
+        // Glass partitions between top-row pods
+        this.add.rectangle(TILE_SIZE * 10.5, TILE_SIZE * 5.4, 2.5, TILE_SIZE * 2.6, 0xbae6fd, 0.38).setDepth(3);
+        this.add.rectangle(TILE_SIZE * 18.5, TILE_SIZE * 5.4, 2.5, TILE_SIZE * 2.6, 0xbae6fd, 0.38).setDepth(3);
+        // Elevator lobby bay right beside reception
+        this.add.rectangle(TILE_SIZE * 24.5, TILE_SIZE * 12.5, TILE_SIZE * 3.4, TILE_SIZE * 3.2, 0x1e293b, 0.55).setStrokeStyle(1.1, 0x34d399, 0.6).setDepth(1);
       } else {
-        // Refined matching Upper Floor (reserved / TBD) — calm lounge rug & elevator lobby
-        this.add.rectangle(TILE_SIZE * 12.5, TILE_SIZE * 10.5, TILE_SIZE * 10.5, TILE_SIZE * 4.4, 0x1e293b, 0.38).setStrokeStyle(1, 0x94a3b8, 0.38).setDepth(1);
-        this.add.rectangle(TILE_SIZE * 24.5, TILE_SIZE * 10.5, TILE_SIZE * 3.2, TILE_SIZE * 3.2, 0x1e293b, 0.5).setStrokeStyle(1, 0x38bdf8, 0.5).setDepth(1);
-        this.add
-          .text(TILE_SIZE * 12.5, TILE_SIZE * 6.0, "FLOOR 2 · TBD", makeLabelStyle("rgba(15,23,42,0.82)", "#e2e8f0", "9px"))
-          .setOrigin(0.5)
-          .setDepth(4);
-        this.add
-          .text(TILE_SIZE * 12.5, TILE_SIZE * 7.1, "Space reserved for future additions", makeLabelStyle("rgba(15,23,42,0.5)", "#cbd5e1", "6.2px"))
-          .setOrigin(0.5)
-          .setDepth(4);
+        // Active Corporate Floor 2: Manager Cabin, 2x2 Cubicle Bay, Glass Conference Room & Coffee Pantry!
+        // NW Manager Cabin
+        this.add.rectangle(TILE_SIZE * 5.5, TILE_SIZE * 5.5, TILE_SIZE * 7.2, TILE_SIZE * 5.4, 0x1e293b, 0.42).setStrokeStyle(1.6, 0xbae6fd, 0.55).setDepth(1);
+        this.add.text(TILE_SIZE * 5.5, TILE_SIZE * 3.4, "CABIN", makeLabelStyle("rgba(15,23,42,0.8)", "#e2e8f0", "5.5px")).setOrigin(0.5).setDepth(2);
+        // Center Cubicle Bay
+        this.add.rectangle(TILE_SIZE * 13.5, TILE_SIZE * 10.2, TILE_SIZE * 8.6, TILE_SIZE * 7.4, 0x0f172a, 0.28).setStrokeStyle(1, 0x64748b, 0.45).setDepth(1);
+        // NE Glass Conference Room
+        this.add.rectangle(TILE_SIZE * 21.5, TILE_SIZE * 6.0, TILE_SIZE * 8.2, TILE_SIZE * 5.6, 0x0f766e, 0.2).setStrokeStyle(1.8, 0xbae6fd, 0.62).setDepth(1);
+        this.add.text(TILE_SIZE * 21.5, TILE_SIZE * 3.6, "CONFERENCE ROOM · LIVE", makeLabelStyle("rgba(6,78,59,0.88)", "#6ee7b7", "5.4px")).setOrigin(0.5).setDepth(2);
+        // SW Coffee Pantry
+        this.add.rectangle(TILE_SIZE * 5.5, TILE_SIZE * 12.8, TILE_SIZE * 7.2, TILE_SIZE * 4.2, 0x78350f, 0.22).setStrokeStyle(1, 0xfbbf24, 0.45).setDepth(1);
+        this.add.text(TILE_SIZE * 5.5, TILE_SIZE * 11.1, "PANTRY & COFFEE", makeLabelStyle("rgba(69,26,3,0.82)", "#fde68a", "5.2px")).setOrigin(0.5).setDepth(2);
+        // East Elevator Bay
+        this.add.rectangle(TILE_SIZE * 24.5, TILE_SIZE * 12.5, TILE_SIZE * 3.4, TILE_SIZE * 3.2, 0x1e293b, 0.55).setStrokeStyle(1.1, 0x38bdf8, 0.6).setDepth(1);
       }
     } else if (bp.theme === "cyber") {
-      // Glowing cyan matrix circuit bus lines connecting ALL 9 terminals to the central podium!
+      // Glowing cyan matrix circuit bus lines + clear Skills F2 elevator sign!
       this.add.rectangle(roomW / 2, TILE_SIZE * 5.5, TILE_SIZE * 20, 2.5, 0x38bdf8, 0.55).setDepth(1.2);
       this.add.rectangle(roomW / 2, TILE_SIZE * 10.5, TILE_SIZE * 18, 2.5, 0x34d399, 0.55).setDepth(1.2);
       this.add.rectangle(roomW / 2, TILE_SIZE * 8.6, 2.5, TILE_SIZE * 6.4, 0xfbbf24, 0.5).setDepth(1.2);
       this.add.circle(roomW / 2, TILE_SIZE * 12.5, 36, 0x0284c7, 0.22).setStrokeStyle(2, 0x38bdf8, 0.75).setDepth(1.1);
+      this.add.rectangle(TILE_SIZE * 24.5, TILE_SIZE * 11.5, TILE_SIZE * 3.4, TILE_SIZE * 3.2, 0x0c4a6e, 0.5).setStrokeStyle(1.1, 0x38bdf8, 0.7).setDepth(1);
+      this.add
+        .text(TILE_SIZE * 22.8, TILE_SIZE * 13.7, "↑ Full skills list upstairs", makeLabelStyle("rgba(15,23,42,0.88)", "#7dd3fc", "5.5px"))
+        .setOrigin(0.5)
+        .setDepth(4);
     } else if (bp.theme === "gallery") {
       // Sleek minimalist art-museum skylights & spotlight floor ovals
       this.add.rectangle(roomW / 2, roomH * 0.4, roomW - TILE_SIZE * 7, TILE_SIZE * 2.2, 0xe0f2fe, 0.1).setStrokeStyle(1, 0xbae6fd, 0.35).setDepth(1);
@@ -540,18 +609,32 @@ export class InteriorScene extends Phaser.Scene {
       this.add.rectangle(TILE_SIZE * 6.5, TILE_SIZE * 9.5, TILE_SIZE * 5, TILE_SIZE * 3.5, 0x7f1d1d, 0.25).setStrokeStyle(1, 0xfbbf24, 0.45).setDepth(1);
       this.add.rectangle(TILE_SIZE * 18.5, TILE_SIZE * 9.5, TILE_SIZE * 5, TILE_SIZE * 3.5, 0x7f1d1d, 0.25).setStrokeStyle(1, 0xfbbf24, 0.45).setDepth(1);
     } else if (bp.theme === "lounge") {
-      // Warm cafe timber floor with round glowing string-light ambiance & cozy rug
-      this.add.rectangle(roomW / 2, roomH * 0.54, roomW - TILE_SIZE * 7, roomH - TILE_SIZE * 6.2, 0xea580c, 0.2).setStrokeStyle(1.5, 0xfb923c, 0.6).setDepth(1);
-      // Warm cafe overhead string-light orbs along ceiling line
+      // Sports, Music & Culture Lounge — 6 distinct themed zone carpets!
+      const zones: [number, number, number, number, number, number][] = [
+        [5.5, 5.8, 6.2, 4.2, 0xf43f5e, 0.16],   // Music (Hip-Hop, Rock, Indie)
+        [13.5, 5.8, 6.2, 4.2, 0xfbbf24, 0.18],  // Masala Chai
+        [21.5, 5.8, 6.2, 4.2, 0x22c55e, 0.22],  // Cricket turf
+        [5.5, 10.8, 6.2, 4.2, 0x38bdf8, 0.16],  // Mountains & Travel
+        [13.5, 10.8, 6.2, 4.4, 0x3b82f6, 0.2],  // PlayStation Gaming
+        [21.5, 10.8, 6.2, 4.2, 0xec4899, 0.18], // Anime & Sci-Fi
+      ];
+      zones.forEach(([zx, zy, zw, zh, col, al]) => {
+        this.add.rectangle(TILE_SIZE * zx, TILE_SIZE * zy, TILE_SIZE * zw, TILE_SIZE * zh, col, al).setStrokeStyle(1, col, 0.55).setDepth(1);
+      });
+      // Warm lounge string-lights along ceiling line
       for (let lx = 4; lx <= bp.cols - 4; lx += 3) {
-        this.add.circle(lx * TILE_SIZE, TILE_SIZE * 2.5, 2.5, 0xfde047, 0.9).setDepth(450);
-        this.add.image(lx * TILE_SIZE, TILE_SIZE * 2.5, "fx_glow").setTint(0xfbbf24).setScale(1.4).setAlpha(0.28).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.9);
+        this.add.circle(lx * TILE_SIZE, TILE_SIZE * 2.5, 2.4, 0xfde047, 0.9).setDepth(450);
+        this.add.image(lx * TILE_SIZE, TILE_SIZE * 2.5, "fx_glow").setTint(0xfbbf24).setScale(1.4).setAlpha(0.26).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.9);
       }
     } else {
-      // Bright modern waterfront concierge lobby with emerald carpet & panoramic glass glow!
-      this.add.rectangle(roomW / 2, roomH * 0.56, TILE_SIZE * 4.2, roomH - TILE_SIZE * 5, 0x059669, 0.32).setStrokeStyle(1.5, 0x34d399, 0.8).setDepth(1);
-      this.add.rectangle(TILE_SIZE * 6.5, TILE_SIZE * 8.5, TILE_SIZE * 4.8, TILE_SIZE * 3.2, 0x0284c7, 0.14).setStrokeStyle(1, 0x38bdf8, 0.45).setDepth(1);
-      this.add.rectangle(TILE_SIZE * 18.5, TILE_SIZE * 8.5, TILE_SIZE * 4.8, TILE_SIZE * 3.2, 0xf59e0b, 0.14).setStrokeStyle(1, 0xfbbf24, 0.45).setDepth(1);
+      // Cozy Contact Cafe with warm string lights, espresso bar mat & table seating rugs!
+      this.add.rectangle(TILE_SIZE * 13.5, TILE_SIZE * 5.6, TILE_SIZE * 10.5, TILE_SIZE * 3.8, 0x78350f, 0.22).setStrokeStyle(1.2, 0xd97706, 0.55).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 7.5, TILE_SIZE * 10.5, TILE_SIZE * 8.2, TILE_SIZE * 4.2, 0x059669, 0.14).setStrokeStyle(1, 0x34d399, 0.4).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 19.5, TILE_SIZE * 10.5, TILE_SIZE * 8.2, TILE_SIZE * 4.2, 0x059669, 0.14).setStrokeStyle(1, 0x34d399, 0.4).setDepth(1);
+      for (let lx = 4; lx <= bp.cols - 4; lx += 3) {
+        this.add.circle(lx * TILE_SIZE, TILE_SIZE * 2.4, 2.4, 0xfef08a, 0.92).setDepth(450);
+        this.add.image(lx * TILE_SIZE, TILE_SIZE * 2.4, "fx_glow").setTint(0xfbbf24).setScale(1.5).setAlpha(0.26).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.9);
+      }
     }
   }
 
@@ -612,11 +695,11 @@ export class InteriorScene extends Phaser.Scene {
       this.add.image(roomW * clockXFrac, TILE_SIZE + 1, "int_clock").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.6);
     }
 
-    // Thematic wall artwork (scaled 0.5 for 2x HD!)
+    // Thematic wall artwork (skip on arcade & concierge where panoramic windows fill the wall!)
     if (bp.theme === "office" || bp.theme === "cyber" || bp.theme === "gallery") {
       this.add.image(roomW * 0.28, TILE_SIZE + 1, "int_whiteboard").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
       this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_whiteboard").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
-    } else if (bp.theme !== "arcade") {
+    } else if (bp.theme !== "arcade" && bp.theme !== "concierge") {
       this.add.image(roomW * 0.28, TILE_SIZE + 1, "int_plaque").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
       this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_plaque").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
     }
@@ -661,7 +744,7 @@ export class InteriorScene extends Phaser.Scene {
     });
 
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (this.pausedByModal) return;
+      if (this.pausedByModal || this.isSwitchingFloor) return;
       if (pointer.event && pointer.event.target !== this.game.canvas) return;
 
       const worldPt = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
@@ -739,6 +822,11 @@ export class InteriorScene extends Phaser.Scene {
       }),
       eventBus.on("world:pause", (paused) => {
         this.pausedByModal = paused;
+      }),
+      eventBus.on("skills:returnToF1", () => {
+        if (this.zoneId === "skills" && this.elevatorDoors) {
+          this.playElevatorArrival();
+        }
       })
     );
   }
@@ -836,18 +924,121 @@ export class InteriorScene extends Phaser.Scene {
     return null;
   }
 
+  private playElevatorArrival() {
+    const doors = this.elevatorDoors;
+    if (!doors) return;
+    this.isSwitchingFloor = true;
+    const exitX = doors.centerX - TILE_SIZE * 1.5;
+    const exitY = doors.centerY + 4;
+    this.playerX = doors.centerX;
+    this.playerY = doors.centerY;
+    this.player.setPosition(doors.centerX, doors.centerY).setAlpha(0.2);
+    this.heroRing.setVisible(false);
+    this.heroArrow.setVisible(false);
+    retroAudio.warp();
+
+    // 1. Open doors -> 2. Step MC out -> 3. Close doors
+    this.tweens.add({ targets: doors.left, x: doors.centerX - 14.2, duration: 220, ease: "Power2" });
+    this.tweens.add({
+      targets: doors.right,
+      x: doors.centerX + 14.2,
+      duration: 220,
+      ease: "Power2",
+      onComplete: () => {
+        this.player.setAlpha(1).setTexture("player_left_0");
+        this.tweens.add({
+          targets: this.player,
+          x: exitX,
+          y: exitY,
+          duration: 260,
+          ease: "Sine.easeOut",
+          onComplete: () => {
+            this.playerX = exitX;
+            this.playerY = exitY;
+            this.facing = "left";
+            this.heroRing.setPosition(exitX, exitY + 1).setVisible(true);
+            this.heroArrow.setPosition(exitX, exitY - 31).setVisible(true);
+            this.tweens.add({ targets: doors.left, x: doors.centerX - 4.8, duration: 220, ease: "Power2" });
+            this.tweens.add({
+              targets: doors.right,
+              x: doors.centerX + 4.8,
+              duration: 220,
+              ease: "Power2",
+              onComplete: () => {
+                this.isSwitchingFloor = false;
+                this.stairCooldownUntil = Date.now() + 900;
+              },
+            });
+          },
+        });
+      },
+    });
+  }
+
   private switchFloor(targetFloor: 1 | 2) {
     if (this.isSwitchingFloor) return;
     this.isSwitchingFloor = true;
-    retroAudio.warp();
-    this.cameras.main.fadeOut(130, 12, 16, 28);
-    this.time.delayedCall(130, () => {
-      this.scene.restart({ zoneId: this.zoneId, floor: targetFloor });
+    const doors = this.elevatorDoors;
+    const finishTransition = () => {
+      retroAudio.warp();
+      // Skills Floor 2 is a dedicated full-floor Skills view (NOT a popup modal!)
+      if (this.zoneId === "skills" && targetFloor === 2) {
+        this.isSwitchingFloor = false;
+        this.stairCooldownUntil = Date.now() + 900;
+        eventBus.emit("skills:floorOpen", true);
+        return;
+      }
+      this.cameras.main.fadeOut(160, 12, 16, 28);
+      this.time.delayedCall(160, () => {
+        this.scene.restart({ zoneId: this.zoneId, floor: targetFloor, viaElevator: Boolean(doors) });
+      });
+    };
+
+    if (!doors) {
+      finishTransition();
+      return;
+    }
+
+    // Full elevator sequence: open doors -> walk MC in -> close doors -> transition!
+    this.movePath = [];
+    this.pendingInteractAfterWalk = null;
+    this.pathMarker.setVisible(false);
+    this.heroRing.setVisible(false);
+    this.heroArrow.setVisible(false);
+    retroAudio.click();
+
+    this.tweens.add({ targets: doors.left, x: doors.centerX - 14.2, duration: 220, ease: "Power2" });
+    this.tweens.add({
+      targets: doors.right,
+      x: doors.centerX + 14.2,
+      duration: 220,
+      ease: "Power2",
+      onComplete: () => {
+        this.player.setTexture("player_right_0");
+        this.tweens.add({
+          targets: this.player,
+          x: doors.centerX,
+          y: doors.centerY,
+          alpha: 0.25,
+          duration: 260,
+          ease: "Sine.easeIn",
+          onComplete: () => {
+            this.tweens.add({ targets: doors.left, x: doors.centerX - 4.8, duration: 220, ease: "Power2" });
+            this.tweens.add({
+              targets: doors.right,
+              x: doors.centerX + 4.8,
+              duration: 220,
+              ease: "Power2",
+              onComplete: finishTransition,
+            });
+          },
+        });
+      },
     });
   }
 
   private tryInteract() {
-    if (this.pausedByModal) return;
+    if (this.pausedByModal || this.isSwitchingFloor) return;
     const near = this.findNearest();
     if (!near) return;
     if (near.kind === "exit") {
@@ -904,7 +1095,7 @@ export class InteriorScene extends Phaser.Scene {
       this.ledDots.forEach((led) => led.setAlpha(Math.random() < 0.35 ? 0.35 : 1));
     }
 
-    if (this.pausedByModal) return;
+    if (this.pausedByModal || this.isSwitchingFloor) return;
 
     let vx = 0;
     let vy = 0;

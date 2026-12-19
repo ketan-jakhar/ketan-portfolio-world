@@ -72,6 +72,7 @@ interface GameState {
   explorerAchieved: boolean;
   radarOpenMobile: boolean;
   aboutExpanded: boolean;
+  skillsFloorOpen: boolean;
 
   setGameReady: (ready: boolean) => void;
   setPlayerPosition: (tileX: number, tileY: number, facing: "down" | "up" | "left" | "right") => void;
@@ -95,6 +96,7 @@ interface GameState {
   teleportTo: (zoneId: ZoneId, openAfter?: boolean) => void;
   setRadarOpenMobile: (open: boolean) => void;
   setAboutExpanded: (open: boolean) => void;
+  setSkillsFloorOpen: (open: boolean) => void;
 }
 
 let toastSeq = 0;
@@ -121,6 +123,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   explorerAchieved: false,
   radarOpenMobile: false,
   aboutExpanded: false,
+  skillsFloorOpen: false,
 
   setGameReady: (ready) => set({ gameReady: ready }),
 
@@ -289,4 +292,5 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   setRadarOpenMobile: (open) => set({ radarOpenMobile: open }),
   setAboutExpanded: (open) => set({ aboutExpanded: open }),
+  setSkillsFloorOpen: (open) => set({ skillsFloorOpen: open }),
 }));

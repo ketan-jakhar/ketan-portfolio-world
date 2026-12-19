@@ -15,12 +15,14 @@ import { buildStructuredData, SITE_URL } from "@/lib/seo";
 import { validateContact, buildMailtoHref } from "@/lib/contact";
 
 describe("portfolio data integrity", () => {
-  it("celebrates Chittorgarh hometown with zero Jaipur mentions", () => {
+  it("celebrates Chittorgarh hometown (allowing Jaipur only for LNMIIT college)", () => {
     expect(PROFILE.hometown).toContain("Chittorgarh");
     expect(PROFILE.worldName).toBe("Ketan's World");
     expect(PROFILE.worldName.toLowerCase()).not.toContain("ketan city");
     expect(PROFILE.currentCompany).toBe("SEPHORA");
-    expect(JSON.stringify(PROFILE).toLowerCase()).not.toContain("jaipur");
+    expect(PROFILE.hometown.toLowerCase()).not.toContain("jaipur");
+    expect(PROFILE.education.location).toContain("Jaipur");
+    expect(PROFILE.educationHistory).toHaveLength(3);
   });
 
   it("includes all 5 experience entries and 9 skill categories", () => {
@@ -63,16 +65,13 @@ describe("portfolio data integrity", () => {
     expect(kafkaMetric?.company).toContain("UnTrade");
   });
 
-  it("maps every single one of the 9 skill domains across Skills Lab floors", () => {
-    const allSkillStations = [
-      ...INTERIORS.skills.stations,
-      ...(INTERIORS.skills.upperFloor?.stations ?? []),
-    ]
+  it("links Skills Lab Floor 1 stations and elevator up to the full 9-domain Floor 2 view", () => {
+    const f1SkillStations = INTERIORS.skills.stations
       .filter((s) => s.action.kind === "skill")
       .map((s) => (s.action as { kind: "skill"; categoryId: string }).categoryId);
-    for (const cat of SKILL_CATEGORIES) {
-      expect(allSkillStations).toContain(cat.id);
-    }
+    expect(f1SkillStations.length).toBeGreaterThanOrEqual(4);
+    expect(SKILL_CATEGORIES).toHaveLength(9);
+    expect(INTERIORS.skills.stations.some((s) => s.prop === "elevator" && s.action.kind === "floor" && s.action.targetFloor === 2)).toBe(true);
   });
 
   it("blocks entire building footprints and rear alleys so player never walks behind buildings", () => {
@@ -99,11 +98,11 @@ describe("portfolio data integrity", () => {
     expect(map.fountain.centerTileY).toBe(24);
     expect(map.solidGrid[map.fountain.centerTileY][map.fountain.centerTileX]).toBe(true);
     expect(map.parkedCarCount).toBeGreaterThanOrEqual(4);
-    // Multi-storey interiors have stairs both up & down
-    for (const id of ["hub", "work", "skills", "projects", "education"] as const) {
+    // Multi-storey interiors have aligned elevators going up & down
+    for (const id of ["hub", "work", "skills", "education"] as const) {
       expect(INTERIORS[id].upperFloor).toBeDefined();
-      expect(INTERIORS[id].stations.some((s) => s.action.kind === "floor" && s.action.targetFloor === 2)).toBe(true);
-      expect(INTERIORS[id].upperFloor!.stations.some((s) => s.action.kind === "floor" && s.action.targetFloor === 1)).toBe(true);
+      expect(INTERIORS[id].stations.some((s) => s.prop === "elevator" && s.action.kind === "floor" && s.action.targetFloor === 2)).toBe(true);
+      expect(INTERIORS[id].upperFloor!.stations.some((s) => s.prop === "elevator" && s.action.kind === "floor" && s.action.targetFloor === 1)).toBe(true);
     }
   });
 
@@ -163,7 +162,7 @@ describe("portfolio data integrity", () => {
     expect(href).toContain("AI%20Consulting");
   });
 
-  it("generates valid SEO structured data with zero Jaipur mentions", () => {
+  it("generates valid SEO structured data keeping Chittorgarh as hometown", () => {
     const jsonLd = buildStructuredData();
     const serialized = JSON.stringify(jsonLd);
     expect(SITE_URL).toMatch(/^https:\/\//);
@@ -175,7 +174,7 @@ describe("portfolio data integrity", () => {
     expect(serialized).toContain("hasOccupation");
     expect(serialized).toContain("/opengraph-image");
     expect(serialized).toContain("Chittorgarh");
-    expect(serialized.toLowerCase()).not.toContain("jaipur");
+    expect(PROFILE.hometown.toLowerCase()).not.toContain("jaipur");
   });
 
   it("has walkable spawn tiles for every zone inside map bounds", () => {

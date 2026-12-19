@@ -497,7 +497,7 @@ export class WorldScene extends Phaser.Scene {
 
     // Clean promenade caption (no noisy ad billboards cluttering the city!)
     this.add
-      .text(32 * TILE_SIZE, 29.5 * TILE_SIZE, "Chittorgarh, India · Remote at Sephora", crispLabel("rgba(15, 23, 42, 0.72)", "#e2e8f0", "6px"))
+      .text(32 * TILE_SIZE, 29.5 * TILE_SIZE, "📍 Chittorgarh, India · Remote at Sephora", crispLabel("rgba(15, 23, 42, 0.78)", "#f8fafc", "6.2px"))
       .setOrigin(0.5)
       .setDepth(905);
 
@@ -1589,7 +1589,7 @@ export class WorldScene extends Phaser.Scene {
       } else {
         a.sprite.x += (dx / dist) * a.speed * dt;
         a.sprite.y += (dy / dist) * a.speed * dt;
-        if (a.spriteBase.startsWith("npc_human_")) {
+        if (a.spriteBase.startsWith("npc_human_") || a.spriteBase === "animal_cat" || a.spriteBase === "animal_dog") {
           if (Math.abs(dx) > Math.abs(dy)) a.facing = dx >= 0 ? "right" : "left";
           else a.facing = dy >= 0 ? "down" : "up";
           a.animTimer += dt;
@@ -1636,7 +1636,15 @@ export class WorldScene extends Phaser.Scene {
         const move = Math.min(d, dogActor.speed * dt);
         dogActor.sprite.x += (dx / d) * move;
         dogActor.sprite.y += (dy / d) * move;
-        dogActor.sprite.setFlipX(dx < -0.4);
+        if (Math.abs(dx) > Math.abs(dy)) dogActor.facing = dx >= 0 ? "right" : "left";
+        else dogActor.facing = dy >= 0 ? "down" : "up";
+        dogActor.animTimer += dt;
+        if (dogActor.animTimer > 0.22) {
+          dogActor.animTimer = 0;
+          dogActor.frame = 1 - dogActor.frame;
+        }
+        dogActor.sprite.setFlipX(false);
+        dogActor.sprite.setTexture(`animal_dog_${dogActor.facing}_${dogActor.frame}`);
       }
       dogActor.sprite.setDepth(dogActor.sprite.y);
       this.leashGraphics.clear();

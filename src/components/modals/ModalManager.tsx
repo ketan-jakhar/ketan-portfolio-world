@@ -237,29 +237,29 @@ function ZoneContent({ zoneId }: { zoneId: ZoneId }) {
 
 function EducationCard() {
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 space-y-1.5">
-        <div className="flex items-center gap-2 text-rose-700 dark:text-rose-300 font-pixel text-[11px]">
-          <GraduationCap className="w-4 h-4" />
-          {PROFILE.education.period}
+    <div className="space-y-3">
+      {[...PROFILE.educationHistory].reverse().map((item, idx) => (
+        <div
+          key={item.id}
+          className={`rounded-xl border p-4 space-y-1 ${
+            idx === 0
+              ? "border-rose-500/40 bg-rose-500/10"
+              : "border-stone-300/60 dark:border-slate-700 bg-white/40 dark:bg-slate-900/50"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 text-rose-700 dark:text-rose-300 font-pixel text-[10px]">
+            <span className="inline-flex items-center gap-1.5">
+              <GraduationCap className="w-3.5 h-3.5" />
+              {item.level}
+            </span>
+          </div>
+          <h3 className="text-sm font-bold">{item.institution}</h3>
+          <p className="text-xs gta-muted flex items-center gap-1">
+            <MapPin className="w-3 h-3" /> {item.location}
+          </p>
+          <p className="text-xs opacity-85 pt-0.5">{item.note}</p>
         </div>
-        <h3 className="text-base font-bold">{PROFILE.education.degree}</h3>
-        <p className="text-sm opacity-90">{PROFILE.education.institution}</p>
-        <p className="text-xs gta-muted flex items-center gap-1">
-          <MapPin className="w-3.5 h-3.5" /> {PROFILE.education.location}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {PROFILE.education.highlights.map((h) => (
-          <span
-            key={h}
-            className="text-xs px-3 py-1.5 rounded-lg border border-rose-500/25 bg-rose-500/5"
-          >
-            {h}
-          </span>
-        ))}
-      </div>
+      ))}
     </div>
   );
 }
@@ -575,7 +575,7 @@ export default function ModalManager() {
 
   if (modal.type === "education") {
     return (
-      <ModalFrame title="EDUCATION · LNMIIT" subtitle={PROFILE.education.period} accent="#ef4444" onClose={closeModal}>
+      <ModalFrame title="EDUCATION" subtitle="Hind Zinc School · Shiv Jyoti Kota · LNMIIT Jaipur" accent="#ef4444" onClose={closeModal}>
         <EducationCard />
       </ModalFrame>
     );

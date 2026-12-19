@@ -1,104 +1,87 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Compass,
-  DoorOpen,
-  Navigation,
-  X,
-} from "lucide-react";
+import { Compass, Navigation, X } from "lucide-react";
 import { EXPLORABLE_ZONE_IDS, type ZoneId } from "@/data/portfolio";
+import { generateAvatarDataUrl } from "@/game/systems/textures";
 import { isCompactOrTouch } from "@/lib/input";
 import { useGameStore } from "@/store/useGameStore";
 
-const GUIDE_STOPS: {
-  id: ZoneId;
-  label: string;
-  tip: string;
-  accent: string;
-}[] = [
-  { id: "work", label: "Work", tip: "Reception, all 5 companies & elevator", accent: "#a78bfa" },
-  { id: "skills", label: "Skills", tip: "Languages, cloud & tools", accent: "#38bdf8" },
-  { id: "projects", label: "Projects", tip: "Selected builds", accent: "#f472b6" },
-  { id: "arcade", label: "Arcade", tip: "5 playable browser games", accent: "#ec4899" },
-  { id: "education", label: "Education", tip: "LNMIIT & early work", accent: "#ef4444" },
-  { id: "hub", label: "About me", tip: "Bio, CV & quick facts", accent: "#0ea5e9" },
-  { id: "hobbies", label: "Hobbies", tip: "Travel, chai & trivia", accent: "#fb923c" },
-  { id: "contact", label: "Contact", tip: "Consulting & freelance form", accent: "#10b981" },
+const GUIDE_STOPS: { id: ZoneId; label: string }[] = [
+  { id: "work", label: "Work HQ" },
+  { id: "skills", label: "Skills" },
+  { id: "projects", label: "Projects" },
+  { id: "arcade", label: "Arcade" },
+  { id: "education", label: "Education" },
+  { id: "hobbies", label: "Hobbies" },
+  { id: "contact", label: "Contact" },
+  { id: "hub", label: "About" },
 ];
 
 export default function InteractiveGuide() {
-  const [minimized, setMinimized] = useState(false);
-  const [stepIdx, setStepIdx] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [isTouch, setIsTouch] = useState(false);
-  const activeZoneId = useGameStore((s) => s.activeZoneId);
   const currentInteriorId = useGameStore((s) => s.currentInteriorId);
   const discoveredZones = useGameStore((s) => s.discoveredZones);
   const nearby = useGameStore((s) => s.nearbyInteractable);
   const modal = useGameStore((s) => s.modal);
+  const skillsFloorOpen = useGameStore((s) => s.skillsFloorOpen);
   const teleportTo = useGameStore((s) => s.teleportTo);
   const enterBuilding = useGameStore((s) => s.enterBuilding);
 
   useEffect(() => {
+    setAvatarUrl(generateAvatarDataUrl());
     const sync = () => setIsTouch(isCompactOrTouch());
     sync();
     window.addEventListener("resize", sync);
     return () => window.removeEventListener("resize", sync);
   }, []);
 
-  // Keep stepper synced when user walks or teleports to a building
-  useEffect(() => {
-    const target = currentInteriorId ?? activeZoneId;
-    if (!target) return;
-    const found = GUIDE_STOPS.findIndex((s) => s.id === target);
-    if (found >= 0) setStepIdx(found);
-  }, [activeZoneId, currentInteriorId]);
-
   const totalStops = EXPLORABLE_ZONE_IDS.length;
   const visitedCount = discoveredZones.length;
-  const currentStop = GUIDE_STOPS[stepIdx] ?? GUIDE_STOPS[0];
-  const isAtStop = activeZoneId === currentStop.id && !currentInteriorId;
-  const isVisited = discoveredZones.includes(currentStop.id);
 
-  const liveHint = useMemo(() => {
+  const nextStop = useMemo(() => {
+    return (
+      GUIDE_STOPS.find((s) => s.id !== "hub" && !discoveredZones.includes(s.id)) ??
+      GUIDE_STOPS[0]
+    );
+  }, [discoveredZones]);
+
+  const guidance = useMemo(() => {
+    if (currentInteriorId === "skills") {
+      return isTouch
+        ? "Explore skills here, or step into the elevator for the full list."
+        : "Take the elevator up to see all skills on Floor 2.";
+    }
+    if (currentInteriorId === "work") {
+      return "Meet the receptionist, check the 5 desks, or ride the elevator up.";
+    }
+    if (currentInteriorId === "education") {
+      return "View schools here, or ride the elevator up to the library.";
+    }
     if (currentInteriorId) {
-      return isTouch ? "Tap stations or elevator" : "E at stations · Elevator for F2";
+      return isTouch ? "Tap any spot inside to open it." : "Press E or click any spot inside.";
     }
     if (nearby?.kind === "zone") {
-      return isTouch ? "Tap Enter to go inside" : "Press E to go inside";
+      return isTouch ? "Tap Enter to step inside." : "Press E to step inside.";
     }
-    if (nearby?.kind === "npc") {
-      return isTouch ? "Tap Talk to chat" : "Press E to chat";
+    if (visitedCount >= totalStops) {
+      return "You've visited every building. Try the Arcade or say hi!";
     }
-    return currentStop.tip;
-  }, [currentInteriorId, currentStop.tip, isTouch, nearby]);
+    return `Start with ${nextStop.label} — I'll take you right to the door.`;
+  }, [currentInteriorId, isTouch, nearby, nextStop.label, totalStops, visitedCount]);
 
-  if (modal) return null;
+  if (modal || skillsFloorOpen) return null;
 
-  const stepBy = (delta: number) => {
-    const next = (stepIdx + delta + GUIDE_STOPS.length) % GUIDE_STOPS.length;
-    setStepIdx(next);
-    teleportTo(GUIDE_STOPS[next].id, false);
-  };
-
-  const handlePrimary = () => {
-    if (isAtStop || (nearby?.kind === "zone" && nearby.zoneId === currentStop.id)) {
-      enterBuilding(currentStop.id);
-    } else {
-      teleportTo(currentStop.id, false);
-    }
-  };
-
-  if (minimized) {
+  if (dismissed) {
     return (
-      <div className="no-print fixed top-16 right-2 sm:top-auto sm:bottom-4 sm:right-4 z-20 safe-right">
+      <div className="no-print fixed top-[82px] right-2 sm:top-auto sm:bottom-4 sm:right-4 z-20 safe-right">
         <button
           type="button"
-          onClick={() => setMinimized(false)}
-          aria-label="Show on-screen guide"
-          className="gta-panel-sm px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-900 dark:text-slate-100 cursor-pointer hover:brightness-105 active:scale-95 transition shadow-lg"
+          onClick={() => setDismissed(false)}
+          aria-label="Open guide"
+          className="gta-panel-sm px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-900 dark:text-slate-100 cursor-pointer hover:brightness-105 active:scale-95 transition shadow-md"
         >
           <Compass className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
           <span>Guide</span>
@@ -110,96 +93,60 @@ export default function InteractiveGuide() {
     );
   }
 
+  const handleGo = () => {
+    if (nearby?.kind === "zone" && nearby.zoneId) {
+      enterBuilding(nearby.zoneId);
+    } else {
+      teleportTo(nextStop.id, false);
+    }
+  };
+
   return (
-    <div className="no-print fixed top-[82px] right-2 sm:top-auto sm:bottom-4 sm:right-4 z-20 safe-right pointer-events-none flex flex-col items-end gap-1.5">
-      {/* Slim Navigable On-Screen Stepper Bar (not a dropdown menu!) */}
-      <div className="pointer-events-auto gta-panel animate-panel-in px-2.5 py-2 flex flex-col gap-1.5 shadow-xl max-w-[calc(100vw-16px)] w-[248px] sm:w-[292px]">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => stepBy(-1)}
-            aria-label="Previous stop"
-            className="w-7 h-7 rounded-md bg-white/60 dark:bg-slate-800/80 border border-slate-300/60 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-700 flex items-center justify-center text-slate-800 dark:text-slate-100 cursor-pointer shrink-0 transition"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handlePrimary}
-            className="flex-1 min-w-0 px-2 py-1 rounded-md bg-white/55 dark:bg-slate-800/75 border border-slate-300/60 dark:border-slate-700 hover:border-sky-500/60 flex items-center justify-between gap-1.5 cursor-pointer transition"
-          >
-            <span className="flex items-center gap-1.5 min-w-0">
-              <span
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: isVisited ? "#10b981" : currentStop.accent }}
-              />
-              <span className="text-[11px] font-semibold text-slate-900 dark:text-white truncate">
-                {currentStop.label}
-              </span>
-            </span>
-            <span className="text-[9.5px] font-medium text-sky-700 dark:text-sky-300 inline-flex items-center gap-0.5 shrink-0">
-              {isAtStop ? (
-                <>
-                  <DoorOpen className="w-3 h-3" /> Enter
-                </>
-              ) : (
-                <>
-                  <Navigation className="w-2.5 h-2.5" /> {stepIdx + 1}/{GUIDE_STOPS.length}
-                </>
-              )}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => stepBy(1)}
-            aria-label="Next stop"
-            className="w-7 h-7 rounded-md bg-white/60 dark:bg-slate-800/80 border border-slate-300/60 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-700 flex items-center justify-center text-slate-800 dark:text-slate-100 cursor-pointer shrink-0 transition"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMinimized(true)}
-            aria-label="Minimize guide"
-            className="w-6 h-6 rounded hover:bg-slate-500/15 flex items-center justify-center text-slate-500 dark:text-slate-400 cursor-pointer shrink-0"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+    <div className="no-print fixed top-[82px] right-2 sm:top-auto sm:bottom-4 sm:right-4 z-20 safe-right pointer-events-none">
+      {/* Minimalistic dismissible in-world guide companion */}
+      <div className="pointer-events-auto gta-panel animate-panel-in flex items-center gap-2.5 px-2.5 py-2 max-w-[272px] sm:max-w-[300px] shadow-xl">
+        {/* Companion character avatar */}
+        <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-sky-400/60 bg-slate-900 shrink-0 shadow-sm">
+          {avatarUrl ? (
+            <img src={avatarUrl} alt="Guide" className="w-full h-full pixelated" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-sky-300">
+              <Compass className="w-4 h-4" />
+            </div>
+          )}
+          <span className="absolute bottom-0.5 right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-1 ring-slate-900" />
         </div>
 
-        {/* Clickable step dots for direct jump */}
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <p className="text-[10px] leading-tight text-slate-600 dark:text-slate-300 truncate">
-            {liveHint}
-          </p>
-          <div className="flex items-center gap-1 shrink-0" role="tablist" aria-label="Guide stops">
-            {GUIDE_STOPS.map((stop, idx) => {
-              const active = idx === stepIdx;
-              const visited = discoveredZones.includes(stop.id);
-              return (
-                <button
-                  key={stop.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  aria-label={`Jump to ${stop.label}`}
-                  onClick={() => {
-                    setStepIdx(idx);
-                    teleportTo(stop.id, false);
-                  }}
-                  style={{
-                    backgroundColor: active ? stop.accent : visited ? "#10b981" : undefined,
-                  }}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    active ? "w-3.5" : "w-1.5 bg-slate-400/50 dark:bg-slate-600/80"
-                  }`}
-                />
-              );
-            })}
+        {/* Short contextual bubble + single CTA */}
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-start justify-between gap-1.5">
+            <p className="text-[10.5px] leading-snug text-slate-800 dark:text-slate-100">
+              {guidance}
+            </p>
+            <button
+              type="button"
+              onClick={() => setDismissed(true)}
+              aria-label="Close guide"
+              className="p-0.5 -mr-1 -mt-0.5 rounded hover:bg-slate-500/15 text-slate-500 dark:text-slate-400 cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
+          {!currentInteriorId && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[9.5px] text-slate-500 dark:text-slate-400 font-medium">
+                {visitedCount}/{totalStops} visited
+              </span>
+              <button
+                type="button"
+                onClick={handleGo}
+                className="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition"
+              >
+                <Navigation className="w-2.5 h-2.5" />
+                {nearby?.kind === "zone" ? "Enter" : `Go to ${nextStop.label}`}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

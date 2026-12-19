@@ -36,6 +36,8 @@ type EventMap = {
   "world:setSprint": boolean;
   "world:pause": boolean;
   "world:toggleHints": boolean;
+  "skills:floorOpen": boolean;
+  "skills:returnToF1": undefined;
 };
 
 type Listener<K extends keyof EventMap> = (payload: EventMap[K]) => void;

@@ -23,22 +23,32 @@ description: >-
 - For company desks (e.g., **Work HQ**), display a crisp procedural logo mark (`logoKey`, e.g., `int_logo_sephora`), company name, and exact `from–to` employment period (`dateLabel`) inside a single compact badge above the desk — avoid oversized colored floor rectangles.
 - Keep `EXIT TO MAP` directly on the south doorway threshold so it never clips outside the room bounds.
 
-## 3. Realistic Zoning, Reception & Elevators
+## 3. Systematic Zoning, Reception & Animated Elevators
 
-- Match each interior's floor material, rugs/inlays, lighting pools, and furniture (`reception`, `meeting_table`, `table`, `sofa`, `lamp_floor`, `cabinet`, `plant`, `server`, `arcade_cab`) to its exterior architecture.
-- Multi-tile furniture (`meeting_table`, `reception`) must mark `tileX - 1`, `tileX`, and `tileX + 1` solid in `solidGrid`.
-- **Work HQ** keeps:
-  - A walnut-and-marble **reception desk** with a **Receptionist NPC** near the south entrance on Floor 1.
-  - **All 5 companies on Floor 1 only**, using architectural floor inlays, frosted glass dividers, subtle spotlight glow, company logos, and from–to dates.
-  - A functional brushed-steel **elevator** (`prop: "elevator"`) instead of stairs, aligned on the exact same shaft tile on both Floor 1 and Floor 2.
-  - Spawning just outside the elevator bay when arriving on Floor 2.
+- Plan clear functional zones before placing props — never scatter furniture or stations randomly.
+- Match each building to its real-world identity:
+  - **Work HQ F1:** Centered corporate reception (desk + Receptionist NPC + dedicated feature background wall), all 5 companies behind reception with official logos & from–to dates, elevator on the right side of reception.
+  - **Work HQ F2:** Active office floor with a private manager cabin, 2×2 cubicle bay with working staff, glass conference room with an ongoing meeting, and coffee pantry corner.
+  - **Contact Cafe:** Cozy coffee shop with espresso service counter, barista/cashier NPC, string lights, tables, and seated coffee patrons.
+  - **Education F1 / Library F2:** Campus hall with Hind Zinc (10th), Shiv Jyoti Kota (12th), and LNMIIT Jaipur (B.Tech CCE); Floor 2 is a quiet Library with bookshelves, reading tables, and studying NPCs.
+  - **Hobbies Lounge:** 6 distinct corners — Music (Hip-Hop, Rock, Indie), Cricket, Masala Chai, Mountains/Travel, PlayStation gaming, and Anime & Sci-Fi movies.
+  - **Arcade Hall:** Real arcade machine rows with crisp marquee info, free play, and trophy counter.
+  - **Skills F1 / F2:** Floor 1 signposts taking the elevator up; **Floor 2 opens directly as a dedicated full-floor `SkillsFloorView` (NOT a popup modal!)**.
+  - **Projects Studio:** High-craft exhibition gallery with spotlighted podiums and clean hierarchy.
+- Multi-tile furniture (`meeting_table`, `reception`, `cafe_counter`, `book_table`) must mark `tileX - 1`, `tileX`, and `tileX + 1` solid in `solidGrid`.
+- **Animated Elevators:** Use `prop: "elevator"` aligned on the same shaft tile across floors. Transition via **doors open → MC walks inside → doors close → fade/transition → doors open → MC steps out → doors close**, locking input (`isSwitchingFloor`) throughout so players never get stuck.
 
-## 4. Upper Floors & TBD Spaces
+## 4. Upper Floors & Full-Floor Views
 
 - Keep upper floors visually consistent with the ground floor (same flooring, walls, lighting, and aligned elevator shaft).
-- When an upper floor's purpose is **TBD** (such as Work HQ Floor 2), keep it calm, lightly furnished, and labeled cleanly (`FLOOR 2 · TBD`) without adding filler stations or inventing unrelated content.
+- When an upper floor is a dedicated React view (like **Skills Floor 2** via `skills:floorOpen`), include a clean **`Elevator to F1`** button that closes the view and triggers the arrival elevator animation back on Floor 1.
+- When an upper floor's purpose is **TBD**, keep it calm and lightly furnished without filler content.
 
-## 5. Texture Memory Safety
+## 5. Dismissible In-World Guide
+
+- Keep the guide minimalistic (avatar companion + concise 1-line tip + single next-stop action) and dismissible with a single click/tap (`×`) into a tiny `Guide` pill on both desktop and mobile.
+
+## 6. Texture Memory Safety
 
 - Register every new indoor sprite/logo in `INTERIOR_TEXTURE_KEYS` in `src/game/systems/textures.ts` so it loads lazily on entry and releases cleanly after `InteriorScene` shuts down.
 - Always keep `import type * as Phaser from "phaser"` type-only in `textures.ts` for Next.js SSR safety.

@@ -56,6 +56,12 @@ export default function GameCanvas() {
       }),
       eventBus.on("interior:changed", (zoneId) => {
         useGameStore.getState().setCurrentInterior(zoneId);
+        if (zoneId !== "skills") {
+          useGameStore.getState().setSkillsFloorOpen(false);
+        }
+      }),
+      eventBus.on("skills:floorOpen", (open) => {
+        useGameStore.getState().setSkillsFloorOpen(open);
       }),
       eventBus.on("interact:triggered", (payload) => {
         if (payload.kind === "npc" && payload.npc) {

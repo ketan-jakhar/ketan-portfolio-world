@@ -51,6 +51,42 @@ function buildArcadeTextures(scene: PhaserType.Scene) {
     g.destroy();
   }
 
+  // Crisp pixel heart sprites for lives HUD
+  if (!scene.textures.exists("arc_heart_full")) {
+    const drawHeart = (key: string, fill: string, shine: string) => {
+      const c = document.createElement("canvas");
+      c.width = 11;
+      c.height = 10;
+      const ctx = c.getContext("2d")!;
+      const rows = [
+        "01110001110",
+        "11111011111",
+        "11111111111",
+        "11111111111",
+        "11111111111",
+        "01111111110",
+        "00111111100",
+        "00011111000",
+        "00001110000",
+        "00000100000",
+      ];
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          if (row[x] === "1") {
+            ctx.fillStyle = fill;
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+      });
+      ctx.fillStyle = shine;
+      ctx.fillRect(2, 2, 2, 1);
+      ctx.fillRect(2, 3, 1, 1);
+      scene.textures.addCanvas(key, c);
+    };
+    drawHeart("arc_heart_full", "#f43f5e", "#fecdd3");
+    drawHeart("arc_heart_empty", "#334155", "#475569");
+  }
+
   // Hero Ship (29x29)
   if (!scene.textures.exists("arc_ship")) {
     const c = document.createElement("canvas");
@@ -325,13 +361,13 @@ export default function PhaserArcadeGames({ game }: { game: PhaserMiniGameKind }
         protected over = false;
         protected safeUntil = 0;
         protected scoreText!: PhaserType.GameObjects.Text;
-        protected livesText!: PhaserType.GameObjects.Text;
+        protected heartIcons: PhaserType.GameObjects.Image[] = [];
         protected animated = false;
         protected keys!: Record<"left" | "right" | "up" | "down" | "space" | "a" | "d" | "w" | "s", PhaserType.Input.Keyboard.Key>;
 
         begin(bgKey: string) {
           buildArcadeTextures(this);
-          for (const k of ["arc_bg_space", "arc_bg_city", "arc_bg_lava", "arc_ship", "arc_ufo", "arc_dude", "arc_baddie"]) {
+          for (const k of ["arc_bg_space", "arc_bg_city", "arc_bg_lava", "arc_ship", "arc_ufo", "arc_dude", "arc_baddie", "arc_heart_full", "arc_heart_empty"]) {
             if (this.textures.exists(k)) {
               this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
             }
@@ -374,7 +410,13 @@ export default function PhaserArcadeGames({ game }: { game: PhaserMiniGameKind }
             strokeThickness: 5,
           };
           this.scoreText = this.add.text(16, 12, "SCORE 0", style).setDepth(10);
-          this.livesText = this.add.text(WIDTH - 16, 12, "LIVES 3", style).setOrigin(1, 0).setDepth(10);
+          this.heartIcons = [0, 1, 2].map((i) =>
+            this.add
+              .image(WIDTH - 16 - (2 - i) * 34, 26, "arc_heart_full")
+              .setOrigin(1, 0.5)
+              .setScale(2.5)
+              .setDepth(10)
+          );
 
           if (this.input.keyboard) {
             this.keys = this.input.keyboard.addKeys(
@@ -454,7 +496,9 @@ export default function PhaserArcadeGames({ game }: { game: PhaserMiniGameKind }
           if (this.over || this.time.now < this.safeUntil) return;
           this.safeUntil = this.time.now + 1200;
           this.lives--;
-          this.livesText.setText("LIVES " + this.lives);
+          this.heartIcons.forEach((icon, i) => {
+            icon.setTexture(i < this.lives ? "arc_heart_full" : "arc_heart_empty");
+          });
           this.cameras.main.shake(220, 0.012);
           this.burst(hero.x, hero.y, 0xffffff, 16);
           this.tweens.add({ targets: hero, alpha: 0.25, duration: 100, yoyo: true, repeat: 5 });

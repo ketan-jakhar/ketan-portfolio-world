@@ -407,6 +407,16 @@ const INTERIOR_TEXTURE_KEYS = [
   "int_logo_resourceplan",
   "int_logo_zeltalabs",
   "int_logo_demons",
+  "int_cubicle",
+  "int_coffee_machine",
+  "int_ps_station",
+  "int_cricket_corner",
+  "int_vinyl_turntable",
+  "int_mountain_poster",
+  "int_cinema_screen",
+  "int_cafe_counter",
+  "int_school_board",
+  "int_book_table",
 ];
 
 /** Generate lightweight outdoor world textures once (shared across the city). */
@@ -1011,6 +1021,226 @@ export function ensureInteriorTextures(scene: Phaser.Scene) {
     ctx.arc(11, 14.1, 2.75, 0, Math.PI * 2);
     ctx.fill();
   });
+
+  // Modern Office Cubicle (partition wall, L-desk, dual monitor, chair)
+  {
+    const [c, ctx] = makeCanvas(32, 26);
+    shadowEllipse(ctx, 16, 23, 14.5, 2.6, 0.25);
+    // Frosted top partition panel
+    rrect(ctx, 2, 2, 28, 12, 1.8, "#64748b");
+    rrect(ctx, 3.2, 3.2, 25.6, 5.2, 1, "#bae6fd");
+    // Desk surface
+    rrect(ctx, 3.5, 11.5, 25, 8, 1.5, "#d6b48e");
+    strokeRRect(ctx, 3.5, 11.5, 25, 8, 1.5, "#5c3b1e", 0.7);
+    // Dual monitors
+    rrect(ctx, 7.5, 6.8, 7.5, 5.2, 0.8, "#0f172a");
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(8.3, 7.6, 5.9, 3.4);
+    rrect(ctx, 17, 6.8, 7.5, 5.2, 0.8, "#0f172a");
+    ctx.fillStyle = "#a78bfa"; ctx.fillRect(17.8, 7.6, 5.9, 3.4);
+    // Office chair front
+    rrect(ctx, 12, 18.5, 8, 5, 1.8, "#1e293b");
+    register(scene, "int_cubicle", c);
+  }
+
+  // Corporate Pantry Espresso / Coffee Machine Counter
+  {
+    const [c, ctx] = makeCanvas(30, 24);
+    shadowEllipse(ctx, 15, 21.5, 13.5, 2.4, 0.25);
+    rrect(ctx, 2, 10.5, 26, 10.5, 1.5, "#475569");
+    rrect(ctx, 1.5, 9, 27, 3, 1, "#e2e8f0");
+    // Stainless espresso unit
+    rrect(ctx, 6, 2.2, 12, 8.2, 1.4, "#1e293b");
+    rrect(ctx, 7.5, 3.5, 9, 2.8, 0.6, "#cbd5e1");
+    ctx.fillStyle = "#ef4444"; ctx.fillRect(8.5, 4.4, 1.2, 1);
+    ctx.fillStyle = "#22c55e"; ctx.fillRect(10.5, 4.4, 1.2, 1);
+    // Stacked mugs
+    rrect(ctx, 20.5, 6.2, 4, 3.4, 0.6, "#fef9c3");
+    rrect(ctx, 20.5, 3.2, 4, 3.2, 0.6, "#f472b6");
+    register(scene, "int_coffee_machine", c);
+  }
+
+  // Cozy Cafe Espresso Bar & Pastry Display Counter
+  {
+    const [c, ctx] = makeCanvas(46, 26);
+    shadowEllipse(ctx, 23, 23.2, 21.5, 3, 0.28);
+    const wood = ctx.createLinearGradient(0, 8, 0, 22);
+    wood.addColorStop(0, "#92400e");
+    wood.addColorStop(1, "#451a03");
+    rrect(ctx, 1.8, 8.5, 42.4, 13.5, 2.4, wood);
+    strokeRRect(ctx, 1.8, 8.5, 42.4, 13.5, 2.4, "#1f0c02", 0.9);
+    // Vertical slatted wood detail
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    for (let x = 5; x <= 40; x += 4.5) ctx.fillRect(x, 10, 1.6, 10.5);
+    // Marble counter
+    rrect(ctx, 1.2, 6, 43.6, 4, 1.6, "#f8fafc");
+    strokeRRect(ctx, 1.2, 6, 43.6, 4, 1.6, "#64748b", 0.6);
+    // Espresso machine (left)
+    rrect(ctx, 5, 1.5, 10.5, 6.2, 1, "#334155");
+    rrect(ctx, 6.2, 2.6, 8, 2.1, 0.4, "#e2e8f0");
+    // Register (center)
+    rrect(ctx, 20.5, 2.2, 6, 5, 0.8, "#0f172a");
+    ctx.fillStyle = "#34d399"; ctx.fillRect(21.4, 3.1, 4.2, 2.5);
+    // Glass pastry dome/display (right)
+    rrect(ctx, 31, 2.2, 11, 5.2, 1.4, "rgba(186,230,253,0.65)");
+    strokeRRect(ctx, 31, 2.2, 11, 5.2, 1.4, "#e0f2fe", 0.7);
+    rrect(ctx, 32.8, 4.8, 2.6, 1.8, 0.6, "#d97706");
+    rrect(ctx, 36.8, 4.5, 3, 2, 0.8, "#f472b6");
+    register(scene, "int_cafe_counter", c);
+  }
+
+  // PlayStation Gaming Setup (wide TV, console, glowing blue LED)
+  {
+    const [c, ctx] = makeCanvas(36, 26);
+    shadowEllipse(ctx, 18, 23, 16, 2.6, 0.28);
+    // Low media console
+    rrect(ctx, 3, 14, 30, 8, 1.8, "#1e293b");
+    strokeRRect(ctx, 3, 14, 30, 8, 1.8, "#020617", 0.8);
+    // Sleek PS5-inspired tower standing on console
+    rrect(ctx, 25.5, 7, 5.5, 9.5, 1.4, "#f8fafc");
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(27.6, 7.6, 1.4, 8.2);
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(27.4, 8.2, 0.6, 6.2); // iconic PS blue glow
+    // Wide TV displaying neon game scene
+    rrect(ctx, 4.5, 2.2, 19.5, 12.5, 1.4, "#0f172a");
+    const tv = ctx.createLinearGradient(5, 3, 23, 14);
+    tv.addColorStop(0, "#1d4ed8");
+    tv.addColorStop(1, "#7c3aed");
+    rrect(ctx, 5.6, 3.2, 17.3, 10.4, 0.8, tv);
+    // Tiny DualSense icons
+    ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(10, 18, 1.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f472b6"; ctx.beginPath(); ctx.arc(14, 18, 1.4, 0, Math.PI * 2); ctx.fill();
+    register(scene, "int_ps_station", c);
+  }
+
+  // Cricket Lounge Display (turf mat, bat, wickets & red ball)
+  {
+    const [c, ctx] = makeCanvas(28, 24);
+    shadowEllipse(ctx, 14, 21.5, 12, 2.4, 0.25);
+    // Turf base strip
+    rrect(ctx, 2, 12, 24, 9, 2, "#15803d");
+    strokeRRect(ctx, 2, 12, 24, 9, 2, "#14532d", 0.7);
+    ctx.fillStyle = "#fef3c7"; ctx.fillRect(5, 16, 18, 1);
+    // Three wooden stumps + bails
+    [10, 13.5, 17].forEach((sx) => rrect(ctx, sx, 4, 1.6, 12, 0.5, "#fde68a"));
+    rrect(ctx, 9.8, 3.4, 9, 1.2, 0.4, "#d97706");
+    // Angled willow cricket bat
+    ctx.save();
+    ctx.translate(21, 13);
+    ctx.rotate(0.45);
+    rrect(ctx, -2, -10, 3.8, 11, 0.8, "#e6c38c");
+    rrect(ctx, -0.8, -15, 1.6, 5.5, 0.5, "#0f172a");
+    ctx.restore();
+    // Red leather cricket ball
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath(); ctx.arc(6.5, 17.5, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fef2f2"; ctx.fillRect(5.2, 17.2, 2.6, 0.6);
+    register(scene, "int_cricket_corner", c);
+  }
+
+  // Music Corner (Vinyl Turntable + Studio Monitors for Hip-Hop / Rock / Indie)
+  {
+    const [c, ctx] = makeCanvas(32, 24);
+    shadowEllipse(ctx, 16, 21.5, 14, 2.4, 0.26);
+    // Wooden vinyl console
+    rrect(ctx, 3, 10, 26, 11, 1.8, "#78350f");
+    strokeRRect(ctx, 3, 10, 26, 11, 1.8, "#2b1204", 0.8);
+    // Left & right speakers
+    rrect(ctx, 4.5, 3.2, 5.8, 8.2, 1, "#1e293b");
+    ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(7.4, 8.2, 1.8, 0, Math.PI * 2); ctx.fill();
+    rrect(ctx, 21.7, 3.2, 5.8, 8.2, 1, "#1e293b");
+    ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(24.6, 8.2, 1.8, 0, Math.PI * 2); ctx.fill();
+    // Turntable deck + spinning vinyl disc
+    rrect(ctx, 11.4, 6.2, 9.2, 5.2, 0.8, "#334155");
+    ctx.fillStyle = "#09090b";
+    ctx.beginPath(); ctx.arc(16, 8.8, 3.1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f43f5e";
+    ctx.beginPath(); ctx.arc(16, 8.8, 1.0, 0, Math.PI * 2); ctx.fill();
+    // Colorful vinyl record spines below
+    ["#f43f5e", "#38bdf8", "#fbbf24", "#a78bfa", "#34d399"].forEach((col, i) => {
+      rrect(ctx, 6 + i * 4.2, 13.5, 2.8, 6, 0.4, col);
+    });
+    register(scene, "int_vinyl_turntable", c);
+  }
+
+  // Mountain Peaks Travel Wall Mural / Display
+  {
+    const [c, ctx] = makeCanvas(34, 24);
+    shadowEllipse(ctx, 17, 22, 15, 2.2, 0.24);
+    rrect(ctx, 2, 2, 30, 18.5, 2, "#1e293b");
+    const sky = ctx.createLinearGradient(0, 3, 0, 19);
+    sky.addColorStop(0, "#0284c7");
+    sky.addColorStop(0.6, "#7dd3fc");
+    sky.addColorStop(1, "#fde68a");
+    rrect(ctx, 3.5, 3.5, 27, 15.5, 1.2, sky);
+    // Layered mountain range
+    ctx.fillStyle = "#334155";
+    ctx.beginPath(); ctx.moveTo(3.5, 19); ctx.lineTo(12, 8); ctx.lineTo(20, 19); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.moveTo(13, 19); ctx.lineTo(22.5, 6); ctx.lineTo(30.5, 19); ctx.closePath(); ctx.fill();
+    // Snow caps
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.moveTo(22.5, 6); ctx.lineTo(20, 9.8); ctx.lineTo(25, 9.8); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(12, 8); ctx.lineTo(10, 11); ctx.lineTo(14, 11); ctx.closePath(); ctx.fill();
+    register(scene, "int_mountain_poster", c);
+  }
+
+  // Anime & Sci-Fi Cinema Screen
+  {
+    const [c, ctx] = makeCanvas(38, 24);
+    shadowEllipse(ctx, 19, 21.8, 17, 2.4, 0.28);
+    rrect(ctx, 2, 2, 34, 18, 2, "#0f172a");
+    strokeRRect(ctx, 2, 2, 34, 18, 2, "#ec4899", 0.9);
+    const sc = ctx.createLinearGradient(3, 3, 35, 19);
+    sc.addColorStop(0, "#312e81");
+    sc.addColorStop(0.5, "#6d28d9");
+    sc.addColorStop(1, "#db2777");
+    rrect(ctx, 3.8, 3.8, 30.4, 14.4, 1, sc);
+    // Glowing sci-fi planet & ring
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath(); ctx.arc(24, 10.5, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(24, 10.5, 6.8, 1.8, -0.3, 0, Math.PI * 2); ctx.stroke();
+    // Tiny shooting stars
+    ctx.fillStyle = "#fef9c3";
+    ctx.fillRect(7, 6.5, 4, 0.8);
+    ctx.fillRect(9.5, 12.5, 6, 0.8);
+    register(scene, "int_cinema_screen", c);
+  }
+
+  // Classroom / College Chalkboard
+  {
+    const [c, ctx] = makeCanvas(40, 22);
+    rrect(ctx, 1.5, 1.5, 37, 19, 1.8, "#78350f");
+    rrect(ctx, 3.2, 3.2, 33.6, 15.6, 0.8, "#14532d");
+    ctx.fillStyle = "rgba(248,250,252,0.75)";
+    ctx.fillRect(6.5, 6.5, 14, 1.2);
+    ctx.fillRect(6.5, 10, 20, 1.0);
+    ctx.fillRect(6.5, 13.5, 11, 1.0);
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath(); ctx.arc(31, 9.5, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#14532d";
+    ctx.beginPath(); ctx.arc(31, 9.5, 1.8, 0, Math.PI * 2); ctx.fill();
+    register(scene, "int_school_board", c);
+  }
+
+  // Library Study Table (open books, green banker's lamp & chairs)
+  {
+    const [c, ctx] = makeCanvas(40, 24);
+    shadowEllipse(ctx, 20, 20.5, 18, 3.2, 0.28);
+    [7, 20, 31].forEach((cx) => rrect(ctx, cx - 2, 2.2, 4.6, 4.8, 1.2, "#451a03"));
+    rrect(ctx, 5, 14, 2.2, 6, 0.6, "#3b1c0a");
+    rrect(ctx, 32.8, 14, 2.2, 6, 0.6, "#3b1c0a");
+    rrect(ctx, 2.5, 5.8, 35, 10, 2, "#8b4513");
+    strokeRRect(ctx, 2.5, 5.8, 35, 10, 2, "#3b1c0a", 0.8);
+    // Open books
+    rrect(ctx, 6.5, 8.2, 6.5, 4.2, 0.5, "#f8fafc");
+    ctx.fillStyle = "#cbd5e1"; ctx.fillRect(9.5, 8.2, 0.6, 4.2);
+    rrect(ctx, 26, 8.2, 6.5, 4.2, 0.5, "#fef3c7");
+    ctx.fillStyle = "#cbd5e1"; ctx.fillRect(29, 8.2, 0.6, 4.2);
+    // Classic green library banker's lamp
+    rrect(ctx, 17.5, 7.6, 5, 3, 1.2, "#10b981");
+    ctx.fillStyle = "#fef08a"; ctx.fillRect(18.6, 10.6, 2.8, 1.4);
+    register(scene, "int_book_table", c);
+  }
 }
 
 /** Release interior-only GPU textures when returning outdoors to keep memory low. */
@@ -3033,66 +3263,147 @@ function generateEntityTextures(scene: Phaser.Scene) {
     register(scene, `npc_bot_arcade_${f}`, c);
   }
 
-  // Living Animals: Golden Dog, Ginger Cat & White Park Birds!
-  for (let f = 0; f < 2; f++) {
-    const [c, ctx] = makeCanvas(18, 14);
-    const step = f === 0 ? -0.8 : 0.8;
-    shadowEllipse(ctx, 9, 12, 6.2, 1.6, 0.22);
-    // Wagging tail
-    ctx.strokeStyle = "#d97706";
-    ctx.lineWidth = 2;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(3.5, 6.5);
-    ctx.lineTo(1.5, f === 0 ? 3.5 : 5);
-    ctx.stroke();
-    // Body
-    rrect(ctx, 3.5, 5.2, 9.5, 5.2, 2.4, "#f59e0b");
-    rrect(ctx, 5, 8.2, 6.5, 2.2, 1, "#fef3c7");
-    // Legs
-    rrect(ctx, 4.2 + step * 0.4, 9.4, 1.6, 2.8, 0.6, "#b45309");
-    rrect(ctx, 10.6 - step * 0.4, 9.4, 1.6, 2.8, 0.6, "#b45309");
-    // Head & floppy ear
-    rrect(ctx, 10.5, 2.2, 5.6, 5.4, 2.2, "#fbbf24");
-    rrect(ctx, 10.2, 3.4, 1.8, 3.2, 0.8, "#b45309");
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.arc(14.5, 4.2, 0.65, 0, Math.PI * 2);
-    ctx.arc(16, 5.6, 0.7, 0, Math.PI * 2);
-    ctx.fill();
-    register(scene, `animal_dog_${f}`, c);
-  }
-  for (let f = 0; f < 2; f++) {
-    const [c, ctx] = makeCanvas(16, 13);
-    shadowEllipse(ctx, 8, 11, 5.2, 1.4, 0.22);
-    // Curled tail
-    ctx.strokeStyle = "#c2410c";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(3, 7);
-    ctx.quadraticCurveTo(1, 3.5, f === 0 ? 3 : 4.2, 2.5);
-    ctx.stroke();
-    // Body
-    rrect(ctx, 3, 5.5, 8, 4.2, 2, "#fb923c");
-    rrect(ctx, 3.8, 8.8, 1.4, 2.4, 0.5, "#ea580c");
-    rrect(ctx, 9, 8.8, 1.4, 2.4, 0.5, "#ea580c");
-    // Head + pointed ears
-    rrect(ctx, 9.2, 3, 5, 4.6, 2, "#fdba74");
-    ctx.fillStyle = "#ea580c";
-    ctx.beginPath();
-    ctx.moveTo(9.8, 3.5);
-    ctx.lineTo(10.6, 1);
-    ctx.lineTo(11.6, 3.2);
-    ctx.moveTo(12.2, 3.2);
-    ctx.lineTo(13.2, 1);
-    ctx.lineTo(14, 3.5);
-    ctx.fill();
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.arc(12.9, 4.8, 0.6, 0, Math.PI * 2);
-    ctx.fill();
-    register(scene, `animal_cat_${f}`, c);
-  }
+  // Living Animals: 4-Directional Golden Dog & Ginger Cat (down, up, right, left × 2 frames!)
+  (["down", "up", "right", "left"] as const).forEach((dir) => {
+    for (let f = 0; f < 2; f++) {
+      // Golden Dog (18x14)
+      const [c, ctx] = makeCanvas(18, 14);
+      const step = f === 0 ? -0.8 : 0.8;
+      if (dir === "left") {
+        ctx.translate(18, 0);
+        ctx.scale(-1, 1);
+      }
+      shadowEllipse(ctx, 9, 12, dir === "right" || dir === "left" ? 6.2 : 4.2, 1.6, 0.22);
+
+      if (dir === "right" || dir === "left") {
+        // Side profile with wagging tail & leg stride
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(3.5, 6.5);
+        ctx.lineTo(1.5, f === 0 ? 3.5 : 5);
+        ctx.stroke();
+        rrect(ctx, 3.5, 5.2, 9.5, 5.2, 2.4, "#f59e0b");
+        rrect(ctx, 5, 8.2, 6.5, 2.2, 1, "#fef3c7");
+        rrect(ctx, 4.2 + step * 0.4, 9.4, 1.6, 2.8, 0.6, "#b45309");
+        rrect(ctx, 10.6 - step * 0.4, 9.4, 1.6, 2.8, 0.6, "#b45309");
+        rrect(ctx, 10.5, 2.2, 5.6, 5.4, 2.2, "#fbbf24");
+        rrect(ctx, 10.2, 3.4, 1.8, 3.2, 0.8, "#b45309");
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(14.5, 4.2, 0.65, 0, Math.PI * 2);
+        ctx.arc(16, 5.6, 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (dir === "down") {
+        // Front view facing viewer
+        rrect(ctx, 6.2, 9.2 + step * 0.4, 1.8, 2.9, 0.6, "#b45309");
+        rrect(ctx, 10.0, 9.2 - step * 0.4, 1.8, 2.9, 0.6, "#b45309");
+        rrect(ctx, 5.8, 5.8, 6.4, 4.4, 2, "#f59e0b");
+        rrect(ctx, 7.2, 7.6, 3.6, 2.2, 0.9, "#fef3c7");
+        rrect(ctx, 5.2, 1.8, 7.6, 5.8, 2.4, "#fbbf24");
+        rrect(ctx, 4.2, 3.0, 1.8, 3.4, 0.8, "#b45309");
+        rrect(ctx, 12.0, 3.0, 1.8, 3.4, 0.8, "#b45309");
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(7.6, 4.1, 0.65, 0, Math.PI * 2);
+        ctx.arc(10.4, 4.1, 0.65, 0, Math.PI * 2);
+        ctx.arc(9, 5.7, 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Back view (`up`) walking away with wagging tail
+        rrect(ctx, 6.2, 9.2 - step * 0.4, 1.8, 2.9, 0.6, "#b45309");
+        rrect(ctx, 10.0, 9.2 + step * 0.4, 1.8, 2.9, 0.6, "#b45309");
+        rrect(ctx, 5.8, 4.4, 6.4, 5.6, 2.2, "#f59e0b");
+        rrect(ctx, 5.6, 1.8, 6.8, 4.2, 2, "#fbbf24");
+        rrect(ctx, 4.6, 2.6, 1.6, 2.8, 0.7, "#b45309");
+        rrect(ctx, 11.8, 2.6, 1.6, 2.8, 0.7, "#b45309");
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(9, 8.2);
+        ctx.lineTo(f === 0 ? 7.2 : 10.8, 5.8);
+        ctx.stroke();
+      }
+      register(scene, `animal_dog_${dir}_${f}`, c);
+      if (dir === "right") register(scene, `animal_dog_${f}`, c);
+    }
+  });
+
+  (["down", "up", "right", "left"] as const).forEach((dir) => {
+    for (let f = 0; f < 2; f++) {
+      // Ginger Cat (16x13)
+      const [c, ctx] = makeCanvas(16, 13);
+      const step = f === 0 ? -0.6 : 0.6;
+      if (dir === "left") {
+        ctx.translate(16, 0);
+        ctx.scale(-1, 1);
+      }
+      shadowEllipse(ctx, 8, 11, dir === "right" || dir === "left" ? 5.2 : 3.6, 1.4, 0.22);
+
+      if (dir === "right" || dir === "left") {
+        ctx.strokeStyle = "#c2410c";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(3, 7);
+        ctx.quadraticCurveTo(1, 3.5, f === 0 ? 3 : 4.2, 2.5);
+        ctx.stroke();
+        rrect(ctx, 3, 5.5, 8, 4.2, 2, "#fb923c");
+        rrect(ctx, 3.8 + step * 0.4, 8.8, 1.4, 2.4, 0.5, "#ea580c");
+        rrect(ctx, 9 - step * 0.4, 8.8, 1.4, 2.4, 0.5, "#ea580c");
+        rrect(ctx, 9.2, 3, 5, 4.6, 2, "#fdba74");
+        ctx.fillStyle = "#ea580c";
+        ctx.beginPath();
+        ctx.moveTo(9.8, 3.5); ctx.lineTo(10.6, 1); ctx.lineTo(11.6, 3.2);
+        ctx.moveTo(12.2, 3.2); ctx.lineTo(13.2, 1); ctx.lineTo(14, 3.5);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(12.9, 4.8, 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (dir === "down") {
+        rrect(ctx, 5.4, 8.6 + step * 0.3, 1.5, 2.5, 0.5, "#ea580c");
+        rrect(ctx, 9.1, 8.6 - step * 0.3, 1.5, 2.5, 0.5, "#ea580c");
+        rrect(ctx, 5.0, 5.8, 6.0, 3.6, 1.7, "#fb923c");
+        rrect(ctx, 4.8, 2.6, 6.4, 4.8, 2, "#fdba74");
+        ctx.fillStyle = "#ea580c";
+        ctx.beginPath();
+        ctx.moveTo(5.2, 3.2); ctx.lineTo(6.0, 0.9); ctx.lineTo(7.1, 2.9);
+        ctx.moveTo(8.9, 2.9); ctx.lineTo(10.0, 0.9); ctx.lineTo(10.8, 3.2);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(6.8, 4.6, 0.55, 0, Math.PI * 2);
+        ctx.arc(9.2, 4.6, 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.arc(8, 5.7, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Back view (`up`) with curled upright tail
+        rrect(ctx, 5.4, 8.6 - step * 0.3, 1.5, 2.5, 0.5, "#ea580c");
+        rrect(ctx, 9.1, 8.6 + step * 0.3, 1.5, 2.5, 0.5, "#ea580c");
+        rrect(ctx, 5.0, 4.6, 6.0, 4.8, 1.9, "#fb923c");
+        rrect(ctx, 5.0, 2.4, 6.0, 3.8, 1.8, "#fdba74");
+        ctx.fillStyle = "#ea580c";
+        ctx.beginPath();
+        ctx.moveTo(5.4, 3.0); ctx.lineTo(6.2, 0.9); ctx.lineTo(7.2, 2.8);
+        ctx.moveTo(8.8, 2.8); ctx.lineTo(9.8, 0.9); ctx.lineTo(10.6, 3.0);
+        ctx.fill();
+        ctx.strokeStyle = "#c2410c";
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(8, 8.2);
+        ctx.quadraticCurveTo(f === 0 ? 5.6 : 10.4, 5.2, f === 0 ? 6.8 : 9.2, 3.6);
+        ctx.stroke();
+      }
+      register(scene, `animal_cat_${dir}_${f}`, c);
+      if (dir === "right") register(scene, `animal_cat_${f}`, c);
+    }
+  });
   for (let f = 0; f < 2; f++) {
     const [c, ctx] = makeCanvas(12, 10);
     shadowEllipse(ctx, 6, 8.5, 3.8, 1.2, 0.2);

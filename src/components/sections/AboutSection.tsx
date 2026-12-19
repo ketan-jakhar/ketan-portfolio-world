@@ -130,13 +130,19 @@ export default function AboutSection() {
       </div>
 
       {/* Education */}
-      <div className="rounded-lg border border-stone-300/60 dark:border-slate-700/80 bg-white/45 dark:bg-slate-900/45 px-4 py-3 flex items-start gap-3">
-        <GraduationCap className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
-        <div className="text-xs space-y-0.5">
-          <p className="font-semibold">{PROFILE.education.degree}</p>
-          <p className="opacity-75">
-            {PROFILE.education.institution} · {PROFILE.education.period}
-          </p>
+      <div className="rounded-lg border border-stone-300/60 dark:border-slate-700/80 bg-white/45 dark:bg-slate-900/45 px-4 py-3 space-y-2.5">
+        <div className="flex items-center gap-2 text-xs font-semibold">
+          <GraduationCap className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+          Education
+        </div>
+        <div className="grid sm:grid-cols-3 gap-2.5 text-xs">
+          {PROFILE.educationHistory.map((ed) => (
+            <div key={ed.id} className="space-y-0.5">
+              <p className="font-semibold leading-snug">{ed.institution}</p>
+              <p className="text-[11px] opacity-80">{ed.level}</p>
+              <p className="text-[10.5px] opacity-65">{ed.location}</p>
+            </div>
+          ))}
         </div>
       </div>
 

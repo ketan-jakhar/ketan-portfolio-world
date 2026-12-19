@@ -10,6 +10,7 @@ import ToastNotification from "@/components/hud/ToastNotification";
 import VirtualJoystick from "@/components/controls/VirtualJoystick";
 import TouchButtons from "@/components/controls/TouchButtons";
 import ModalManager from "@/components/modals/ModalManager";
+import SkillsFloorView from "@/components/sections/SkillsFloorView";
 import { EXPERIENCE, PROFILE, SKILL_CATEGORIES } from "@/data/portfolio";
 
 export default function HomePage() {
@@ -81,6 +82,9 @@ export default function HomePage() {
 
       {/* Interactive Modals, Mini-Demos, Classic CV & Pages */}
       <ModalManager />
+
+      {/* Dedicated full-floor Skills view (Skills Building Floor 2) */}
+      <SkillsFloorView />
     </main>
   );
 }
