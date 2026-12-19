@@ -632,7 +632,7 @@ export default function ModalManager() {
     return (
       <ModalFrame
         title="SIDE PROJECTS & EXPERIMENTS"
-        subtitle="Open builds, AI agent blueprints & tools"
+        subtitle="A few builds, tools, and experiments"
         accent="#38bdf8"
         pageHref="/projects"
         onClose={closeModal}
@@ -776,7 +776,7 @@ export default function ModalManager() {
   // Quick Menu (direct gateway to all pages beyond the CV + game actions)
   const navCards = [
     { label: "About & Bio", desc: "Story, Chittorgarh roots & principles", icon: User, href: "/about", action: () => openModal({ type: "about" }), color: "#f59e0b" },
-    { label: "Side Projects", desc: "AI agents, RAG tools & lab builds", icon: Rocket, href: "/projects", action: () => openModal({ type: "projects" }), color: "#38bdf8" },
+    { label: "Projects", desc: "Selected builds and tools", icon: Rocket, href: "/projects", action: () => openModal({ type: "projects" }), color: "#38bdf8" },
     { label: "Hobbies & Fun Facts", desc: "Heritage, gaming, chai & life", icon: Heart, href: "/hobbies", action: () => openModal({ type: "hobbies" }), color: "#f97316" },
     { label: "Contact & Hire", desc: "Email, WhatsApp, form & links", icon: Mail, href: "/contact", action: () => openModal({ type: "contact" }), color: "#10b981" },
     { label: "Full Résumé (CV)", desc: "Printable scannable CV", icon: FileText, action: () => openModal({ type: "cv" }), color: "#22c55e" },

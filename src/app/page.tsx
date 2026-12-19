@@ -5,6 +5,7 @@ import TopLeftHUD from "@/components/hud/TopLeftHUD";
 import TopRightHUD from "@/components/hud/TopRightHUD";
 import ZoneBanner from "@/components/hud/ZoneBanner";
 import InteractPrompt from "@/components/hud/InteractPrompt";
+import InteractiveGuide from "@/components/hud/InteractiveGuide";
 import ToastNotification from "@/components/hud/ToastNotification";
 import VirtualJoystick from "@/components/controls/VirtualJoystick";
 import TouchButtons from "@/components/controls/TouchButtons";
@@ -55,6 +56,7 @@ export default function HomePage() {
       <TopRightHUD />
       <ZoneBanner />
       <InteractPrompt />
+      <InteractiveGuide />
       <ToastNotification />
 
       {/* Mobile Virtual Joystick + Action Buttons */}

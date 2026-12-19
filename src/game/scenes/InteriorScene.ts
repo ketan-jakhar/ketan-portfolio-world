@@ -32,6 +32,8 @@ export class InteriorScene extends Phaser.Scene {
   private floor: 1 | 2 = 1;
   private activeFloor!: InteriorFloorData;
   private isSwitchingFloor = false;
+  private isExiting = false;
+  private stairCooldownUntil = 0;
   private solidGrid: boolean[][] = [];
   private player!: Phaser.GameObjects.Sprite;
   private heroRing!: Phaser.GameObjects.Ellipse;
@@ -89,6 +91,8 @@ export class InteriorScene extends Phaser.Scene {
             npcs: this.blueprint.npcs,
           };
     this.isSwitchingFloor = false;
+    this.isExiting = false;
+    this.stairCooldownUntil = Date.now() + 750;
     this.movePath = [];
     this.pendingInteractAfterWalk = null;
     this.joystickVec = { x: 0, y: 0 };
@@ -168,8 +172,11 @@ export class InteriorScene extends Phaser.Scene {
 
       const sprite = this.add.image(sx, sy + 6, `int_${st.prop}`).setScale(HD_DISPLAY_INV);
       sprite.setOrigin(0.5, 0.85);
-      sprite.setDepth(sy + 4);
-      this.solidGrid[st.tileY][st.tileX] = true;
+      sprite.setDepth(st.prop === "stairs_up" || st.prop === "stairs_down" ? 3 : sy + 4);
+      // Stairs are genuinely walkable (NOT solid walls!), while desks/trophies/screens remain solid
+      if (st.prop !== "stairs_up" && st.prop !== "stairs_down") {
+        this.solidGrid[st.tileY][st.tileX] = true;
+      }
 
       if (st.prop === "screen") {
         const led = this.add.rectangle(sx + 7, sy - 6, 2, 2, accentInt, 1).setDepth(sy + 8);
@@ -190,9 +197,9 @@ export class InteriorScene extends Phaser.Scene {
         sy - 31,
         formatActionPrompt(
           st.prop === "stairs_up"
-            ? "Press E · Floor 2"
+            ? "Walk up · Floor 2"
             : st.prop === "stairs_down"
-            ? "Press E · Floor 1"
+            ? "Walk down · Floor 1"
             : "Press E",
           this.isTouch
         ),
@@ -365,9 +372,15 @@ export class InteriorScene extends Phaser.Scene {
       this.unsubs = [];
       this.tweens.killAll();
       this.scale.off("resize", this.updateCameraZoom, this);
-      // Unload interior GPU textures ONLY when actually leaving the building!
+      // Unload interior GPU textures safely AFTER scene leaves active render pass!
       if (!this.isSwitchingFloor) {
-        releaseInteriorTextures(this);
+        const texScene = this;
+        this.children.removeAll(true);
+        setTimeout(() => {
+          if (!texScene.scene.isActive("InteriorScene")) {
+            releaseInteriorTextures(texScene);
+          }
+        }, 80);
       }
     });
   }
@@ -748,6 +761,8 @@ export class InteriorScene extends Phaser.Scene {
   }
 
   private exitToCity() {
+    if (this.isExiting || this.isSwitchingFloor) return;
+    this.isExiting = true;
     retroAudio.warp();
     this.cameras.main.fadeOut(140, 12, 16, 28);
     this.time.delayedCall(140, () => {
@@ -854,6 +869,22 @@ export class InteriorScene extends Phaser.Scene {
       this.heroRing.setPosition(this.playerX, this.playerY + 1);
       this.heroRing.setDepth(this.playerY - 2);
       this.heroArrow.setPosition(this.playerX, this.playerY - 31 + Math.sin(this.time.now * 0.006) * 1.6);
+
+      // Walkable stairs: stepping onto a staircase transitions smoothly straight to the next floor!
+      if (!this.isSwitchingFloor && !this.isExiting && Date.now() > this.stairCooldownUntil) {
+        const ptx = Math.floor(this.playerX / TILE_SIZE);
+        const pty = Math.floor(this.playerY / TILE_SIZE);
+        const stair = this.activeFloor.stations.find(
+          (st) =>
+            st.action.kind === "floor" &&
+            st.tileX === ptx &&
+            st.tileY === pty
+        );
+        if (stair && stair.action.kind === "floor") {
+          this.switchFloor(stair.action.targetFloor);
+          return;
+        }
+      }
 
       if (Math.abs(vx) > Math.abs(vy)) this.facing = vx > 0 ? "right" : "left";
       else this.facing = vy > 0 ? "down" : "up";

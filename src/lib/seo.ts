@@ -8,7 +8,7 @@ export const SITE_URL = (
 export const SITE_NAME = "Ketan Jakhar";
 
 export const DEFAULT_DESCRIPTION =
-  "Ketan Jakhar is a Fullstack AI Engineer & Builder at SEPHORA focused on autonomous AI agents, AI-powered applications, RAG pipelines, and full-stack systems. Based in Chittorgarh, India — open to AI consulting & freelance projects.";
+  "Ketan Jakhar is a Fullstack AI Engineer at Sephora based in Chittorgarh, India, building web applications, backend systems, and practical automation. Available for consulting and freelance work.";
 
 export function buildPageMetadata({
   title,

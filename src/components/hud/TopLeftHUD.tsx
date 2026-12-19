@@ -51,48 +51,45 @@ export default function TopLeftHUD() {
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
-              <h1 className="font-pixel text-[11px] md:text-[13px] leading-tight gta-title truncate">
+              <h1 className="font-semibold text-[13px] md:text-[15px] leading-tight gta-title truncate">
                 {PROFILE.hudName}
               </h1>
               <span className="hidden md:inline-flex gta-muted group-hover:text-amber-500">
                 {aboutExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </span>
             </div>
-            <p className="text-[10px] md:text-[11px] font-semibold leading-tight">
-              Fullstack AI Engineer
+            <p className="text-[10px] md:text-[11px] font-medium leading-tight opacity-90">
+              Fullstack Engineer · Sephora
             </p>
-            <p className="text-[9px] md:text-[9.5px] font-medium text-sky-700 dark:text-sky-300 leading-tight">
-              AI Builder · Agents &amp; Apps @ SEPHORA
-            </p>
-            <div className="flex items-center gap-1 text-[9px] gta-muted mt-0.5">
+            <div className="flex items-center gap-1 text-[9.5px] gta-muted mt-0.5">
               <MapPin className="w-2.5 h-2.5 text-orange-500 shrink-0" />
               <span className="truncate">{PROFILE.shortLocation}</span>
             </div>
           </div>
         </button>
 
-        {/* Prominent Availability Badge */}
-        <div className="desktop-hud-only-flex mt-2 items-center gap-1.5 px-2 py-1 rounded bg-emerald-500/15 border border-emerald-600/35 dark:border-emerald-400/35">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-          <span className="font-pixel text-[8.5px] text-emerald-800 dark:text-emerald-300 tracking-wide truncate">
+        {/* Clean Availability Line */}
+        <div className="desktop-hud-only-flex mt-2 items-center gap-1.5 px-2 py-1 rounded bg-emerald-500/12 border border-emerald-600/30 dark:border-emerald-400/30">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+          <span className="text-[10.5px] font-medium text-emerald-800 dark:text-emerald-300 truncate">
             {PROFILE.availability}
           </span>
         </div>
 
-        {/* GTA-Style Status Bars */}
+        {/* Simple Summary Bars */}
         <div className="desktop-hud-only-flex flex-col gap-1.5 mt-2 pt-2 border-t border-[var(--hud-divider)]">
           {PROFILE.hudBars.map((bar) => (
-            <div key={bar.id} title={bar.detail} className="flex items-center gap-2 text-[9px] cursor-help">
-              <span className="w-10 font-pixel gta-muted tracking-wide">
+            <div key={bar.id} title={bar.detail} className="flex items-center gap-2 text-[10px] cursor-help">
+              <span className="w-10 gta-muted font-medium">
                 {bar.label}
               </span>
-              <div className="flex-1 h-2 bg-stone-900/15 dark:bg-slate-950/90 border border-stone-600/30 dark:border-slate-600/60 overflow-hidden">
+              <div className="flex-1 h-1.5 rounded-full bg-stone-900/12 dark:bg-slate-800 overflow-hidden">
                 <div
                   style={{ width: `${bar.value}%`, backgroundColor: bar.color }}
-                  className="h-full transition-all"
+                  className="h-full rounded-full transition-all"
                 />
               </div>
-              <span className="w-[68px] text-right font-mono-code text-[9px] truncate">
+              <span className="w-[74px] text-right font-mono-code text-[9.5px] truncate">
                 {bar.text}
               </span>
             </div>

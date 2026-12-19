@@ -26,11 +26,11 @@ export default function ProjectsSection() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-pixel text-base sm:text-lg gta-title">
-            PROJECTS &amp; BUILDS
+          <h2 className="text-lg sm:text-xl font-bold gta-title">
+            Projects
           </h2>
           <p className="text-xs gta-muted mt-0.5">
-            AI agents, RAG tools &amp; interactive web builds.
+            A few things I&apos;ve built and worked on.
           </p>
         </div>
         <a
@@ -73,7 +73,7 @@ export default function ProjectsSection() {
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Code2 className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                <h3 className="font-pixel text-[11px] sm:text-xs leading-snug">
+                <h3 className="text-sm font-semibold leading-snug">
                   {project.title}
                 </h3>
               </div>

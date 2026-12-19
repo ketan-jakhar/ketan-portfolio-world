@@ -396,8 +396,16 @@ const INTERIOR_TEXTURE_KEYS = [
   "int_stairs_down",
 ];
 
-/** Generate lightweight outdoor world textures (shared across the city). */
+/** Generate lightweight outdoor world textures once (shared across the city). */
 export function generateWorldTextures(scene: Phaser.Scene) {
+  if (
+    scene.textures.exists("city_fountain_0") &&
+    scene.textures.exists("tile_water_0") &&
+    scene.textures.exists("player_down_0") &&
+    scene.textures.exists("bldg_sephora")
+  ) {
+    return;
+  }
   generateTerrainTiles(scene);
   generateFountainFrames(scene);
   generateBuildingTextures(scene);

@@ -8,11 +8,11 @@ export default function HobbiesSection() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-pixel text-base sm:text-lg gta-title">
-          HOBBIES &amp; FUN FACTS
+        <h2 className="text-lg sm:text-xl font-bold gta-title">
+          Hobbies &amp; notes
         </h2>
         <p className="text-xs gta-muted mt-0.5">
-          Chittorgarh, Rajasthan · Beyond terminals.
+          A little about life outside work.
         </p>
       </div>
 
@@ -35,7 +35,7 @@ export default function HobbiesSection() {
                 {h.tag}
               </span>
             </div>
-            <h3 className="font-pixel text-[10px] sm:text-[11px] leading-snug">
+            <h3 className="text-sm font-semibold leading-snug">
               {h.title}
             </h3>
             <p className="text-[11px] opacity-80">{h.description}</p>
@@ -48,11 +48,11 @@ export default function HobbiesSection() {
         <div className="flex items-center gap-3">
           <Gamepad2 className="w-6 h-6 text-pink-600 dark:text-pink-400 shrink-0" />
           <div>
-            <h3 className="font-pixel text-[11px] text-pink-700 dark:text-pink-300">
-              PLAY MINI GAMES
+            <h3 className="text-sm font-semibold text-pink-700 dark:text-pink-300">
+              Take a short break
             </h3>
             <p className="text-xs opacity-85">
-              Snake, Brick Breaker &amp; Memory Match — playable on mobile &amp; desktop!
+              Snake, Brick Breaker, and Memory Match.
             </p>
           </div>
         </div>
@@ -66,9 +66,9 @@ export default function HobbiesSection() {
 
       {/* Fun Facts List */}
       <div className="rounded-xl border border-sky-500/35 bg-sky-500/5 p-4 space-y-3">
-        <div className="flex items-center gap-2 font-pixel text-[11px] text-sky-700 dark:text-sky-300">
+        <div className="flex items-center gap-2 text-sm font-semibold text-sky-700 dark:text-sky-300">
           <Sparkles className="w-4 h-4" />
-          QUICK FACTS
+          Quick facts
         </div>
         <div className="flex flex-wrap gap-2">
           {PROFILE.funFacts.map((fact, idx) => (

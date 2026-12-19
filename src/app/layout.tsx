@@ -43,8 +43,8 @@ export const metadata: Metadata = {
   keywords: [
     "Ketan Jakhar",
     "AI Engineer",
-    "AI Builder",
     "Fullstack AI Engineer",
+    "Software Engineer",
     "AI Agents",
     "Autonomous Agents",
     "RAG",

@@ -87,6 +87,8 @@ export class WorldScene extends Phaser.Scene {
   private visitedZones: Set<ZoneId> = new Set();
   private bugs: WalkerEntity[] = [];
   private fountainSprite: Phaser.GameObjects.Image | null = null;
+  private fountainGlow: Phaser.GameObjects.Image | null = null;
+  private stallGlows: Phaser.GameObjects.Image[] = [];
   private fountainFrame = 0;
   private fountainTimer = 0;
   private walkers: WalkerEntity[] = [];
@@ -142,6 +144,8 @@ export class WorldScene extends Phaser.Scene {
     this.bugs = [];
     this.walkers = [];
     this.fountainSprite = null;
+    this.fountainGlow = null;
+    this.stallGlows = [];
     this.isCompact = typeof window !== "undefined" && window.innerWidth < 768;
     this.isTouch = isCompactOrTouch();
     this.sunbeams = [];
@@ -305,6 +309,14 @@ export class WorldScene extends Phaser.Scene {
         .setScale(HD_DISPLAY_INV)
         .setOrigin(0.5, 0.52)
         .setDepth(fy + 6);
+      // Soft non-blocking pulsing cyan water shimmer right above the fountain basin!
+      this.fountainGlow = this.add
+        .image(fx, fy - 2, "fx_glow")
+        .setTint(0x7dd3fc)
+        .setScale(3.6, 2.5)
+        .setAlpha(0.28)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(fy + 8);
     }
 
     // City Buildings (all 8 have crisp 32-bit HD facades + "Press E to Enter"!)
@@ -358,13 +370,12 @@ export class WorldScene extends Phaser.Scene {
       dGlow.setDepth(10000);
       this.buildingGlows.push(dGlow);
 
-      // Razor-sharp building title above roof (uses displayHeight for 2x HD sprites!)
+      // Razor-sharp building title above roof (clean names without floor badges!)
       const spriteTopY = by - sprite.displayHeight;
-      const floorBadge = b.floors && b.floors > 1 ? ` · ${b.floors}F` : "";
       const label = this.add.text(
         bx,
         spriteTopY - 4,
-        `${b.label}${floorBadge}`,
+        b.label,
         crispLabel("rgba(15, 23, 42, 0.92)", "#f8fafc", "8.5px")
       );
       label.setOrigin(0.5, 1);
@@ -403,29 +414,9 @@ export class WorldScene extends Phaser.Scene {
       this.questMarkers.set(b.zoneId, marker);
     }
 
-    // Subtle Environmental Billboards (clean, concise, zero project-specific game names!)
-    const billboards: { x: number; y: number; top: string; sub: string; color: string }[] = [
-      { x: 22, y: 12, top: "SEPHORA · NOW", sub: "FULLSTACK AI", color: "#f472b6" },
-      { x: 40, y: 12, top: "AI BUILDER", sub: "AGENTS · APPS", color: "#38bdf8" },
-      { x: 49, y: 29, top: "ARCADE HALL", sub: "CLASSIC GAMES", color: "#ec4899" },
-      { x: 21, y: 35, top: "DASHCLICKS", sub: "RAG 95% · 100K+", color: "#a78bfa" },
-    ];
-    billboards.forEach((bb) => {
-      const bx = bb.x * TILE_SIZE + 8;
-      const by = bb.y * TILE_SIZE + 10;
-      this.add.image(bx, by, "prop_billboard").setScale(HD_DISPLAY_INV).setOrigin(0.5, 0.85).setDepth(by - 1);
-      this.add.text(bx, by - 13, bb.top, crispLabel("rgba(15,23,42,0.0)", bb.color, "4.6px")).setOrigin(0.5).setDepth(900);
-      this.add.text(bx, by - 7.5, bb.sub, crispLabel("rgba(15,23,42,0.0)", "#e2e8f0", "3.8px")).setOrigin(0.5).setDepth(900);
-      // Mark billboard base solid so player cannot walk through it
-      if (bb.y >= 0 && bb.y < this.mapData.rows && bb.x >= 0 && bb.x < this.mapData.cols) {
-        this.mapData.solidGrid[bb.y][bb.x] = true;
-      }
-      this.solidBoxes.push({ cx: bx, cy: by - 4, hw: 18, hh: 6 });
-    });
-
-    // Subtle central plaza heritage caption cleanly centered in the open south promenade (above props!)
+    // Clean promenade caption (no noisy ad billboards cluttering the city!)
     this.add
-      .text(32 * TILE_SIZE, 29.5 * TILE_SIZE, "Chittorgarh, India · Global Remote @ SEPHORA", crispLabel("rgba(15, 23, 42, 0.78)", "#e0f2fe", "6px"))
+      .text(32 * TILE_SIZE, 29.5 * TILE_SIZE, "Chittorgarh, India · Remote at Sephora", crispLabel("rgba(15, 23, 42, 0.72)", "#e2e8f0", "6px"))
       .setOrigin(0.5)
       .setDepth(905);
 
@@ -508,6 +499,18 @@ export class WorldScene extends Phaser.Scene {
       if (p.kind === "server") {
         const led = this.add.rectangle(px - 2, py - 10, 2, 2, 0x38bdf8, 1).setDepth(py + 2);
         this.ledDots.push(led);
+      }
+
+      if (p.kind === "stall_amber" || p.kind === "stall_blue") {
+        // Cozy warm twinkling string-light halo above market stalls (zero collision!)
+        const sGlow = this.add
+          .image(px, py - 14, "fx_glow")
+          .setTint(p.kind === "stall_amber" ? 0xfbbf24 : 0x7dd3fc)
+          .setScale(2.1, 1.5)
+          .setAlpha(0.2)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(py + 5);
+        this.stallGlows.push(sGlow);
       }
 
       if (p.kind === "lamp") {
@@ -598,6 +601,7 @@ export class WorldScene extends Phaser.Scene {
     ];
     if (!this.isCompact) {
       walkerSpecs.push({ base: "npc_human_4", nodeIdx: 5, speed: 21 });
+      walkerSpecs.push({ base: "npc_human_0", nodeIdx: 7, speed: 23 });
     }
     for (const w of walkerSpecs) {
       const startNode = this.mapData.wanderNodes[w.nodeIdx % this.mapData.wanderNodes.length];
@@ -668,24 +672,24 @@ export class WorldScene extends Phaser.Scene {
 
     // (Roaming ducks/birds removed per design request — clean concrete plaza!)
 
-    // Ambient fountain mist/blossom sparkles (capped for low-memory mobile!)
-    const petalCount = this.isCompact ? 5 : 10;
-    const colors = [0xbae6fd, 0x38bdf8, 0xfbbf24, 0xffffff];
+    // Ambient fountain mist & golden pollen sparkles drifting freely (zero collision, capped for mobile!)
+    const petalCount = this.isCompact ? 8 : 16;
+    const colors = [0xbae6fd, 0x7dd3fc, 0xfef08a, 0xffffff, 0xfbcfe8];
     for (let i = 0; i < petalCount; i++) {
       const r = this.add.rectangle(
         26 * TILE_SIZE + Math.random() * 190,
         19 * TILE_SIZE + Math.random() * 150,
-        2,
-        2,
+        i % 3 === 0 ? 2.5 : 2,
+        i % 3 === 0 ? 2.5 : 2,
         colors[i % colors.length],
-        0.55
+        0.65
       );
       r.setDepth(950);
       this.petals.push({
         rect: r,
-        vx: 5 + Math.random() * 6,
-        vy: 3 + Math.random() * 5,
-        life: 2.5 + Math.random() * 3.5,
+        vx: (i % 2 === 0 ? 1 : -1) * (3 + Math.random() * 5),
+        vy: -2 + Math.random() * 6,
+        life: 2.2 + Math.random() * 3.2,
       });
     }
   }
@@ -983,15 +987,37 @@ export class WorldScene extends Phaser.Scene {
     const pTileX = this.playerX / TILE_SIZE;
     const pTileY = this.playerY / TILE_SIZE;
 
+    // Show Enter prompt whenever near ANY side/front of a building (no need to hunt the exact gate pixel!)
+    let closestB: (typeof this.mapData.buildings)[number] | null = null;
+    let closestDist = Infinity;
     for (const b of this.mapData.buildings) {
-      // Only allow entering right in front of the glowing doorway (prevents entering from walls/sides!)
-      const doorCenterX = b.doorX + 0.5;
-      const doorCenterY = b.doorY + 0.5;
-      if (Math.abs(pTileX - doorCenterX) < 1.25 && Math.abs(pTileY - doorCenterY) < 1.35) {
-        const zone = ZONE_MAP[b.zoneId];
-        const label = formatActionPrompt(`Press E to enter ${b.label}`, this.isTouch);
-        return { kind: "zone", id: zone.id, label, zoneId: zone.id };
+      const nearBox =
+        pTileX >= b.tileX - 1.8 &&
+        pTileX <= b.tileX + b.w + 1.8 &&
+        pTileY >= b.tileY - 1.5 &&
+        pTileY <= b.tileY + b.h + 2.2;
+      if (nearBox) {
+        const cx = b.doorX + 0.5;
+        const cy = b.doorY + 0.5;
+        const d = Math.hypot(pTileX - cx, pTileY - cy);
+        if (d < closestDist) {
+          closestDist = d;
+          closestB = b;
+        }
       }
+    }
+
+    // Prefer NPC if standing very close to them; otherwise offer immediate building Entry!
+    for (const n of NPCS) {
+      if (Math.hypot(n.tileX + 0.5 - pTileX, n.tileY + 0.5 - pTileY) < 1.85) {
+        return { kind: "npc", id: n.id, label: `Talk to ${n.name}`, npc: n };
+      }
+    }
+
+    if (closestB) {
+      const zone = ZONE_MAP[closestB.zoneId];
+      const label = formatActionPrompt(`Press E to enter ${closestB.label}`, this.isTouch);
+      return { kind: "zone", id: zone.id, label, zoneId: zone.id };
     }
 
     for (const n of NPCS) {
@@ -1343,6 +1369,21 @@ export class WorldScene extends Phaser.Scene {
         p.rect.y = 19 * TILE_SIZE + Math.random() * 150;
         p.life = 2.5 + Math.random() * 3.5;
       }
+    }
+
+    // Gentle pulsing fountain water sheen & cozy twinkling stall lights
+    if (this.fountainGlow) {
+      const fPulse = Math.sin(this.time.now * 0.0032);
+      const baseAlpha = this.currentTheme === "dark" ? 0.52 : 0.24;
+      this.fountainGlow.setAlpha(baseAlpha + fPulse * 0.08);
+      this.fountainGlow.setScale(3.5 + fPulse * 0.14, 2.4 + fPulse * 0.1);
+    }
+    if (this.stallGlows.length > 0) {
+      const sPulse = Math.sin(this.time.now * 0.005);
+      const baseS = this.currentTheme === "dark" ? 0.55 : 0.18;
+      this.stallGlows.forEach((g, idx) => {
+        g.setAlpha(baseS + Math.sin(this.time.now * 0.004 + idx * 1.7) * 0.07 + sPulse * 0.02);
+      });
     }
 
     if (this.currentTheme === "dark") {
