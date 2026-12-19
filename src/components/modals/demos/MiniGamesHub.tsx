@@ -1,5 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
+const SnakeBoard3D = dynamic(() => import("./SnakeBoard3D"), { ssr: false });
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Anchor,
@@ -183,7 +186,7 @@ function SnakeGame() {
         style={{ aspectRatio: `${SNAKE_COLS} / ${SNAKE_ROWS}` }}
       >
         <div
-          className="w-full h-full grid"
+          className="absolute inset-0 grid"
           style={{
             gridTemplateColumns: `repeat(${SNAKE_COLS}, 1fr)`,
             gridTemplateRows: `repeat(${SNAKE_ROWS}, 1fr)`,
@@ -214,6 +217,7 @@ function SnakeGame() {
             );
           })}
         </div>
+        <SnakeBoard3D snake={snake} food={food} cols={SNAKE_COLS} rows={SNAKE_ROWS} />
 
         {!running && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 text-white text-center px-4">
@@ -677,10 +681,10 @@ function MemoryMatchGame() {
               onClick={() => flip(c)}
               aria-label={isOpen ? c.label : "Hidden card"}
               style={isOpen ? { borderColor: c.color } : undefined}
-              className={`h-16 rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer ${
+              className={`h-16 rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer [box-shadow:0_4px_0_#334155,0_7px_10px_#0003] active:translate-y-1 ${
                 isOpen
-                  ? "bg-white dark:bg-slate-900 shadow-sm scale-[1.02]"
-                  : "bg-slate-800 border-slate-600 text-slate-400 hover:border-amber-400"
+                  ? "bg-gradient-to-br from-white to-slate-200 dark:from-slate-700 dark:to-slate-900 scale-[1.02]"
+                  : "bg-gradient-to-br from-slate-600 to-slate-900 border-slate-600 text-slate-300 hover:border-amber-400"
               }`}
             >
               {isOpen ? (

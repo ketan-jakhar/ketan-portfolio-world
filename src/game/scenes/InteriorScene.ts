@@ -80,6 +80,15 @@ export class InteriorScene extends Phaser.Scene {
   private ledDots: Phaser.GameObjects.Rectangle[] = [];
   private unsubs: (() => void)[] = [];
 
+  getRenderActors() {
+    return {
+      player: { x: this.playerX, y: this.playerY, facing: this.facing },
+      people: this.npcSprites.map(n => ({ x: n.sprite.x, y: n.sprite.y, key: n.spriteBase })),
+      zone: this.zoneId,
+      floor: this.floor,
+    };
+  }
+
   constructor() {
     super("InteriorScene");
   }
@@ -831,10 +840,14 @@ export class InteriorScene extends Phaser.Scene {
     });
 
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (this.pausedByModal || this.isSwitchingFloor) return;
       if (pointer.event && pointer.event.target !== this.game.canvas) return;
+      const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      eventBus.emit("world:point", { x: point.x, y: point.y });
+    });
 
-      const worldPt = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    this.unsubs.push(eventBus.on("world:point", (worldPt) => {
+      if (this.pausedByModal) return;
+      if (this.isSwitchingFloor) return;
       const tx = Math.floor(worldPt.x / TILE_SIZE);
       const ty = Math.floor(worldPt.y / TILE_SIZE);
 
@@ -885,7 +898,7 @@ export class InteriorScene extends Phaser.Scene {
         this.pathMarker.setVisible(true);
         retroAudio.click();
       }
-    });
+    }));
   }
 
   private setupEventBridge() {

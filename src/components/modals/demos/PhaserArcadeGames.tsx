@@ -35,11 +35,11 @@ function buildArcadeTextures(scene: PhaserType.Scene) {
     g.generateTexture("arc_block", 32, 32);
     g.clear();
 
-    const points: { x: number; y: number }[] = [];
+    const points: PhaserType.Math.Vector2[] = [];
     for (let i = 0; i < 10; i++) {
       const r = i % 2 ? 7 : 15;
       const a = (i * Math.PI) / 5 - Math.PI / 2;
-      points.push({ x: 16 + Math.cos(a) * r, y: 16 + Math.sin(a) * r });
+      points.push({ x: 16 + Math.cos(a) * r, y: 16 + Math.sin(a) * r } as PhaserType.Math.Vector2);
     }
     g.fillStyle(0xffffff).fillPoints(points, true);
     g.lineStyle(2, 0x000000, 0.5).strokePoints(points, true);
@@ -345,6 +345,7 @@ export default function PhaserArcadeGames({ game }: { game: PhaserMiniGameKind }
 
     let destroyed = false;
     let gameInstance: PhaserType.Game | null = null;
+    let view: import("@/game/3d/ArcadeRenderer").ArcadeRenderer | null = null;
 
     (async () => {
       const Phaser = await import("phaser");
@@ -863,10 +864,24 @@ export default function PhaserArcadeGames({ game }: { game: PhaserMiniGameKind }
         physics: { default: "arcade" },
         scene: SceneClass,
       });
+      try {
+        const { ArcadeRenderer } = await import("@/game/3d/ArcadeRenderer");
+        if (destroyed || !gameInstance) return;
+        view = new ArcadeRenderer(container, game);
+        gameInstance.events.on(Phaser.Core.Events.POST_STEP, (time: number) => {
+          if (!gameInstance || !view) return;
+          const scene = gameInstance.scene.getScenes(true)[0];
+          if (!scene) return;
+          scene.sys.setVisible(false);
+          if (gameInstance.canvas) gameInstance.canvas.style.opacity = "0";
+          view.render(scene, time);
+        });
+      } catch (error) { console.warn("3D arcade rendering unavailable", error); }
     })();
 
     return () => {
       destroyed = true;
+      view?.dispose(); view = null;
       touchInputRef.current = { move: 0, moveY: 0, action: false };
       if (gameInstance) {
         gameInstance.destroy(true);
@@ -899,7 +914,7 @@ export default function PhaserArcadeGames({ game }: { game: PhaserMiniGameKind }
 
       <div
         ref={hostRef}
-        className="w-full max-w-[560px] mx-auto aspect-[4/3] rounded-xl overflow-hidden border-2 border-slate-700 bg-[#050714] shadow-inner"
+        className="relative w-full max-w-[560px] mx-auto aspect-[4/3] rounded-xl overflow-hidden border-2 border-slate-700 bg-[#050714] shadow-inner"
       />
 
       {/* Touch-friendly arcade controls for mobile/tablet */}

@@ -20,6 +20,7 @@ export interface PlayerPositionPayload {
 
 type EventMap = {
   "game:ready": undefined;
+  "world:point": { x: number; y: number };
   "player:moved": PlayerPositionPayload;
   "zone:entered": ZoneId;
   "interior:changed": ZoneId | null;

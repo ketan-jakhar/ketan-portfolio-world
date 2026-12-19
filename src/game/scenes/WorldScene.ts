@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { isSpatialGame } from "@/game/3d/renderMode";
 import {
   MAP_COLS,
   MAP_ROWS,
@@ -145,6 +146,15 @@ export class WorldScene extends Phaser.Scene {
   private posEmitTimer = 0;
   private unsubs: (() => void)[] = [];
 
+  getRenderActors() {
+    return {
+      player: { x: this.playerX, y: this.playerY, facing: this.facing },
+      people: [...this.npcSprites.map(n => n.sprite), ...this.walkers.map(n => n.sprite), ...this.lifeActors.map(n => n.sprite)]
+        .filter(s => s.visible && s.active).map(s => ({ x: s.x, y: s.y, key: s.texture.key })),
+      cars: this.cars.map(c => ({ x: c.sprite.x, y: c.sprite.y, key: c.sprite.texture.key, dir: c.dir })),
+    };
+  }
+
   constructor() {
     super("WorldScene");
   }
@@ -202,7 +212,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, -48, worldW, worldH + 48);
     this.cameras.main.setRoundPixels(true);
 
-    this.buildTerrain();
+    if (!isSpatialGame(this.game)) this.buildTerrain();
     this.buildStructuresAndProps();
     this.buildAmbientEntities();
 
@@ -962,10 +972,13 @@ export class WorldScene extends Phaser.Scene {
     });
 
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (this.pausedByModal) return;
       if (pointer.event && pointer.event.target !== this.game.canvas) return;
+      const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      eventBus.emit("world:point", { x: point.x, y: point.y });
+    });
 
-      const worldPt = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    this.unsubs.push(eventBus.on("world:point", (worldPt) => {
+      if (this.pausedByModal) return;
       const targetTileX = Math.floor(worldPt.x / TILE_SIZE);
       const targetTileY = Math.floor(worldPt.y / TILE_SIZE);
 
@@ -1022,7 +1035,7 @@ export class WorldScene extends Phaser.Scene {
         this.pathMarker.setVisible(true);
         retroAudio.click();
       }
-    });
+    }));
   }
 
   private setupEventBridge() {
