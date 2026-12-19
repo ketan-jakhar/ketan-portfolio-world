@@ -83,6 +83,7 @@ export interface NpcDefinition {
   greeting: string;
   lines: string[];
   linkedZoneId?: ZoneId;
+  facing?: "down" | "up" | "left" | "right";
 }
 
 export interface RagPreset {

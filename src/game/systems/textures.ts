@@ -365,16 +365,37 @@ export const NPC_SPRITE_BY_ID: Record<string, string> = {
   "chai-master": "npc_human_1",
   "hub-guide": "npc_human_0",
 
-  // Indoor NPCs
+  // Indoor NPCs — every person inside every room has a unique silhouette & palette
   "about-host": "npc_human_4",
-  "work-eng-lead": "npc_human_0",
+  "work-receptionist": "npc_receptionist",
+  "work-visitor": "npc_human_1",
+  "work-lead": "npc_exec",
+  "work-dev-1": "npc_dev",
+  "work-dev-2": "npc_designer",
+  "work-ai-1": "npc_human_0",
+  "work-qa-1": "npc_human_3",
+  "work-conf-1": "npc_human_2",
+  "work-conf-2": "npc_receptionist",
+  "work-conf-3": "npc_human_1",
+  "work-coffee": "npc_human_4",
+  "work-eng-lead": "npc_exec",
   "work-qa-agent": "npc_bot_classic",
   "skills-architect": "npc_human_1",
   "proj-curator": "npc_human_2",
   "arcade-insider": "npc_bot_arcade",
   "edu-guide": "npc_human_3",
+  "lib-reader-1": "npc_human_0",
+  "lib-reader-2": "npc_human_4",
+  "lib-reader-3": "npc_designer",
   "chai-host-inside": "npc_human_4",
-  "contact-concierge": "npc_human_0",
+  "contact-concierge": "npc_barista",
+  "contact-barista": "npc_barista",
+  "cafe-waiter": "npc_server",
+  "cafe-worker-1": "npc_dev",
+  "cafe-worker-2": "npc_designer",
+  "cafe-guest-1": "npc_human_3",
+  "cafe-guest-2": "npc_human_2",
+  "cafe-reader": "npc_human_1",
 };
 
 export function getNpcSpriteBase(npcId: string): string {
@@ -408,6 +429,20 @@ const INTERIOR_TEXTURE_KEYS = [
   "int_logo_zeltalabs",
   "int_logo_demons",
   "int_cubicle",
+  "int_cubicle_dev",
+  "int_cubicle_design",
+  "int_cubicle_ai",
+  "int_cubicle_qa",
+  "int_round_table",
+  "int_conf_tv",
+  "int_water_cooler",
+  "int_printer",
+  "int_cafe_laptop",
+  "int_cafe_sketch",
+  "int_cafe_pair",
+  "int_cafe_reader",
+  "int_menu_board",
+  "int_condiment_stand",
   "int_coffee_machine",
   "int_ps_station",
   "int_cricket_corner",
@@ -417,6 +452,22 @@ const INTERIOR_TEXTURE_KEYS = [
   "int_cafe_counter",
   "int_school_board",
   "int_book_table",
+  // Lazy-loaded indoor NPC sprite sets (4 directions x 2 frames)
+  ...[
+    "npc_barista",
+    "npc_receptionist",
+    "npc_exec",
+    "npc_dev",
+    "npc_designer",
+    "npc_server",
+  ].flatMap((base) => [
+    `${base}_0`,
+    `${base}_1`,
+    ...(["down", "up", "left", "right"] as const).flatMap((d) => [
+      `${base}_${d}_0`,
+      `${base}_${d}_1`,
+    ]),
+  ]),
 ];
 
 /** Generate lightweight outdoor world textures once (shared across the city). */
@@ -439,7 +490,7 @@ export function generateWorldTextures(scene: Phaser.Scene) {
 
 /** Lazily generate interior furniture textures ONLY when entering a building. */
 export function ensureInteriorTextures(scene: Phaser.Scene) {
-  if (scene.textures.exists("int_desk") && scene.textures.exists("int_stairs_up")) {
+  if (scene.textures.exists("int_desk") && scene.textures.exists("int_conf_tv") && scene.textures.exists("npc_barista_0")) {
     return;
   }
 
@@ -842,34 +893,49 @@ export function ensureInteriorTextures(scene: Phaser.Scene) {
     register(scene, "int_elevator", c);
   }
 
-  // Executive Walnut & Marble Reception Desk (with monitor, lamp & plant)
+  // Executive Walnut & Marble Reception Desk (fluted walnut, brass trim, screen, iPad, floral vase)
   {
     const [c, ctx] = makeCanvas(46, 24);
-    shadowEllipse(ctx, 23, 21.2, 21, 3.2, 0.28);
-    // Curved walnut front panel
+    shadowEllipse(ctx, 23, 21.2, 21.5, 3.2, 0.3);
+    // Curved fluted walnut front panel
     const wood = ctx.createLinearGradient(0, 7, 0, 20);
     wood.addColorStop(0, "#7c4a21");
-    wood.addColorStop(1, "#451a03");
+    wood.addColorStop(1, "#3b1c0a");
     rrect(ctx, 2, 7.5, 42, 12.5, 3, wood);
+    ctx.fillStyle = "rgba(255,235,205,0.08)";
+    for (let x = 5; x <= 40; x += 3) ctx.fillRect(x, 9, 1.1, 9.6);
     strokeRRect(ctx, 2, 7.5, 42, 12.5, 3, "#1f0c02", 0.9);
-    // Subtle gold brass front accent strip
-    rrect(ctx, 4.5, 14.5, 37, 1.1, 0.5, "#fbbf24");
-    // Crisp white marble counter top
+    // Champagne brass horizontal inlay strip + recessed toe-kick shadow
+    rrect(ctx, 4.5, 14.5, 37, 1.2, 0.5, "#fbbf24");
+    ctx.fillStyle = "rgba(255,252,240,0.45)";
+    ctx.fillRect(4.5, 14.5, 37, 0.4);
+    rrect(ctx, 4, 18.8, 38, 1.2, 0.4, "#0f172a");
+    // Crisp white Carrara marble counter top with subtle diagonal veining
     const marble = ctx.createLinearGradient(2, 4, 44, 10);
-    marble.addColorStop(0, "#f8fafc");
+    marble.addColorStop(0, "#ffffff");
+    marble.addColorStop(0.55, "#f1f5f9");
     marble.addColorStop(1, "#cbd5e1");
     rrect(ctx, 1.5, 4.8, 43, 4.8, 2, marble);
+    ctx.strokeStyle = "rgba(148,163,184,0.35)";
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(8, 5.2); ctx.lineTo(14, 9.1);
+    ctx.moveTo(27, 5.2); ctx.lineTo(35, 9.1);
+    ctx.stroke();
     strokeRRect(ctx, 1.5, 4.8, 43, 4.8, 2, "#475569", 0.75);
-    // Desk monitor, sign-in pad & tiny floral vase
+    // Dual-sided screen, visitor sign-in iPad, brass bell & ceramic bud vase
     rrect(ctx, 17, 1.2, 9.5, 6.2, 0.9, "#0f172a");
     ctx.fillStyle = "#38bdf8";
     ctx.fillRect(18, 2, 7.5, 4.4);
-    rrect(ctx, 29, 5.8, 6.5, 2.5, 0.5, "#fef9c3");
-    rrect(ctx, 7, 3.2, 3.4, 3.8, 1, "#f472b6");
-    ctx.fillStyle = "#22c55e";
-    ctx.beginPath();
-    ctx.arc(8.7, 2.5, 2.1, 0, Math.PI * 2);
-    ctx.fill();
+    rrect(ctx, 29, 4.6, 5.2, 3.6, 0.6, "#1e293b");
+    ctx.fillStyle = "#e0f2fe"; ctx.fillRect(29.7, 5.2, 3.8, 2.3);
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath(); ctx.arc(36.8, 6.8, 1.1, Math.PI, 0); ctx.fill();
+    rrect(ctx, 7, 3.2, 3.4, 3.8, 1, "#e2e8f0");
+    ctx.fillStyle = "#16a34a";
+    ctx.beginPath(); ctx.arc(8.7, 2.3, 2.0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath(); ctx.arc(7.8, 1.8, 1.0, 0, Math.PI * 2); ctx.fill();
     register(scene, "int_reception", c);
   }
 
@@ -1059,34 +1125,421 @@ export function ensureInteriorTextures(scene: Phaser.Scene) {
     register(scene, "int_coffee_machine", c);
   }
 
-  // Cozy Cafe Espresso Bar & Pastry Display Counter
+  // Cozy Third-Wave Cafe Espresso Bar, Grinder, V60, POS, Tip Jar & Glass Pastry Display
   {
     const [c, ctx] = makeCanvas(46, 26);
-    shadowEllipse(ctx, 23, 23.2, 21.5, 3, 0.28);
+    shadowEllipse(ctx, 23, 23.2, 21.5, 3, 0.3);
     const wood = ctx.createLinearGradient(0, 8, 0, 22);
     wood.addColorStop(0, "#92400e");
-    wood.addColorStop(1, "#451a03");
+    wood.addColorStop(1, "#3b1c0a");
     rrect(ctx, 1.8, 8.5, 42.4, 13.5, 2.4, wood);
     strokeRRect(ctx, 1.8, 8.5, 42.4, 13.5, 2.4, "#1f0c02", 0.9);
-    // Vertical slatted wood detail
-    ctx.fillStyle = "rgba(255,255,255,0.08)";
-    for (let x = 5; x <= 40; x += 4.5) ctx.fillRect(x, 10, 1.6, 10.5);
-    // Marble counter
-    rrect(ctx, 1.2, 6, 43.6, 4, 1.6, "#f8fafc");
-    strokeRRect(ctx, 1.2, 6, 43.6, 4, 1.6, "#64748b", 0.6);
-    // Espresso machine (left)
-    rrect(ctx, 5, 1.5, 10.5, 6.2, 1, "#334155");
-    rrect(ctx, 6.2, 2.6, 8, 2.1, 0.4, "#e2e8f0");
-    // Register (center)
-    rrect(ctx, 20.5, 2.2, 6, 5, 0.8, "#0f172a");
-    ctx.fillStyle = "#34d399"; ctx.fillRect(21.4, 3.1, 4.2, 2.5);
-    // Glass pastry dome/display (right)
-    rrect(ctx, 31, 2.2, 11, 5.2, 1.4, "rgba(186,230,253,0.65)");
-    strokeRRect(ctx, 31, 2.2, 11, 5.2, 1.4, "#e0f2fe", 0.7);
-    rrect(ctx, 32.8, 4.8, 2.6, 1.8, 0.6, "#d97706");
-    rrect(ctx, 36.8, 4.5, 3, 2, 0.8, "#f472b6");
+    // Vertical slatted oak detail
+    ctx.fillStyle = "rgba(255,250,235,0.1)";
+    for (let x = 4.5; x <= 40.5; x += 3.6) ctx.fillRect(x, 10, 1.3, 10.6);
+    // Marble counter top with top-left glint
+    const marb = ctx.createLinearGradient(1, 5.5, 45, 10);
+    marb.addColorStop(0, "#ffffff");
+    marb.addColorStop(1, "#cbd5e1");
+    rrect(ctx, 1.2, 6, 43.6, 4, 1.6, marb);
+    strokeRRect(ctx, 1.2, 6, 43.6, 4, 1.6, "#64748b", 0.65);
+    // 2-group commercial espresso machine (left) + gauge
+    rrect(ctx, 3.5, 1.2, 9.8, 6.4, 1, "#334155");
+    rrect(ctx, 4.6, 2.2, 7.6, 2.2, 0.4, "#e2e8f0");
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(5.2, 5.1, 1.5, 1.2);
+    ctx.fillStyle = "#fbbf24"; ctx.fillRect(10.0, 5.1, 1.5, 1.2);
+    // Conical burr grinder hopper
+    rrect(ctx, 14.2, 3.2, 3.2, 4.4, 0.6, "#1e293b");
+    rrect(ctx, 14.5, 1.4, 2.6, 2.2, 0.5, "rgba(120,53,15,0.85)");
+    // V60 pour-over + ceramic cup stack
+    rrect(ctx, 18.2, 4.3, 2.4, 3.2, 0.6, "#f8fafc");
+    ctx.fillStyle = "#78350f"; ctx.fillRect(18.6, 5.6, 1.6, 1.4);
+    // Sleek matte-black POS touchscreen + card tap terminal
+    rrect(ctx, 21.8, 2.0, 6.2, 5.2, 0.8, "#0f172a");
+    ctx.fillStyle = "#34d399"; ctx.fillRect(22.7, 2.8, 4.4, 2.8);
+    // Tiny tip jar
+    rrect(ctx, 28.8, 4.6, 2.0, 2.8, 0.6, "rgba(224,242,254,0.75)");
+    ctx.fillStyle = "#4ade80"; ctx.fillRect(29.2, 5.4, 1.2, 1.2);
+    // Glass pastry display case (right) with croissants & muffins
+    rrect(ctx, 31.8, 2.0, 10.6, 5.4, 1.4, "rgba(186,230,253,0.58)");
+    strokeRRect(ctx, 31.8, 2.0, 10.6, 5.4, 1.4, "#e0f2fe", 0.75);
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    ctx.beginPath(); ctx.moveTo(33, 2.4); ctx.lineTo(35.2, 2.4); ctx.lineTo(32.5, 6.8); ctx.lineTo(31.9, 6.8); ctx.closePath(); ctx.fill();
+    rrect(ctx, 33.2, 4.8, 2.6, 1.8, 0.7, "#d97706");
+    rrect(ctx, 36.4, 4.4, 2.2, 2.2, 0.7, "#78350f");
+    rrect(ctx, 39.2, 4.8, 2.2, 1.8, 0.6, "#f472b6");
     register(scene, "int_cafe_counter", c);
   }
+
+  // ---- NEW 32-BIT HD + 3D CGI PROPS (Phase 1 & 2) ----
+
+  // 4 Unique Personalized Office Cubicles (Backend, Design, AI/ML, DevOps/QA)
+  const makeCubicle = (
+    key: string,
+    chairColor: string,
+    drapeColor: string,
+    drawDetails: (ctx: CanvasRenderingContext2D) => void
+  ) => {
+    const [c, ctx] = makeCanvas(32, 26);
+    shadowEllipse(ctx, 16, 23, 14.5, 2.6, 0.28);
+    // Acoustic felt divider + frosted glass top cap
+    const felt = ctx.createLinearGradient(2, 2, 2, 14);
+    felt.addColorStop(0, "#64748b");
+    felt.addColorStop(1, "#334155");
+    rrect(ctx, 2, 2, 28, 12, 1.8, felt);
+    rrect(ctx, 3.2, 3.0, 25.6, 4.8, 1, "rgba(186,230,253,0.72)");
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.fillRect(5, 3.4, 6, 3.8);
+    // Side wing partitions
+    rrect(ctx, 2, 8, 2.2, 11.5, 0.8, "#475569");
+    rrect(ctx, 27.8, 8, 2.2, 11.5, 0.8, "#475569");
+    // Desk surface with oak grain
+    const oak = ctx.createLinearGradient(3.5, 11, 28.5, 19);
+    oak.addColorStop(0, "#e2c49e");
+    oak.addColorStop(1, "#b48657");
+    rrect(ctx, 3.5, 11.5, 25, 8, 1.5, oak);
+    strokeRRect(ctx, 3.5, 11.5, 25, 8, 1.5, "#5c3b1e", 0.72);
+    // Unique workstation details per employee
+    drawDetails(ctx);
+    // Ergonomic chair + draped hoodie/tote/vest accent
+    rrect(ctx, 12, 18.2, 8, 5.2, 1.8, chairColor);
+    strokeRRect(ctx, 12, 18.2, 8, 5.2, 1.8, "#0f172a", 0.65);
+    rrect(ctx, 13.1, 18.4, 5.8, 2.0, 0.8, drapeColor);
+    register(scene, key, c);
+  };
+
+  makeCubicle("int_cubicle_dev", "#1e293b", "#475569", (ctx) => {
+    // Vertical + horizontal dual terminal monitors
+    rrect(ctx, 6.2, 5.2, 4.8, 7.6, 0.7, "#0f172a");
+    ctx.fillStyle = "#22c55e"; ctx.fillRect(7.0, 6.0, 3.2, 5.8);
+    ctx.fillStyle = "#052e16"; ctx.fillRect(7.3, 7.2, 2.6, 0.7); ctx.fillRect(7.3, 9.2, 2.0, 0.7);
+    rrect(ctx, 12.2, 6.6, 9.2, 5.8, 0.7, "#0f172a");
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(13.0, 7.4, 7.6, 4.0);
+    // Mechanical keyboard, steel water bottle & Rubik's cube
+    rrect(ctx, 11.5, 14.2, 7.8, 2.0, 0.4, "#e2e8f0");
+    rrect(ctx, 23.0, 12.6, 2.2, 4.2, 0.8, "#94a3b8");
+    rrect(ctx, 5.8, 13.8, 2.4, 2.4, 0.3, "#ef4444");
+    ctx.fillStyle = "#facc15"; ctx.fillRect(7.0, 13.8, 1.2, 1.2);
+  });
+
+  makeCubicle("int_cubicle_design", "#cbd5e1", "#f472b6", (ctx) => {
+    // Wide color-accurate display showing UI wireframe cards
+    rrect(ctx, 8.8, 5.8, 13.8, 6.8, 0.8, "#0f172a");
+    rrect(ctx, 9.7, 6.6, 12.0, 5.0, 0.5, "#f8fafc");
+    ctx.fillStyle = "#f472b6"; ctx.fillRect(10.5, 7.4, 4.2, 3.4);
+    ctx.fillStyle = "#a78bfa"; ctx.fillRect(15.5, 7.4, 5.2, 1.5);
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(15.5, 9.4, 3.6, 1.4);
+    // Drawing tablet, swatch fan, matcha mug & tiny pastel succulent
+    rrect(ctx, 10.6, 14.0, 6.8, 3.2, 0.6, "#334155");
+    rrect(ctx, 22.8, 13.4, 2.4, 2.6, 0.7, "#86efac");
+    ctx.fillStyle = "#fbbf24"; ctx.fillRect(5.8, 14.4, 1.6, 2.4);
+    ctx.fillStyle = "#f472b6"; ctx.fillRect(7.0, 14.0, 1.6, 2.4);
+    ctx.fillStyle = "#22c55e";
+    ctx.beginPath(); ctx.arc(24.5, 11.4, 1.8, 0, Math.PI * 2); ctx.fill();
+  });
+
+  makeCubicle("int_cubicle_ai", "#1e3a5f", "#1e293b", (ctx) => {
+    // Laptop on riser + node-graph secondary display
+    rrect(ctx, 6.2, 6.5, 8.2, 5.6, 0.7, "#0f172a");
+    ctx.fillStyle = "#a78bfa"; ctx.fillRect(7.0, 7.3, 6.6, 3.8);
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath(); ctx.arc(8.5, 8.6, 0.9, 0, Math.PI * 2); ctx.arc(11.6, 9.8, 0.9, 0, Math.PI * 2); ctx.fill();
+    rrect(ctx, 16.5, 7.6, 7.6, 4.8, 0.6, "#cbd5e1");
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(17.3, 8.4, 6.0, 3.2);
+    // Highlighted paper stack + vintage mug + cork sticky notes
+    rrect(ctx, 5.6, 13.6, 4.8, 3.4, 0.4, "#fef9c3");
+    ctx.fillStyle = "#facc15"; ctx.fillRect(6.2, 14.6, 3.2, 0.7);
+    rrect(ctx, 22.8, 13.8, 2.4, 2.6, 0.7, "#f97316");
+    ctx.fillStyle = "#f472b6"; ctx.fillRect(24.8, 3.4, 2.0, 2.0);
+    ctx.fillStyle = "#fde047"; ctx.fillRect(22.2, 3.6, 2.0, 2.0);
+  });
+
+  makeCubicle("int_cubicle_qa", "#334155", "#f97316", (ctx) => {
+    // Wide CI/uptime split-screen display (green passing bars!)
+    rrect(ctx, 7.2, 6.0, 16.0, 6.4, 0.8, "#0f172a");
+    ctx.fillStyle = "#14532d"; ctx.fillRect(8.0, 6.8, 14.4, 4.8);
+    ctx.fillStyle = "#4ade80";
+    ctx.fillRect(8.8, 9.4, 2.2, 1.6);
+    ctx.fillRect(11.8, 8.0, 2.2, 3.0);
+    ctx.fillRect(14.8, 7.4, 2.2, 3.6);
+    ctx.fillRect(17.8, 8.8, 3.8, 2.2);
+    // Sticky checklist, tiny yellow rubber duck & iced coffee
+    rrect(ctx, 6.0, 14.0, 3.8, 3.2, 0.4, "#fef08a");
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath(); ctx.arc(21.5, 14.8, 1.5, 0, Math.PI * 2); ctx.fill();
+    rrect(ctx, 24.2, 13.0, 2.2, 3.4, 0.6, "#78350f");
+    ctx.fillStyle = "#e0f2fe"; ctx.fillRect(25.1, 11.4, 0.6, 2.0);
+  });
+
+  // Oval Executive Conference Roundtable (center speakerphone puck, laptops, water pitcher & glasses)
+  {
+    const [c, ctx] = makeCanvas(48, 28);
+    shadowEllipse(ctx, 24, 23.8, 21.5, 4.0, 0.3);
+    // Back ergonomic chairs
+    [9, 21.5, 34].forEach((cx) => {
+      rrect(ctx, cx, 2.2, 5.2, 5.4, 1.4, "#1e293b");
+      strokeRRect(ctx, cx, 2.2, 5.2, 5.4, 1.4, "#475569", 0.6);
+    });
+    // Pedestal base
+    rrect(ctx, 11, 16, 3.2, 6, 0.8, "#334155");
+    rrect(ctx, 33.8, 16, 3.2, 6, 0.8, "#334155");
+    // Oval walnut tabletop
+    const top = ctx.createLinearGradient(3, 6, 45, 19);
+    top.addColorStop(0, "#d29660");
+    top.addColorStop(0.6, "#a4602e");
+    top.addColorStop(1, "#6b3714");
+    ctx.fillStyle = top;
+    ctx.beginPath(); ctx.ellipse(24, 12.8, 21.5, 6.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#2b1204"; ctx.lineWidth = 0.9; ctx.stroke();
+    // Recessed brushed-steel cable grommet & speakerphone puck
+    rrect(ctx, 20.5, 11.4, 7.0, 2.8, 1.0, "#475569");
+    ctx.fillStyle = "#34d399";
+    ctx.beginPath(); ctx.arc(24, 12.8, 0.9, 0, Math.PI * 2); ctx.fill();
+    // 3 angled laptops, water pitcher & tumblers, notebooks
+    rrect(ctx, 8.2, 9.5, 5.8, 3.6, 0.6, "#0f172a");
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(8.9, 10.1, 4.4, 2.2);
+    rrect(ctx, 33.8, 9.5, 5.8, 3.6, 0.6, "#0f172a");
+    ctx.fillStyle = "#a78bfa"; ctx.fillRect(34.5, 10.1, 4.4, 2.2);
+    rrect(ctx, 16.0, 14.2, 4.8, 2.8, 0.5, "#f8fafc");
+    rrect(ctx, 29.0, 14.0, 4.8, 2.8, 0.5, "#fef3c7");
+    rrect(ctx, 25.4, 8.2, 2.4, 3.4, 0.9, "rgba(186,230,253,0.88)");
+    register(scene, "int_round_table", c);
+  }
+
+  // 75-Inch Wall-Mounted Conference Room TV (live sprint architecture slide)
+  {
+    const [c, ctx] = makeCanvas(44, 20);
+    rrect(ctx, 1.5, 1.5, 41, 17, 1.6, "#0f172a");
+    strokeRRect(ctx, 1.5, 1.5, 41, 17, 1.6, "#64748b", 0.8);
+    const scr = ctx.createLinearGradient(3, 3, 41, 17);
+    scr.addColorStop(0, "#0c4a6e");
+    scr.addColorStop(1, "#1e1b4b");
+    rrect(ctx, 3.2, 3.2, 37.6, 13.6, 0.8, scr);
+    // Clean mini bar chart + node roadmap diagram
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(6, 10.5, 3.2, 4.2);
+    ctx.fillStyle = "#34d399"; ctx.fillRect(10.5, 8.2, 3.2, 6.5);
+    ctx.fillStyle = "#fbbf24"; ctx.fillRect(15.0, 6.2, 3.2, 8.5);
+    rrect(ctx, 22, 5.8, 7, 3.8, 0.8, "#a78bfa");
+    rrect(ctx, 31.5, 5.8, 6.5, 3.8, 0.8, "#38bdf8");
+    ctx.fillStyle = "#e2e8f0"; ctx.fillRect(29, 7.3, 2.5, 0.8);
+    rrect(ctx, 22, 11.4, 16, 1.4, 0.5, "rgba(226,232,240,0.45)");
+    register(scene, "int_conf_tv", c);
+  }
+
+  // Office Water Cooler Dispenser (translucent blue jug + taps)
+  {
+    const [c, ctx] = makeCanvas(16, 26);
+    shadowEllipse(ctx, 8, 23.8, 5.5, 1.8, 0.24);
+    rrect(ctx, 3.5, 11.5, 9, 12, 1.2, "#e2e8f0");
+    strokeRRect(ctx, 3.5, 11.5, 9, 12, 1.2, "#64748b", 0.7);
+    ctx.fillStyle = "#ef4444"; ctx.fillRect(5.2, 14.5, 1.6, 1.6);
+    ctx.fillStyle = "#3b82f6"; ctx.fillRect(9.2, 14.5, 1.6, 1.6);
+    const jug = ctx.createLinearGradient(4, 2, 12, 12);
+    jug.addColorStop(0, "#7dd3fc");
+    jug.addColorStop(1, "#0284c7");
+    rrect(ctx, 3.8, 2.2, 8.4, 9.6, 2.8, jug);
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.fillRect(5.0, 3.5, 1.5, 6.5);
+    register(scene, "int_water_cooler", c);
+  }
+
+  // Multifunction Office Printer / Scanner Station
+  {
+    const [c, ctx] = makeCanvas(22, 22);
+    shadowEllipse(ctx, 11, 19.6, 9, 2.2, 0.25);
+    rrect(ctx, 2.5, 9.5, 17, 10, 1.2, "#475569");
+    rrect(ctx, 2.5, 4.5, 17, 6.8, 1.4, "#e2e8f0");
+    strokeRRect(ctx, 2.5, 4.5, 17, 6.8, 1.4, "#334155", 0.7);
+    rrect(ctx, 5.5, 11.2, 11, 2.2, 0.5, "#f8fafc");
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath(); ctx.arc(16.8, 7.6, 0.9, 0, Math.PI * 2); ctx.fill();
+    rrect(ctx, 6.5, 2.6, 9, 2.2, 0.4, "#f8fafc");
+    register(scene, "int_printer", c);
+  }
+
+  // Contact Cafe Wall Chalkboard Menu
+  {
+    const [c, ctx] = makeCanvas(42, 18);
+    rrect(ctx, 1, 1, 40, 16, 1.6, "#78350f");
+    rrect(ctx, 2.5, 2.5, 37, 13, 0.8, "#0f172a");
+    ctx.fillStyle = "#fde68a";
+    ctx.fillRect(5.5, 4.5, 9, 1.3);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(5.5, 7.4, 13, 1.0);
+    ctx.fillRect(5.5, 9.8, 11, 1.0);
+    ctx.fillRect(5.5, 12.2, 12.5, 1.0);
+    ctx.fillStyle = "#34d399";
+    ctx.fillRect(24, 4.5, 9, 1.3);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(24, 7.4, 12, 1.0);
+    ctx.fillRect(24, 9.8, 10, 1.0);
+    ctx.fillRect(24, 12.2, 11.5, 1.0);
+    register(scene, "int_menu_board", c);
+  }
+
+  // Cafe Self-Serve Condiment & Napkin Stand
+  {
+    const [c, ctx] = makeCanvas(22, 20);
+    shadowEllipse(ctx, 11, 18, 9, 2.2, 0.24);
+    rrect(ctx, 3, 7, 16, 10.5, 1.2, "#78350f");
+    strokeRRect(ctx, 3, 7, 16, 10.5, 1.2, "#2b1204", 0.75);
+    rrect(ctx, 2.2, 5.5, 17.6, 2.6, 0.9, "#e2e8f0");
+    // Napkin box, sugar jar & oat milk carton
+    rrect(ctx, 4.5, 2.8, 4.0, 3.0, 0.5, "#334155");
+    rrect(ctx, 10.0, 3.0, 3.0, 2.8, 0.7, "#fde68a");
+    rrect(ctx, 14.5, 2.0, 3.2, 3.8, 0.5, "#bae6fd");
+    register(scene, "int_condiment_stand", c);
+  }
+
+  // 4 Unique Contact Cafe Tables (zero repeated tabletops!)
+  const makeCafeTable = (key: string, drawTop: (ctx: CanvasRenderingContext2D) => void) => {
+    const [c, ctx] = makeCanvas(28, 22);
+    shadowEllipse(ctx, 14, 19.2, 12.5, 3, 0.28);
+    // Flanking chairs
+    rrect(ctx, 2, 9, 4.5, 6.5, 1.2, "#475569");
+    strokeRRect(ctx, 2, 9, 4.5, 6.5, 1.2, "#0f172a", 0.65);
+    rrect(ctx, 21.5, 9, 4.5, 6.5, 1.2, "#475569");
+    strokeRRect(ctx, 21.5, 9, 4.5, 6.5, 1.2, "#0f172a", 0.65);
+    // Oak pedestal & tabletop
+    rrect(ctx, 7.5, 13, 1.8, 6, 0.5, "#451a03");
+    rrect(ctx, 18.7, 13, 1.8, 6, 0.5, "#451a03");
+    const wood = ctx.createLinearGradient(6, 5, 22, 13);
+    wood.addColorStop(0, "#d9a473");
+    wood.addColorStop(1, "#9a5425");
+    rrect(ctx, 5.5, 5.5, 17, 9, 2.2, wood);
+    strokeRRect(ctx, 5.5, 5.5, 17, 9, 2.2, "#3b1c0a", 0.8);
+    drawTop(ctx);
+    register(scene, key, c);
+  };
+
+  makeCafeTable("int_cafe_laptop", (ctx) => {
+    // Silver laptop glowing + sage latte mug + backpack shadow accent
+    rrect(ctx, 8.2, 7.2, 7.2, 4.4, 0.6, "#1e293b");
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(9.0, 7.9, 5.6, 2.8);
+    rrect(ctx, 17.6, 8.2, 2.8, 3.0, 0.8, "#86efac");
+    rrect(ctx, 18.2, 14.2, 3.4, 4.4, 0.9, "#0f172a"); // backpack resting by leg
+  });
+
+  makeCafeTable("int_cafe_sketch", (ctx) => {
+    // Drawing tablet + stylus + iced coffee + tiny succulent
+    rrect(ctx, 8.0, 7.8, 6.8, 3.8, 0.6, "#334155");
+    ctx.fillStyle = "#f8fafc"; ctx.fillRect(8.8, 8.4, 5.2, 2.6);
+    rrect(ctx, 16.4, 7.4, 2.4, 3.6, 0.6, "#78350f");
+    ctx.fillStyle = "#fde047"; ctx.fillRect(17.2, 5.8, 0.6, 2.0);
+    ctx.fillStyle = "#22c55e";
+    ctx.beginPath(); ctx.arc(19.8, 10.6, 1.4, 0, Math.PI * 2); ctx.fill();
+  });
+
+  makeCafeTable("int_cafe_pair", (ctx) => {
+    // Two cappuccinos, shared croissant plate & warm glass candle
+    rrect(ctx, 7.4, 8.2, 2.6, 2.6, 0.9, "#f8fafc");
+    rrect(ctx, 18.0, 8.2, 2.6, 2.6, 0.9, "#f8fafc");
+    ctx.fillStyle = "#fef3c7";
+    ctx.beginPath(); ctx.ellipse(14, 9.8, 3.4, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+    rrect(ctx, 12.2, 8.8, 3.4, 1.8, 0.7, "#d97706");
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath(); ctx.arc(14, 7.0, 1.0, 0, Math.PI * 2); ctx.fill();
+  });
+
+  makeCafeTable("int_cafe_reader", (ctx) => {
+    // Thick open paperback + espresso demitasse + sparkling water glass
+    rrect(ctx, 7.8, 7.6, 6.2, 4.2, 0.5, "#fef9c3");
+    ctx.fillStyle = "#cbd5e1"; ctx.fillRect(10.7, 7.6, 0.6, 4.2);
+    rrect(ctx, 16.0, 8.6, 2.2, 2.4, 0.7, "#f8fafc");
+    rrect(ctx, 19.0, 7.8, 2.0, 3.2, 0.5, "#bae6fd");
+  });
+
+  // 6 Extra Distinct Lazy-Loaded Indoor Human NPCs (4 dirs x 2 frames!)
+  const indoorHumans: {
+    key: string;
+    skin: string;
+    hair: string;
+    hairStyle: "bob" | "short" | "bun" | "cap" | "wavy";
+    top: string;
+    accent: string;
+    pants: string;
+    shoes: string;
+    apron?: string;
+    glasses?: boolean;
+  }[] = [
+    { key: "npc_barista", skin: "#c99268", hair: "#1c1917", hairStyle: "bun", top: "#f8fafc", accent: "#065f46", pants: "#18181b", shoes: "#27272a", apron: "#065f46" },
+    { key: "npc_receptionist", skin: "#f0c29c", hair: "#1f161a", hairStyle: "bob", top: "#334155", accent: "#fef3c7", pants: "#0f172a", shoes: "#1e293b" },
+    { key: "npc_exec", skin: "#b87a4b", hair: "#1e293b", hairStyle: "short", top: "#1e3a8a", accent: "#f8fafc", pants: "#0f172a", shoes: "#451a03", glasses: true },
+    { key: "npc_dev", skin: "#e0ab82", hair: "#18181b", hairStyle: "short", top: "#374151", accent: "#38bdf8", pants: "#1e293b", shoes: "#f8fafc", glasses: true },
+    { key: "npc_designer", skin: "#d99f72", hair: "#292524", hairStyle: "wavy", top: "#d97706", accent: "#fef3c7", pants: "#1e293b", shoes: "#f8fafc" },
+    { key: "npc_server", skin: "#9e653a", hair: "#111827", hairStyle: "cap", top: "#3f6212", accent: "#fef9c3", pants: "#292524", shoes: "#1c1917", apron: "#78350f" },
+  ];
+
+  indoorHumans.forEach((h) => {
+    (["down", "up", "right", "left"] as const).forEach((dir) => {
+      for (let f = 0; f < 2; f++) {
+        const [c, ctx] = makeCanvas(18, 24);
+        const bob = f === 1 ? -0.8 : 0;
+        const step = f === 1 ? 1.0 : -1.0;
+        if (dir === "left") {
+          ctx.translate(18, 0);
+          ctx.scale(-1, 1);
+        }
+        shadowEllipse(ctx, 9.6, 21.8, 6.2, 2.1, 0.32);
+
+        if (dir === "down" || dir === "up") {
+          rrect(ctx, 5.4, 16, 2.7, 4.8, 0.8, h.pants);
+          rrect(ctx, 9.9, 16, 2.7, 4.8, 0.8, h.pants);
+          rrect(ctx, 5.0, 19.6, 3.4, 2.1, 0.8, h.shoes);
+          rrect(ctx, 9.6, 19.6, 3.4, 2.1, 0.8, h.shoes);
+          rrect(ctx, 4.3, 9.8 + bob, 9.4, 7.2, 2.5, h.top);
+          strokeRRect(ctx, 4.3, 9.8 + bob, 9.4, 7.2, 2.5, "#090d16", 0.72);
+          if (dir === "down") {
+            rrect(ctx, 7.8, 10.3 + bob, 2.4, 5.8, 0.7, h.accent);
+            if (h.apron) {
+              rrect(ctx, 5.2, 11.4 + bob, 7.6, 6.6, 1.0, h.apron);
+              strokeRRect(ctx, 5.2, 11.4 + bob, 7.6, 6.6, 1.0, "#020617", 0.55);
+            }
+          }
+          rrect(ctx, 2.6, 10.8 + bob, 2.1, 4.8, 0.9, h.top);
+          rrect(ctx, 13.3, 10.8 + bob, 2.1, 4.8, 0.9, h.top);
+          rrect(ctx, 4.7, 3.1 + bob, 8.6, 7.3, 3.2, h.skin);
+          strokeRRect(ctx, 4.7, 3.1 + bob, 8.6, 7.3, 3.2, "#2b160c", 0.72);
+          if (dir === "down") {
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath(); ctx.arc(7.1, 7.0 + bob, 0.85, 0, Math.PI * 2); ctx.arc(10.9, 7.0 + bob, 0.85, 0, Math.PI * 2); ctx.fill();
+            if (h.glasses) {
+              ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 0.7;
+              ctx.strokeRect(5.9, 5.9 + bob, 2.4, 2.1);
+              ctx.strokeRect(9.7, 5.9 + bob, 2.4, 2.1);
+            }
+            ctx.fillStyle = h.hair;
+            if (h.hairStyle === "bun") { ctx.beginPath(); ctx.arc(9, 1.8 + bob, 2.5, 0, Math.PI * 2); ctx.fill(); }
+            ctx.fillStyle = h.hairStyle === "cap" ? "#365314" : h.hair;
+            ctx.beginPath(); ctx.roundRect(4.2, 1.8 + bob, 9.6, 3.8, [3.2, 3.2, 1, 1]); ctx.fill();
+            if (h.hairStyle === "cap") rrect(ctx, 3, 4.4 + bob, 12, 1.2, 0.6, "#1a2e05");
+            if (h.hairStyle === "bob" || h.hairStyle === "wavy") {
+              rrect(ctx, 4, 4.2 + bob, 1.4, 5, 0.6, h.hair);
+              rrect(ctx, 12.6, 4.2 + bob, 1.4, 5, 0.6, h.hair);
+            }
+          } else {
+            ctx.fillStyle = h.hairStyle === "cap" ? "#365314" : h.hair;
+            ctx.beginPath(); ctx.roundRect(4.2, 1.9 + bob, 9.6, h.hairStyle === "bob" || h.hairStyle === "wavy" ? 7.6 : 6.4, [3.4, 3.4, 2, 2]); ctx.fill();
+            if (h.hairStyle === "bun") { ctx.beginPath(); ctx.arc(9, 3.0 + bob, 2.4, 0, Math.PI * 2); ctx.fill(); }
+          }
+        } else {
+          rrect(ctx, 7.6 - step, 16, 2.8, 4.8, 0.8, h.pants);
+          rrect(ctx, 7.6 + step, 16, 2.8, 4.8, 0.8, h.pants);
+          rrect(ctx, 5.4, 9.8 + bob, 7.2, 7.2, 2.4, h.top);
+          strokeRRect(ctx, 5.4, 9.8 + bob, 7.2, 7.2, 2.4, "#090d16", 0.72);
+          if (h.apron) rrect(ctx, 6.2, 11.4 + bob, 5.8, 6.2, 0.8, h.apron);
+          rrect(ctx, 5.2, 3.1 + bob, 7.8, 7.3, 3.0, h.skin);
+          strokeRRect(ctx, 5.2, 3.1 + bob, 7.8, 7.3, 3.0, "#2b160c", 0.72);
+          ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(10.9, 6.9 + bob, 0.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = h.hairStyle === "cap" ? "#365314" : h.hair;
+          ctx.beginPath(); ctx.roundRect(4.5, 1.8 + bob, 8.8, 3.8, [3.2, 3.2, 1, 1]); ctx.fill();
+          if (h.hairStyle === "cap") rrect(ctx, 8.8, 4.4 + bob, 6.0, 1.2, 0.6, "#1a2e05");
+        }
+        register(scene, `${h.key}_${dir}_${f}`, c);
+        if (dir === "down") register(scene, `${h.key}_${f}`, c);
+      }
+    });
+  });
 
   // PlayStation Gaming Setup (wide TV, console, glowing blue LED)
   {

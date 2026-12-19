@@ -67,7 +67,7 @@ export class InteriorScene extends Phaser.Scene {
   private pendingInteractAfterWalk: InteractablePayload | null = null;
   private stationPrompts: Map<string, Phaser.GameObjects.Text> = new Map();
   private npcPrompts: Map<string, Phaser.GameObjects.Text> = new Map();
-  private npcSprites: { sprite: Phaser.GameObjects.Sprite; spriteBase: string }[] = [];
+  private npcSprites: { sprite: Phaser.GameObjects.Sprite; spriteBase: string; facing: "down" | "up" | "left" | "right" }[] = [];
   private npcAnimTimer = 0;
   private npcFrame = 0;
   private exitPrompt!: Phaser.GameObjects.Text;
@@ -76,6 +76,7 @@ export class InteriorScene extends Phaser.Scene {
   private vignetteOverlay!: Phaser.GameObjects.Image;
   private isTouch = false;
   private motes: { rect: Phaser.GameObjects.Rectangle; vx: number; vy: number }[] = [];
+  private steamPuffs: { rect: Phaser.GameObjects.Rectangle; baseX: number; baseY: number; phase: number }[] = [];
   private ledDots: Phaser.GameObjects.Rectangle[] = [];
   private unsubs: (() => void)[] = [];
 
@@ -116,6 +117,7 @@ export class InteriorScene extends Phaser.Scene {
     this.npcPrompts.clear();
     this.npcSprites = [];
     this.motes = [];
+    this.steamPuffs = [];
     this.ledDots = [];
     this.isTouch = isCompactOrTouch();
 
@@ -158,6 +160,7 @@ export class InteriorScene extends Phaser.Scene {
         this.solidGrid[d.tileY][d.tileX] = true;
         if (
           d.prop === "meeting_table" ||
+          d.prop === "round_table" ||
           d.prop === "reception" ||
           d.prop === "book_table" ||
           d.prop === "cafe_counter"
@@ -166,9 +169,11 @@ export class InteriorScene extends Phaser.Scene {
           if (d.tileX + 1 < bp.cols - 1) this.solidGrid[d.tileY][d.tileX + 1] = true;
         }
       }
-      if (d.prop === "server") {
-        const led = this.add.rectangle(px - 2, py - 12, 2, 2, 0x38bdf8, 1).setDepth(py + 2);
+      if (d.prop === "server" || d.prop === "printer") {
+        const led = this.add.rectangle(px + (d.prop === "printer" ? 5 : -2), py - 12, 2, 2, 0x38bdf8, 1).setDepth(py + 2);
         this.ledDots.push(led);
+      } else if (d.prop === "coffee_machine") {
+        this.addSteamSource(px - 4, py - 17);
       } else if (d.prop === "lamp_floor") {
         // Warm cozy radial light pool radiating around standing lamps!
         this.add
@@ -187,6 +192,11 @@ export class InteriorScene extends Phaser.Scene {
           .setAlpha(0.24)
           .setBlendMode(Phaser.BlendModes.ADD)
           .setDepth(1.8);
+      } else if (d.prop === "cafe_laptop" || d.prop === "cafe_pair") {
+        // Subtle warm mug steam wisps on hot coffee tables (desktop only)
+        if (!this.isTouch) {
+          this.addSteamSource(px + (d.prop === "cafe_laptop" ? 4 : -4), py - 11);
+        }
       }
     });
 
@@ -234,6 +244,22 @@ export class InteriorScene extends Phaser.Scene {
       if (st.prop === "screen") {
         const led = this.add.rectangle(sx + 7, sy - 6, 2, 2, accentInt, 1).setDepth(sy + 8);
         this.ledDots.push(led);
+      } else if (st.prop === "cafe_counter" || (st.prop === "bar" && st.action.kind === "chai")) {
+        this.addSteamSource(sx - 10, sy - 11);
+      } else if (st.prop === "ps_station") {
+        // Subtle pulsing PlayStation blue LED glow pool
+        const psGlow = this.add
+          .image(sx + 8, sy - 2, "fx_glow")
+          .setTint(0x38bdf8)
+          .setScale(1.8)
+          .setAlpha(0.34)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(sy + 6);
+        this.tweens.add({ targets: psGlow, alpha: { from: 0.22, to: 0.45 }, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      } else if (st.prop === "vinyl_turntable") {
+        // Tiny rotating sheen glint on spinning LP record
+        const gleam = this.add.rectangle(sx, sy - 5, 2.2, 0.9, 0xfef9c3, 0.85).setDepth(sy + 8);
+        this.tweens.add({ targets: gleam, angle: 360, duration: 2200, repeat: -1 });
       }
 
       // Company logo + name + from–to dates OR clean label + subtitle placed above station!
@@ -273,7 +299,8 @@ export class InteriorScene extends Phaser.Scene {
             .setDepth(901);
         }
       } else if (st.dateLabel) {
-        const nameY = sy - 25;
+        const placeBelow = st.prop === "cafe_counter";
+        const nameY = placeBelow ? sy + 12 : sy - 25;
         const badgeW = Math.max(66, Math.max(st.label.length * 4.9, st.dateLabel.length * 3.7) + 12);
         this.add
           .rectangle(sx, nameY + 4, badgeW, 18, 0x0f172a, 0.9)
@@ -340,27 +367,56 @@ export class InteriorScene extends Phaser.Scene {
       this.stationPrompts.set(st.id, prompt);
     });
 
-    // 5. Friendly Interactive Indoor NPCs
+    // 5. Friendly Interactive Indoor NPCs (true 4-dir facing + subtle live conversation pips!)
     fl.npcs.forEach((def) => {
       const nx = def.tileX * TILE_SIZE + TILE_SIZE / 2;
       const ny = def.tileY * TILE_SIZE + TILE_SIZE;
       const spriteBase = getNpcSpriteBase(def.id);
-      const sprite = this.add.sprite(nx, ny, `${spriteBase}_0`).setScale(HD_DISPLAY_INV);
+      const facing = def.facing ?? "down";
+      const dirKey = `${spriteBase}_${facing}_0`;
+      const initialTex = this.textures.exists(dirKey) ? dirKey : `${spriteBase}_0`;
+      const sprite = this.add.sprite(nx, ny, initialTex).setScale(HD_DISPLAY_INV);
       sprite.setOrigin(0.5, 0.9);
       sprite.setDepth(ny);
-      this.npcSprites.push({ sprite, spriteBase });
+      this.npcSprites.push({ sprite, spriteBase, facing });
       // Treat indoor NPCs as real solid bodies
       if (def.tileY >= 0 && def.tileY < bp.rows && def.tileX >= 0 && def.tileX < bp.cols) {
         this.solidGrid[def.tileY][def.tileX] = true;
       }
 
+      // Subtle alternating chat pips for conversing pairs (Cafe Friends, Conference Room)
+      if (
+        def.id === "cafe-guest-1" ||
+        def.id === "cafe-guest-2" ||
+        def.id === "work-conf-1" ||
+        def.id === "work-conf-3"
+      ) {
+        const pipText = def.id === "cafe-guest-1" || def.id === "work-conf-1" ? "•••" : "!";
+        const pip = this.add
+          .text(nx + (facing === "right" ? 7 : -7), ny - 16, pipText, makeLabelStyle("rgba(15,23,42,0.85)", def.accent, "5.5px"))
+          .setOrigin(0.5)
+          .setDepth(905)
+          .setAlpha(0.15);
+        this.tweens.add({
+          targets: pip,
+          alpha: { from: 0.1, to: 0.95 },
+          duration: 1400,
+          delay: def.id.endsWith("2") || def.id.endsWith("3") ? 900 : 0,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.easeInOut",
+        });
+      }
+
+      // Place up-facing worker/reader nameplates BELOW feet so monitors, books & tabletops stay 100% clear!
+      const tagBelow = facing === "up";
       const tag = this.add.text(
         nx,
-        ny - 22,
+        tagBelow ? ny + 2 : ny - 21,
         def.name,
-        makeLabelStyle("rgba(15,23,42,0.88)", "#f8fafc", "6.8px")
+        makeLabelStyle("rgba(15,23,42,0.88)", "#f8fafc", "6.4px")
       );
-      tag.setOrigin(0.5, 1);
+      tag.setOrigin(0.5, tagBelow ? 0 : 1);
       tag.setDepth(900);
 
       const prompt = this.add.text(
@@ -545,11 +601,15 @@ export class InteriorScene extends Phaser.Scene {
       this.add.image(roomW / 2, TILE_SIZE * 2.2, "fx_glow").setTint(0xfb923c).setScale(4, 2.2).setAlpha(0.32).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.6);
     } else if (bp.theme === "office") {
       if (this.floor === 1) {
-        // Corporate Lobby: dedicated feature background wall directly behind centered reception desk!
+        // Corporate Lobby: dedicated fluted walnut & brass feature wall directly behind reception!
         this.add.rectangle(TILE_SIZE * 14.5, TILE_SIZE * 13.8, TILE_SIZE * 6.5, TILE_SIZE * 3.8, 0xe2e8f0, 0.14).setDepth(1);
-        // Feature dark-walnut & brass reception accent wall section (cleanly framed, zero text behind Receptionist!)
-        this.add.rectangle(TILE_SIZE * 14.5, TILE_SIZE * 11.4, TILE_SIZE * 7.8, TILE_SIZE * 2.8, 0x1e293b, 0.72).setStrokeStyle(1.4, 0xfbbf24, 0.55).setDepth(1.1);
-        this.add.image(TILE_SIZE * 14.5, TILE_SIZE * 11.5, "fx_glow").setTint(0xfde68a).setScale(4.2, 1.8).setAlpha(0.24).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.3);
+        this.add.rectangle(TILE_SIZE * 14.5, TILE_SIZE * 11.4, TILE_SIZE * 7.8, TILE_SIZE * 2.8, 0x2a1a10, 0.84).setStrokeStyle(1.4, 0xfbbf24, 0.65).setDepth(1.1);
+        // Subtle vertical walnut slats inside feature wall
+        for (let sx = 11.1; sx <= 17.9; sx += 0.55) {
+          this.add.rectangle(TILE_SIZE * sx, TILE_SIZE * 11.4, 1.1, TILE_SIZE * 2.5, 0x5c3d28, 0.42).setDepth(1.15);
+        }
+        const coveGlow = this.add.image(TILE_SIZE * 14.5, TILE_SIZE * 11.5, "fx_glow").setTint(0xfde68a).setScale(4.2, 1.8).setAlpha(0.24).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.3);
+        this.tweens.add({ targets: coveGlow, alpha: { from: 0.18, to: 0.29 }, duration: 2400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
 
         // Clean architectural desk inlays for all 5 companies behind reception
         [
@@ -565,18 +625,32 @@ export class InteriorScene extends Phaser.Scene {
         // Elevator lobby bay right beside reception
         this.add.rectangle(TILE_SIZE * 24.5, TILE_SIZE * 12.5, TILE_SIZE * 3.4, TILE_SIZE * 3.2, 0x1e293b, 0.55).setStrokeStyle(1.1, 0x34d399, 0.6).setDepth(1);
       } else {
-        // Active Corporate Floor 2: Manager Cabin, 2x2 Cubicle Bay, Glass Conference Room & Coffee Pantry!
-        // NW Manager Cabin
-        this.add.rectangle(TILE_SIZE * 5.5, TILE_SIZE * 5.5, TILE_SIZE * 7.2, TILE_SIZE * 5.4, 0x1e293b, 0.42).setStrokeStyle(1.6, 0xbae6fd, 0.55).setDepth(1);
-        this.add.text(TILE_SIZE * 5.5, TILE_SIZE * 3.4, "CABIN", makeLabelStyle("rgba(15,23,42,0.8)", "#e2e8f0", "5.5px")).setOrigin(0.5).setDepth(2);
-        // Center Cubicle Bay
-        this.add.rectangle(TILE_SIZE * 13.5, TILE_SIZE * 10.2, TILE_SIZE * 8.6, TILE_SIZE * 7.4, 0x0f172a, 0.28).setStrokeStyle(1, 0x64748b, 0.45).setDepth(1);
-        // NE Glass Conference Room
-        this.add.rectangle(TILE_SIZE * 21.5, TILE_SIZE * 6.0, TILE_SIZE * 8.2, TILE_SIZE * 5.6, 0x0f766e, 0.2).setStrokeStyle(1.8, 0xbae6fd, 0.62).setDepth(1);
-        this.add.text(TILE_SIZE * 21.5, TILE_SIZE * 3.6, "CONFERENCE ROOM · LIVE", makeLabelStyle("rgba(6,78,59,0.88)", "#6ee7b7", "5.4px")).setOrigin(0.5).setDepth(2);
+        // Active Corporate Floor 2: Manager Cabin, 2x2 Unique Cubicle Bay, Glass Conference Room & Coffee Pantry!
+        // NW Manager Cabin (warm herringbone wood inlay + glass partition mullions)
+        this.add.rectangle(TILE_SIZE * 5.5, TILE_SIZE * 5.5, TILE_SIZE * 7.2, TILE_SIZE * 5.4, 0x452613, 0.34).setStrokeStyle(1.6, 0xbae6fd, 0.65).setDepth(1);
+        this.add.rectangle(TILE_SIZE * 5.5, TILE_SIZE * 5.8, TILE_SIZE * 4.4, TILE_SIZE * 2.6, 0x0f172a, 0.38).setDepth(1.05);
+        this.add.text(TILE_SIZE * 5.5, TILE_SIZE * 3.4, "CABIN", makeLabelStyle("rgba(15,23,42,0.85)", "#e2e8f0", "5.5px")).setOrigin(0.5).setDepth(2);
+        // Center Cubicle Bay (acoustic charcoal carpet tile zone)
+        this.add.rectangle(TILE_SIZE * 13.5, TILE_SIZE * 10.2, TILE_SIZE * 8.6, TILE_SIZE * 7.4, 0x0f172a, 0.3).setStrokeStyle(1, 0x64748b, 0.45).setDepth(1);
+        // NE Glass Conference Room (acoustic glass + TV + faint projector beam!)
+        this.add.rectangle(TILE_SIZE * 21.5, TILE_SIZE * 6.0, TILE_SIZE * 8.2, TILE_SIZE * 5.6, 0x0f766e, 0.2).setStrokeStyle(1.8, 0xbae6fd, 0.72).setDepth(1);
+        this.add.text(TILE_SIZE * 21.5, TILE_SIZE * 3.5, "CONFERENCE ROOM · LIVE", makeLabelStyle("rgba(6,78,59,0.9)", "#6ee7b7", "5.4px")).setOrigin(0.5).setDepth(2);
+        if (this.textures.exists("int_conf_tv")) {
+          this.add.image(TILE_SIZE * 21.5, TILE_SIZE * 1.15, "int_conf_tv").setScale(HD_DISPLAY_INV * 0.92).setDepth(2.6);
+          this.add.image(TILE_SIZE * 21.5, TILE_SIZE * 2.8, "fx_glow").setTint(0x38bdf8).setScale(2.8, 1.4).setAlpha(0.2).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.3);
+        }
+        // Subtle ceiling projector + faint translucent cone beam (desktop only)
+        if (!this.isTouch) {
+          this.add.rectangle(TILE_SIZE * 21.5, TILE_SIZE * 8.4, 7, 4, 0xf8fafc, 0.85).setStrokeStyle(0.7, 0x334155, 0.8).setDepth(440);
+          const beam = this.add.triangle(TILE_SIZE * 21.5, TILE_SIZE * 5.0, 0, 56, -24, 0, 24, 0, 0xbae6fd, 0.065).setDepth(1.25);
+          this.tweens.add({ targets: beam, alpha: { from: 0.045, to: 0.09 }, duration: 2200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+        }
+        // Live red/emerald status light beside glass doorway
+        const liveDot = this.add.circle(TILE_SIZE * 17.4, TILE_SIZE * 8.7, 2.0, 0x22c55e, 1).setDepth(3.5);
+        this.ledDots.push(liveDot as unknown as Phaser.GameObjects.Rectangle);
         // SW Coffee Pantry
-        this.add.rectangle(TILE_SIZE * 5.5, TILE_SIZE * 12.8, TILE_SIZE * 7.2, TILE_SIZE * 4.2, 0x78350f, 0.22).setStrokeStyle(1, 0xfbbf24, 0.45).setDepth(1);
-        this.add.text(TILE_SIZE * 5.5, TILE_SIZE * 11.1, "PANTRY & COFFEE", makeLabelStyle("rgba(69,26,3,0.82)", "#fde68a", "5.2px")).setOrigin(0.5).setDepth(2);
+        this.add.rectangle(TILE_SIZE * 5.5, TILE_SIZE * 12.8, TILE_SIZE * 7.2, TILE_SIZE * 4.2, 0x78350f, 0.24).setStrokeStyle(1, 0xfbbf24, 0.48).setDepth(1);
+        this.add.text(TILE_SIZE * 5.5, TILE_SIZE * 11.1, "PANTRY & COFFEE", makeLabelStyle("rgba(69,26,3,0.85)", "#fde68a", "5.2px")).setOrigin(0.5).setDepth(2);
         // East Elevator Bay
         this.add.rectangle(TILE_SIZE * 24.5, TILE_SIZE * 12.5, TILE_SIZE * 3.4, TILE_SIZE * 3.2, 0x1e293b, 0.55).setStrokeStyle(1.1, 0x38bdf8, 0.6).setDepth(1);
       }
@@ -652,9 +726,9 @@ export class InteriorScene extends Phaser.Scene {
       this.add.rectangle(cx, TILE_SIZE + 2, 6, TILE_SIZE * 2 + 2, bp.wallTopHex, 0.9).setDepth(2.2);
     });
 
-    // Bottom wall frame with doorway trim jambs
+    // Bottom wall frame with doorway trim jambs (Ground Floor only!)
     for (let c = 0; c < bp.cols; c++) {
-      if (c === bp.exitTile.x) {
+      if (this.floor === 1 && c === bp.exitTile.x) {
         // Subtle timber doorway frame flanking the exit
         this.add.rectangle(c * TILE_SIZE + 1, (bp.rows - 1) * TILE_SIZE + TILE_SIZE / 2, 2.5, TILE_SIZE, 0xd9a066).setDepth(2);
         this.add.rectangle((c + 1) * TILE_SIZE - 1, (bp.rows - 1) * TILE_SIZE + TILE_SIZE / 2, 2.5, TILE_SIZE, 0xd9a066).setDepth(2);
@@ -695,10 +769,15 @@ export class InteriorScene extends Phaser.Scene {
       this.add.image(roomW * clockXFrac, TILE_SIZE + 1, "int_clock").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.6);
     }
 
-    // Thematic wall artwork (skip on arcade & concierge where panoramic windows fill the wall!)
+    // Thematic wall artwork (skip on arcade; place chalkboard menu cleanly in Contact Cafe!)
     if (bp.theme === "office" || bp.theme === "cyber" || bp.theme === "gallery") {
       this.add.image(roomW * 0.28, TILE_SIZE + 1, "int_whiteboard").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
-      this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_whiteboard").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
+      if (bp.theme !== "office" || this.floor === 1) {
+        this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_whiteboard").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
+      }
+    } else if (bp.theme === "concierge" && this.textures.exists("int_menu_board")) {
+      // Chalkboard menu centered neatly behind the espresso bar, clear of subtitle, windows & Barista tag!
+      this.add.image(roomW * 0.52, TILE_SIZE * 3.1, "int_menu_board").setScale(HD_DISPLAY_INV * 0.78).setOrigin(0.5).setDepth(2.6);
     } else if (bp.theme !== "arcade" && bp.theme !== "concierge") {
       this.add.image(roomW * 0.28, TILE_SIZE + 1, "int_plaque").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
       this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_plaque").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
@@ -713,6 +792,14 @@ export class InteriorScene extends Phaser.Scene {
       .text(roomW / 2, TILE_SIZE * 2 + 8, this.activeFloor.subtitle, makeLabelStyle("rgba(15,23,42,0.68)", "#e2e8f0", "5.8px"))
       .setOrigin(0.5)
       .setDepth(4);
+  }
+
+  private addSteamSource(x: number, y: number) {
+    const count = this.isTouch ? 1 : 2;
+    for (let i = 0; i < count; i++) {
+      const r = this.add.rectangle(x, y, 2.2, 2.2, 0xf8fafc, 0).setDepth(855);
+      this.steamPuffs.push({ rect: r, baseX: x + i * 2.4, baseY: y, phase: i * 0.5 });
+    }
   }
 
   private setupInputs() {
@@ -1074,12 +1161,23 @@ export class InteriorScene extends Phaser.Scene {
     const roomW = this.blueprint.cols * TILE_SIZE;
     const roomH = this.blueprint.rows * TILE_SIZE;
 
-    // Gentle indoor NPC animation
+    // Gentle indoor NPC animation (preserves each NPC's facing axis!)
     this.npcAnimTimer += dt;
     if (this.npcAnimTimer > 0.55) {
       this.npcAnimTimer = 0;
       this.npcFrame = 1 - this.npcFrame;
-      this.npcSprites.forEach((s) => s.sprite.setTexture(`${s.spriteBase}_${this.npcFrame}`));
+      this.npcSprites.forEach((s) => {
+        const dirKey = `${s.spriteBase}_${s.facing}_${this.npcFrame}`;
+        s.sprite.setTexture(this.textures.exists(dirKey) ? dirKey : `${s.spriteBase}_${this.npcFrame}`);
+      });
+    }
+
+    // Subtle rising steam curls (espresso machines, hot mugs, masala chai kettle)
+    for (const p of this.steamPuffs) {
+      p.phase = (p.phase + dt * 0.65) % 1;
+      p.rect.y = p.baseY - p.phase * 11;
+      p.rect.x = p.baseX + Math.sin(p.phase * Math.PI * 2) * 2.0;
+      p.rect.setAlpha(Math.sin(p.phase * Math.PI) * 0.42);
     }
 
     // Floating dust motes / arcade sparkles

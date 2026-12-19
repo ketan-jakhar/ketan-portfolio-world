@@ -76,7 +76,7 @@ export default function InteractiveGuide() {
 
   if (dismissed) {
     return (
-      <div className="no-print fixed top-[82px] right-2 sm:top-auto sm:bottom-4 sm:right-4 z-20 safe-right">
+      <div className="no-print fixed top-[82px] right-2 sm:top-auto sm:bottom-[76px] sm:right-4 z-20 safe-right">
         <button
           type="button"
           onClick={() => setDismissed(false)}
@@ -102,7 +102,7 @@ export default function InteractiveGuide() {
   };
 
   return (
-    <div className="no-print fixed top-[82px] right-2 sm:top-auto sm:bottom-4 sm:right-4 z-20 safe-right pointer-events-none">
+    <div className="no-print fixed top-[82px] right-2 sm:top-auto sm:bottom-[76px] sm:right-4 z-20 safe-right pointer-events-none">
       {/* Minimalistic dismissible in-world guide companion */}
       <div className="pointer-events-auto gta-panel animate-panel-in flex items-center gap-2.5 px-2.5 py-2 max-w-[272px] sm:max-w-[300px] shadow-xl">
         {/* Companion character avatar */}

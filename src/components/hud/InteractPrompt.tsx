@@ -50,7 +50,7 @@ export default function InteractPrompt() {
                 <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300" />
               )}
               <span className="font-medium whitespace-nowrap">
-                {formatActionPrompt(nearby.label, isTouch)}
+                {formatActionPrompt(nearby.label, isTouch).replace(/^Press E\s*·\s*/i, "")}
               </span>
             </button>
           )}

@@ -11,6 +11,7 @@ import {
 } from "@/data/portfolio";
 import { INTERIORS } from "@/data/interiors";
 import { buildWorldMap } from "@/game/systems/mapData";
+import { NPC_SPRITE_BY_ID } from "@/game/systems/textures";
 import { buildStructuredData, SITE_URL } from "@/lib/seo";
 import { validateContact, buildMailtoHref } from "@/lib/contact";
 
@@ -185,6 +186,43 @@ describe("portfolio data integrity", () => {
       expect(z.spawnTile.y).toBeGreaterThanOrEqual(0);
       expect(z.spawnTile.y).toBeLessThan(MAP_ROWS);
       expect(map.solidGrid[z.spawnTile.y][z.spawnTile.x]).toBe(false);
+    }
+  });
+
+  it("gives every interior unique workspace props, mapped NPC sprites, and zero duplicate solid tiles", () => {
+    // Work HQ F2 has 4 distinct cubicles & round conference table
+    const workF2Props = INTERIORS.work.upperFloor!.decor.map((d) => d.prop);
+    expect(workF2Props).toContain("cubicle_dev");
+    expect(workF2Props).toContain("cubicle_design");
+    expect(workF2Props).toContain("cubicle_ai");
+    expect(workF2Props).toContain("cubicle_qa");
+    expect(workF2Props).toContain("round_table");
+
+    // Contact Cafe has 4 distinct tables
+    const cafeProps = INTERIORS.contact.decor.map((d) => d.prop);
+    expect(cafeProps).toContain("cafe_laptop");
+    expect(cafeProps).toContain("cafe_sketch");
+    expect(cafeProps).toContain("cafe_pair");
+    expect(cafeProps).toContain("cafe_reader");
+
+    // Every indoor NPC has an explicit sprite mapping & zero overlapping solid tiles per floor
+    for (const bp of Object.values(INTERIORS)) {
+      const floors = bp.upperFloor ? [bp, bp.upperFloor] : [bp];
+      for (const fl of floors) {
+        const occupied = new Set<string>();
+        for (const d of fl.decor) {
+          if (!d.solid) continue;
+          const k = `${d.tileX},${d.tileY}`;
+          expect(occupied.has(k), `${bp.id} duplicate solid decor at ${k}`).toBe(false);
+          occupied.add(k);
+        }
+        for (const npc of fl.npcs) {
+          expect(NPC_SPRITE_BY_ID[npc.id], `Missing sprite mapping for ${npc.id}`).toBeDefined();
+          const k = `${npc.tileX},${npc.tileY}`;
+          expect(occupied.has(k), `${bp.id} NPC ${npc.id} overlaps solid decor at ${k}`).toBe(false);
+          occupied.add(k);
+        }
+      }
     }
   });
 });
