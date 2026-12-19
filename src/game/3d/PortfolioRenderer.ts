@@ -30,10 +30,43 @@ class Parts {
   }
   shadow(x: number, z: number, w: number, d: number) { this.shadows.push({ x, z, w, d }); }
   tree(x: number, z: number, s = 1) {
-    this.shadow(x, z, 2.1*s, 1.8*s);
-    this.add("cylinder", wood, x, .48*s, z, .19*s, .96*s, .19*s);
-    this.add("sphere", 0x477d43, x, 1.42*s, z, 1.05*s, 1.35*s, 1.05*s);
-    this.add("sphere", 0x62994c, x-.23*s, 1.9*s, z, .8*s, .85*s, .8*s);
+    this.shadow(x+.15*s, z+.1*s, 2.3*s, 1.9*s);
+    this.add("cylinder", 0x705039, x, .53*s, z, .2*s, 1.06*s, .2*s);
+    this.add("cylinder", 0x866448, x, .83*s, z, .26*s, .27*s, .26*s);
+    this.add("sphere", 0x386b39, x, 1.43*s, z, 1.12*s, 1.18*s, 1.12*s);
+    for (let i=0;i<5;i++) {
+      const a=i*Math.PI*2/5;
+      this.add("sphere", [0x548e45,0x62994c,0x467f40][i%3],
+        x+Math.cos(a)*.39*s, (1.48+(i%2)*.19)*s, z+Math.sin(a)*.39*s,
+        .69*s,.81*s,.69*s);
+    }
+    this.add("sphere", 0x75a957, x-.08*s, 1.98*s, z, .8*s, .74*s, .8*s);
+  }
+  flowers(x:number,z:number) {
+    this.shadow(x,z,.84,.72);
+    for(let i=0;i<4;i++) {
+      const xx=x+Math.cos(i*1.57)*.19,zz=z+Math.sin(i*1.57)*.19,h=.23+(i%2)*.1;
+      this.add("cylinder",0x477c3f,xx,h/2,zz,.035,h,.035);
+      this.add("sphere",[0xf2ad69,0xd97b9b,0xe7ca77][i%3],xx,h,zz,.18,.13,.18);
+    }
+  }
+  bench(x:number,z:number) {
+    this.shadow(x,z,2.4,1.1);
+    for(const dx of [-.72,.72]) {
+      this.box(metal,x+dx,.24,z,.1,.48,.53);
+      this.box(metal,x+dx,.56,z-.25,.075,.64,.08);
+      this.box(metal,x+dx,.56,z,.07,.08,.57);
+    }
+    for(let i=0;i<3;i++) this.box(wood,x,.43,z-.19+i*.19,1.85,.09,.15);
+    for(let i=0;i<2;i++) this.box(0xa7774c,x,.67+i*.18,z-.26,1.85,.13,.08);
+  }
+  streetLamp(x:number,z:number) {
+    this.shadow(x,z,.9,.9);
+    this.add("cylinder",metal,x,.1,z,.34,.2,.34);
+    this.add("cylinder",metal,x,.95,z,.09,1.8,.09);
+    this.box(metal,x+.19,1.82,z,.45,.09,.1);
+    this.add("round",0xf3d69a,x+.37,1.76,z,.4,.15,.28);
+    this.box(metal,x+.37,1.86,z,.44,.06,.32);
   }
   car(x: number, z: number, paint: number) {
     this.shadow(x, z, 2.1, 1.1);
@@ -43,17 +76,63 @@ class Parts {
     for (const dx of [-.54,.54]) for (const dz of [-.38,.38])
       this.add("sphere", dark, x+dx, .23, z+dz, .28, .28, .18);
     this.box(0xffe3a1, x+.83, .39, z, .04, .13, .52);
+    this.box(0xc95842, x-.83, .39, z, .04, .12, .49);
+    for(const dz of [-.4,.4]) this.box(metal,x-.12,.43,z+dz,.88,.045,.035);
   }
   furniture(k: string, x: number, z: number, accent: number) {
     this.shadow(x, z, /table|counter|reception|cubicle|sofa|bench/.test(k) ? 2.4 : 1.25, .94);
     if (/plant|tree|bush|flower/.test(k)) { this.tree(x,z,.48); return; }
+    if (/cafe_counter|reception|meeting_table|book_table/.test(k)) {
+      const width=2.25;
+      this.add("round",wood,x,.59,z,width,.16,.85);
+      this.box(0x70513b,x,.3,z-.05,width-.18,.49,.58);
+      this.box(accent,x,.34,z+.25,width-.25,.06,.04);
+      for(let i=0;i<7;i++) this.box(0x956d4c,x-.86+i*.28,.35,z+.27,.035,.39,.035);
+      if(k==="cafe_counter") {
+        this.add("round",metal,x-.62,.89,z-.06,.57,.48,.49);
+        this.box(dark,x-.62,.91,z+.2,.42,.12,.04);
+        this.add("cylinder",0xf1dfba,x+.52,.76,z+.1,.16,.2,.16);
+        this.add("cylinder",0xf1dfba,x+.78,.76,z+.1,.16,.2,.16);
+      } else {
+        for(let i=0;i<3;i++) this.box([accent,0xe8d5ad,0x617d92][i],x-.64+i*.46,.72,z,.32,.07,.42);
+      }
+      return;
+    }
+    if(k==="coffee_machine") {
+      this.add("round",metal,x,.49,z,.72,.98,.59);
+      this.box(dark,x,.55,z+.3,.53,.46,.06);
+      this.add("cylinder",0xf1dfba,x,.36,z+.35,.16,.2,.16);
+      this.add("sphere",0x71d5a2,x+.22,.81,z+.31,.09,.09,.06);
+      return;
+    }
+    if(/vinyl_turntable|cricket_corner/.test(k)) {
+      this.box(wood,x,.4,z,.94,.8,.61);
+      if(k==="vinyl_turntable") {
+        this.box(dark,x,.84,z,.86,.1,.55);
+        this.add("cylinder",0x20252c,x-.12,.91,z,.43,.04,.43);
+        this.add("cylinder",accent,x-.12,.94,z,.12,.035,.12);
+      } else {
+        this.add("round",0xc69a62,x,.88,z,.14,.66,.18);
+        this.add("sphere",0xb6493c,x+.24,.86,z,.16,.16,.16);
+      }
+      return;
+    }
     if (/elevator|stairs/.test(k)) {
       this.box(metal,x,.83,z-.16,1.05,1.66,.26); this.box(0x9caab1,x,.76,z,.81,1.45,.06);
       this.box(dark,x,.76,z+.04,.025,1.45,.025); this.box(accent,x,1.56,z+.04,.4,.09,.05); return;
     }
     if (/screen|arcade|server|cinema|board|poster|ps_station/.test(k)) {
-      this.box(dark,x,.58,z,.85,1.16,.49); this.box(accent,x,.86,z+.25,.66,.43,.025);
-      this.box(metal,x,.49,z+.28,.76,.11,.36); return;
+      this.add("round",dark,x,.58,z,.85,1.16,.49);
+      if(k.includes("arcade")) {
+        this.box(accent,x,1.13,z+.22,.8,.14,.12);
+        this.box(metal,x,.12,z+.03,.91,.2,.57);
+      }
+      this.box(metal,x,.86,z+.25,.75,.53,.045);
+      this.box(accent,x,.86,z+.28,.64,.41,.025);
+      this.box(0xa9d9e5,x-.21,.95,z+.297,.12,.025,.012);
+      this.box(metal,x,.49,z+.28,.76,.11,.36);
+      for(let i=0;i<3;i++) this.add("sphere",[0xf0ba60,0x59ad9e,0xd96d75][i],x-.2+i*.2,.56,z+.38,.08,.06,.08);
+      return;
     }
     if (/shelf|cabinet/.test(k)) {
       this.box(wood,x,.72,z,.94,1.44,.42);
@@ -65,14 +144,18 @@ class Parts {
       this.add("cylinder",metal,x,.65,z,.09,1.3,.09);
       this.add("cone",0xf4cf85,x,1.32,z,.46,.36,.46); return;
     }
-    if (/sofa|bench/.test(k)) {
+    if (/bench/.test(k)) { this.bench(x,z); return; }
+    if (/sofa/.test(k)) {
       this.box(0x527f82,x,.3,z,2.1,.34,.61); this.box(0x426d72,x,.57,z-.22,2.1,.46,.16); return;
     }
     const w = /table|counter|reception|cubicle|bar/.test(k) ? 2.1 : 1;
-    this.box(wood,x,.57,z,w,.13,.69);
+    this.add("round",wood,x,.57,z,w,.13,.69);
     for (const dx of [-w*.36,w*.36]) this.box(metal,x+dx,.27,z,.12,.54,.47);
     if (/desk|cubicle/.test(k)) {
-      this.box(dark,x,.88,z-.12,.55,.4,.1); this.box(accent,x,.88,z-.06,.46,.3,.015);
+      this.add("round",dark,x,.88,z-.12,.55,.4,.1); this.box(accent,x,.88,z-.06,.46,.3,.015);
+      this.box(metal,x,.66,z+.15,.49,.035,.16);
+      this.add("cylinder",metal,x+.36,.66,z-.12,.17,.04,.17);
+      this.box(metal,x+.36,.76,z-.12,.045,.2,.045);
     }
   }
 }
@@ -107,6 +190,16 @@ export class PortfolioRenderer {
   private hit = new THREE.Vector3();
   private pointer = new THREE.Vector2();
   private ready = false;
+  private motion: { x:number; z:number; angle:number; phase:number; stride:number }[] = [];
+  private lastMotionTime = 0;
+  private actorShadows: THREE.InstancedMesh | null = null;
+  private fountain: THREE.InstancedMesh | null = null;
+  private fountainCenter = { x:0, z:0 };
+  private backdrop: THREE.CanvasTexture;
+  private backdropNight: THREE.CanvasTexture;
+  private motes: THREE.InstancedMesh | null = null;
+  private roomShadow: THREE.Mesh | null = null;
+  private fountainMaterial = new THREE.MeshStandardMaterial({color:0x9adfee,roughness:.2,metalness:.12});
   constructor(private parent: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.25 : 1.75));
@@ -119,6 +212,16 @@ export class PortfolioRenderer {
     const grad = ctx.createRadialGradient(32,32,6,32,32,32);
     grad.addColorStop(0,"rgba(20,28,37,.36)"); grad.addColorStop(.58,"rgba(20,28,37,.22)"); grad.addColorStop(1,"rgba(20,28,37,0)");
     ctx.fillStyle = grad; ctx.fillRect(0,0,64,64);
+    const backdrop=(night:boolean) => {
+      const c=document.createElement("canvas"); c.width=8; c.height=256;
+      const cx=c.getContext("2d")!,g=cx.createLinearGradient(0,0,0,256);
+      g.addColorStop(0,night?"#101827":"#263e52");
+      g.addColorStop(.6,night?"#253349":"#607e8c");
+      g.addColorStop(1,night?"#151e2d":"#344e60");
+      cx.fillStyle=g;cx.fillRect(0,0,8,256);
+      const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+    };
+    this.backdrop=backdrop(false);this.backdropNight=backdrop(true);
     this.shadowTex = new THREE.CanvasTexture(shadow);
     this.shadowMat = new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false });
     this.scene.add(this.statics,this.actors,this.cars,this.sun,this.ambient);
@@ -170,7 +273,18 @@ export class PortfolioRenderer {
   private world() {
     const map = buildWorldMap(), p = new Parts();
     map.tiles.forEach((row,z) => row.forEach((kind,x) => {
-      p.box(palette[kind],x+.5,-.08,z+.5,1,.16,1);
+      const variation=((x*17+z*31)%7)-3;
+      const base=new THREE.Color(palette[kind]);
+      base.multiplyScalar(1+variation*.012);
+      p.box(base.getHex(),x+.5,-.08,z+.5,1,.16,1);
+      if(kind==="sidewalk"||kind==="plaza") {
+        p.box(kind==="sidewalk"?0x9e9f95:0xbba98c,x+.5,.003,z+.02,.98,.006,.025);
+        p.box(kind==="sidewalk"?0x9e9f95:0xbba98c,x+.02,.003,z+.5,.025,.006,.98);
+      }
+      if(kind==="grass" && (x*13+z*7)%11===0) {
+        p.add("sphere",0x719e51,x+.35,.025,z+.35,.24,.055,.18);
+        p.add("sphere",0x85af5d,x+.59,.025,z+.52,.2,.05,.16);
+      }
       if (kind==="road_h" && x%2===0) p.box(0xe3bd64,x+.5,.006,z+.5,.46,.012,.055);
       if (kind==="road_v" && z%2===0) p.box(0xe3bd64,x+.5,.006,z+.5,.055,.012,.46);
       if (kind.startsWith("crosswalk")) for(let i=0;i<3;i++) p.box(0xd9d6c6,x+.2+i*.3,.008,z+.5,.13,.014,.85);
@@ -179,43 +293,120 @@ export class PortfolioRenderer {
       const x=b.tileX+b.w/2,z=b.tileY+b.h/2, accent=hex(b.accent), h=Math.max(2.7,(b.floors||2)*1.35);
       p.shadow(x+.2,z+.25,b.w+2.2,b.h+2.2);
       p.box(0x9c9b90,x,.08,z,b.w+.24,.16,b.h+.24);
-      p.box(0x607483,x,h/2+.16,z,b.w,h,b.h); p.box(accent,x,h+.17,z,b.w+.16,.2,b.h+.16);
+      const facade:Record<string,number>={work:0x687d89,skills:0x667f85,projects:0x84788a,
+        arcade:0x696882,education:0x917c68,hobbies:0x827568,contact:0x917968,hub:0x687d89};
+      p.box(facade[b.zoneId]||0x607483,x,h/2+.16,z,b.w,h,b.h); p.box(accent,x,h+.17,z,b.w+.16,.2,b.h+.16);
       p.box(dark,x,h+.31,z,b.w-.32,.12,b.h-.32);
+      // Roof parapets, service units and distinct facade trim.
+      for(const zz of [b.tileY+.08,b.tileY+b.h-.08])
+        p.box(accent,x,h+.43,zz,b.w,.25,.13);
+      for(const xx of [b.tileX+.08,b.tileX+b.w-.08])
+        p.box(accent,xx,h+.43,z,.13,.25,b.h);
+      for(let v=0;v<3;v++) {
+        p.box(metal,x+b.w*.14+v*.7,h+.52,z,.56,.34,.72);
+        for(let n=0;n<3;n++) p.box(dark,x+b.w*.14+v*.7-.16+n*.16,h+.7,z,.06,.035,.56);
+      }
+      const doorX=b.doorX+.5,doorZ=b.doorY+.5;
+      p.box(metal,doorX,1.06,doorZ,1.12,.14,.82);
+      p.box(accent,doorX,1.16,doorZ,1.18,.08,.88);
       p.box(metal,x-b.w*.24,h+.48,z,.9,.27,.8);
       for(let xx=b.tileX+.42;xx<b.tileX+b.w-.25;xx+=.73) for(let yy=.8;yy<h-.1;yy+=.92) {
         p.box(glass,xx,yy,b.tileY+b.h+.012,.51,.57,.035);
         p.box(0x89bcc7,xx-.17,yy+.06,b.tileY+b.h+.034,.055,.4,.018);
         p.box(glass,xx,yy,b.tileY-.012,.51,.57,.035);
+        p.box(accent,xx,yy-.33,b.tileY+b.h+.025,.61,.06,.09);
+        if((Math.round(xx*10)+Math.round(yy*10))%4===0)
+          p.box(0xd7b981,xx+.1,yy,b.tileY+b.h+.04,.19,.52,.018);
       }
       for(let zz=b.tileY+.42;zz<b.tileY+b.h-.25;zz+=.73) for(let yy=.8;yy<h-.1;yy+=.92) {
         p.box(glass,b.tileX-.012,yy,zz,.035,.57,.51); p.box(glass,b.tileX+b.w+.012,yy,zz,.035,.57,.51);
+      }
+      for(let xx=b.tileX+.12;xx<b.tileX+b.w;xx+=1.46) {
+        p.box(metal,xx,h/2+.12,b.tileY+b.h+.035,.075,h-.15,.1);
+        p.box(accent,xx,h/2+.12,b.tileY+b.h+.09,.035,h-.15,.025);
+      }
+      for(const xx of [x-b.w*.34,x+b.w*.34]) {
+        p.box(metal,xx,h+.45,z,.76,.18,1.1);
+        p.box(0x637746,xx,h+.56,z,.62,.1,.94);
+        p.add("sphere",0x639054,xx,h+.72,z,.6,.44,.82);
       }
       p.box(accent,b.doorX+.5,.015,b.doorY+.5,.95,.03,.65); this.label(b.label,x,h+.9,z,accent);
     }
     for (const prop of map.props) {
       const x=prop.tileX+.5,z=prop.tileY+.5,k=prop.kind;
       if(k==="tree") p.tree(x,z);
-      else if(k==="bush"||k==="flower"||k==="lilypad") p.add("sphere",k==="flower"?0xe9a274:0x62954d,x,.19,z,.6,.38,.6);
+      else if(k==="flower") p.flowers(x,z);
+      else if(k==="bush"||k==="lilypad") {
+        p.add("sphere",0x528746,x,.17,z,.64,.35,.64);
+        if(k==="bush") p.add("sphere",0x709b4f,x-.12,.29,z,.4,.25,.4);
+      }
+      else if(k==="bench") p.bench(x,z);
       else if(k.startsWith("parked")) p.car(x,z,k.includes("taxi")?0xe9ad3c:0x5e91a6);
-      else if(k==="lamp"||k==="traffic") p.furniture("lamp",x,z,0xf3c785);
+      else if(k==="lamp") p.streetLamp(x,z);
+      else if(k==="traffic") {
+        p.add("cylinder",metal,x,.65,z,.1,1.3,.1);
+        p.add("round",dark,x,1.28,z,.28,.64,.25);
+        for(let i=0;i<3;i++) p.add("sphere",[0xd95b50,0xe3b759,0x60bd81][i],x,1.48-i*.19,z+.13,.12,.12,.07);
+      }
       else if(k.includes("fence")||k.includes("pillar")) p.box(metal,x,.28,z,.95,.55,.11);
       else p.furniture(k,x,z,0x5da5ad);
     }
     const f=map.fountain,x=f.centerTileX,z=f.centerTileY;
     p.add("cylinder",0xb5ac98,x,.16,z,5.4,.32,3.6); p.add("cylinder",0x55aabd,x,.33,z,4.9,.08,3.1);
     p.add("cylinder",0xb5ac98,x,.75,z,.47,.9,.47); p.add("cylinder",0x55aabd,x,1.19,z,1.7,.15,1.3);
+    this.fountainCenter={x,z};
+    this.fountain=new THREE.InstancedMesh(this.geometry.sphere,this.fountainMaterial,36);
+    this.fountain.frustumCulled=false; this.statics.add(this.fountain);
     this.batch(p,this.statics);
   }
   private interior(zone: ZoneId,floor: number) {
     const bp=INTERIORS[zone],fl=floor===2&&bp.upperFloor?bp.upperFloor:bp,p=new Parts();
+    p.box(dark,bp.cols/2,-.29,bp.rows/2,bp.cols+.16,.27,bp.rows+.16);
+    p.box(hex(bp.accent),bp.cols/2,-.32,bp.rows+.07,bp.cols+.15,.045,.045);
+    this.roomShadow=new THREE.Mesh(this.shadowGeo,this.shadowMat);
+    this.roomShadow.rotation.x=-Math.PI/2;
+    this.roomShadow.position.set(bp.cols/2,-.44,bp.rows/2);
+    this.roomShadow.scale.set(bp.cols+5,bp.rows+5,1);
+    this.statics.add(this.roomShadow);
     for(let z=0;z<bp.rows;z++) for(let x=0;x<bp.cols;x++)
       p.box((x+z)%2?bp.floorHex:bp.floorAltHex,x+.5,-.08,z+.5,1,.16,1);
     p.box(bp.wallHex,bp.cols/2,1.35,.18,bp.cols,2.7,.36);
     p.box(bp.wallTopHex,bp.cols/2,2.73,.18,bp.cols+.1,.14,.44);
     for(const x of [.16,bp.cols-.16]) p.box(bp.wallHex,x,.42,bp.rows/2,.32,.84,bp.rows);
     for(let x=2;x<bp.cols-1;x+=3) {
-      p.box(metal,x,1.65,.39,2.1,1.3,.09); p.box(glass,x,1.65,.45,1.9,1.08,.04);
-      p.box(metal,x,1.65,.48,.04,1.12,.04);
+      if(bp.theme==="library") {
+        p.box(wood,x,1.4,.41,2.15,2.2,.16);
+        for(let row=0;row<3;row++) for(let col=0;col<7;col++) {
+          const h=.38+(col%3)*.06;
+          p.box([0x8e624f,0x537b7b,0xc69e5b,0x746284][(col+row)%4],
+            x-.84+col*.28,.62+row*.64+h/2,.52,.2,h,.13);
+        }
+      } else if(bp.theme==="arcade"||bp.theme==="cyber"||bp.theme==="gallery") {
+        p.box(dark,x,1.65,.4,2.15,1.4,.13);
+        p.box(hex(bp.accent),x,1.65,.49,1.94,1.18,.04);
+        for(let n=0;n<3;n++) p.box(metal,x-.58+n*.58,1.65,.52,.34,.63,.025);
+      } else {
+        p.box(metal,x,1.65,.39,2.1,1.3,.09); p.box(glass,x,1.65,.45,1.9,1.08,.04);
+        p.box(metal,x,1.65,.48,.04,1.12,.04);
+        p.box(0x8ebec6,x-.61,1.76,.485,.06,.77,.025);
+      }
+      p.box(metal,x,2.5,.45,1.08,.1,.19);
+      p.box(0xf2d49a,x,2.44,.52,.84,.055,.14);
+    }
+    this.label(fl.title,bp.cols/2,3.25,.2,hex(bp.accent));
+    // Baseboards, wall panels and inlaid floor borders.
+    p.box(metal,bp.cols/2,.13,.4,bp.cols-.3,.22,.09);
+    for(const xx of [.34,bp.cols-.34]) p.box(metal,xx,.12,bp.rows/2,.08,.2,bp.rows-.3);
+    p.box(bp.rugHex,bp.cols/2,.007,bp.rows-2.1,2.1,.014,2.2);
+    for(let xx=1;xx<bp.cols-1;xx+=2) {
+      p.box(bp.wallTopHex,xx,.64,.4,1.55,.55,.1);
+      p.box(hex(bp.accent),xx,.4,.46,1.4,.045,.055);
+    }
+    // Flush floor strips and small inset lights follow the room perimeter.
+    for(const zz of [.8,bp.rows-.7]) {
+      p.box(hex(bp.accent),bp.cols/2,.012,zz,bp.cols-1,.024,.045);
+      for(let xx=1;xx<bp.cols-1;xx+=2)
+        p.add("cylinder",0xe9c98d,xx,.025,zz,.14,.035,.14);
     }
     for(const d of fl.decor) p.furniture(d.prop,d.tileX+.5,d.tileY+.5,hex(bp.accent));
     for(const s of fl.stations) {
@@ -234,6 +425,8 @@ export class PortfolioRenderer {
     const people=[{...s.player,key:"hero"},...s.people], shapes=Object.keys(this.geometry) as Shape[];
     if(people.length>this.capacity) {
       this.clear(this.actors); this.batches.clear(); this.capacity=Math.max(16,2**Math.ceil(Math.log2(people.length)));
+      this.actorShadows=new THREE.InstancedMesh(this.shadowGeo,this.shadowMat,this.capacity);
+      this.actorShadows.frustumCulled=false; this.actors.add(this.actorShadows);
       for(const shape of shapes) {
         const mesh=new THREE.InstancedMesh(this.geometry[shape],this.material,this.capacity*12);
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled=false;
@@ -241,22 +434,53 @@ export class PortfolioRenderer {
       }
     }
     const counts: Record<Shape,number>={box:0,round:0,sphere:0,cylinder:0,cone:0},m=new THREE.Object3D();
+    const dt=this.lastMotionTime?Math.min(.06,Math.max(.001,(t-this.lastMotionTime)/1000)):1/60;
+    this.lastMotionTime=t;
+    const blend=1-Math.exp(-18*dt);
     people.forEach((p,i) => {
       const facing=i===0?s.player.facing:p.key, angle=facing.includes("up")?Math.PI:facing.includes("left")?-Math.PI/2:facing.includes("right")?Math.PI/2:0;
-      const sin=Math.sin(angle),cos=Math.cos(angle),x=p.x/TILE_SIZE,z=p.y/TILE_SIZE;
-      const add=(shape:Shape,col:number,dx:number,y:number,dz:number,a:number,b:number,c:number) => {
+      const tx=p.x/TILE_SIZE,tz=p.y/TILE_SIZE;
+      let state=this.motion[i];
+      if(!state || Math.hypot(state.x-tx,state.z-tz)>2) {
+        state={x:tx,z:tz,angle,phase:i*.83,stride:0}; this.motion[i]=state;
+      }
+      const distance=Math.hypot(tx-state.x,tz-state.z);
+      const moving=distance>.006;
+      state.x+=(tx-state.x)*blend; state.z+=(tz-state.z)*blend;
+      const turn=Math.atan2(Math.sin(angle-state.angle),Math.cos(angle-state.angle));
+      state.angle+=turn*(1-Math.exp(-14*dt));
+      state.stride+=(Number(moving)-state.stride)*(1-Math.exp(-12*dt));
+      state.phase+=dt*(moving?10:2.2);
+      const sin=Math.sin(state.angle),cos=Math.cos(state.angle),x=state.x,z=state.z;
+      const gait=Math.sin(state.phase)*state.stride;
+      const bob=(Math.abs(Math.cos(state.phase))*.035)*state.stride;
+      const add=(shape:Shape,col:number,dx:number,y:number,dz:number,a:number,b:number,c:number,tilt=0) => {
         const mesh=this.batches.get(shape)!,n=counts[shape]++;
-        m.position.set(x+dx*cos+dz*sin,y+.02,z-dx*sin+dz*cos); m.rotation.set(0,angle,0); m.scale.set(a,b,c);
+        m.position.set(x+dx*cos+dz*sin,y+.02+bob,z-dx*sin+dz*cos);
+        m.rotation.set(tilt,state.angle,0,"YXZ"); m.scale.set(a,b,c);
         m.updateMatrix(); mesh.setMatrixAt(n,m.matrix); mesh.setColorAt(n,new THREE.Color(col));
       };
-      const shirt=i===0?0x267ab1:[0xb86b4c,0x527f82,0x8973a5,0x71884b][i%4], sway=Math.sin(t*.008+i)*.025;
-      add("box",dark,-.13,.25,sway,.17,.44,.2); add("box",dark,.13,.25,-sway,.17,.44,.2);
-      add("box",dark,-.13,.07,.06+sway,.19,.12,.31); add("box",dark,.13,.07,.06-sway,.19,.12,.31);
-      add("round",shirt,0,.68,0,.47,.49,.28); add("sphere",0xc68d67,0,1.05,0,.39,.43,.39);
-      add("sphere",0x302c31,0,1.22,-.015,.41,.22,.41); add("sphere",0xc68d67,0,1.05,.19,.09,.1,.1);
-      add("round",shirt,-.3,.67,0,.14,.4,.2); add("round",shirt,.3,.67,0,.14,.4,.2);
-      if(!i) add("box",0xe5ab53,0,.73,-.19,.31,.35,.15);
+      const shirt=i===0?0x267ab1:[0xb86b4c,0x527f82,0x8973a5,0x71884b][i%4];
+      for(const side of [-1,1]) {
+        const swing=side*gait*.72, dx=side*.125;
+        add("round",dark,dx,.47-Math.cos(swing)*.22,-Math.sin(swing)*.22,.17,.44,.2,swing);
+        add("round",0x28313a,dx,.47-Math.cos(swing)*.42,.06-Math.sin(swing)*.42,.19,.12,.31,swing);
+        const arm=-side*gait*.65;
+        add("round",shirt,side*.3,.86-Math.cos(arm)*.18,-Math.sin(arm)*.18,.14,.36,.2,arm);
+        add("sphere",0xc68d67,side*.3,.86-Math.cos(arm)*.38,-Math.sin(arm)*.38,.13,.17,.13);
+      }
+      add("round",shirt,0,.68,0,.47,.49,.28);
+      add("sphere",0xc68d67,0,1.05,0,.39,.43,.39);
+      add("sphere",0x302c31,0,1.22,-.015,.41,.22,.41);
+      add("sphere",0xc68d67,0,1.05,.19,.09,.1,.1);
+      if(!i) add("round",0xe5ab53,0,.73,-.19,.31,.35,.15);
+      if(this.actorShadows) {
+        m.position.set(x,.03,z); m.rotation.set(-Math.PI/2,0,0); m.scale.set(.75,.65,1);
+        m.updateMatrix(); this.actorShadows.setMatrixAt(i,m.matrix);
+      }
     });
+    this.motion.length=people.length;
+    if(this.actorShadows) { this.actorShadows.count=people.length; this.actorShadows.instanceMatrix.needsUpdate=true; }
     this.batches.forEach((mesh,shape) => {
       mesh.count=counts[shape]; mesh.instanceMatrix.needsUpdate=true; if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
     });
@@ -264,14 +488,22 @@ export class PortfolioRenderer {
   render(s: Snapshot,t: number) {
     const key=s.zone?s.zone+":"+s.floor:"world";
     if(key!==this.key) {
-      this.key=key; this.clear(this.statics); this.clear(this.cars); this.carModels=[];
+      this.key=key; this.fountain=null; this.roomShadow=null; this.motes=null; this.motion=[]; this.lastMotionTime=0; this.clear(this.statics); this.clear(this.cars); this.carModels=[];
       this.labels.forEach(x=>x.dispose()); this.labels=[];
       if(s.zone) this.interior(s.zone,s.floor||1); else this.world();
+      this.motes=new THREE.InstancedMesh(this.geometry.sphere,this.material,24);
+      this.motes.frustumCulled=false;
+      for(let i=0;i<24;i++) this.motes.setColorAt(i,new THREE.Color(i%2?0xf3d28f:0xa4d8bc));
+      this.statics.add(this.motes);
     }
     if(t-this.last<(this.width<768?24:15)) return; this.last=t;
     const night=document.documentElement.dataset.theme==="dark";
     this.sun.intensity=night?.65:2.2; this.ambient.intensity=night?1.05:1.8;
-    (this.scene.background as THREE.Color).setHex(night?0x17253b:0xa8d7e7);
+    if(s.zone) this.scene.background=night?this.backdropNight:this.backdrop;
+    else {
+      if(!(this.scene.background instanceof THREE.Color)) this.scene.background=new THREE.Color();
+      this.scene.background.setHex(night?0x17253b:0xa8d7e7);
+    }
     let x=s.player.x/TILE_SIZE,z=s.player.y/TILE_SIZE,span=this.width<768?12:15;
     const aspect=this.width/this.height;
     if(s.zone) {
@@ -284,6 +516,27 @@ export class PortfolioRenderer {
     this.camera.top=span/2; this.camera.bottom=-span/2;
     this.camera.position.set(x+10,19,z+22); this.camera.lookAt(x,0,z);
     this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(); this.people(s,t);
+    if(this.motes) {
+      const m=new THREE.Object3D(),bp=s.zone?INTERIORS[s.zone]:null;
+      for(let i=0;i<24;i++) {
+        const x=bp?1+(i*7.31)%(bp.cols-2):23.5+(i*1.37)%16;
+        const z=bp?1+(i*5.73)%(bp.rows-2):17.5+(i*2.13)%13;
+        const t0=t*.00055+i*2.4;
+        m.position.set(x+Math.sin(t0*2)*.22,.45+(i%5)*.17+Math.sin(t0*3)*.14,z+Math.cos(t0*2)*.22);
+        const size=bp?.022:.05;
+        m.scale.set(size,size,size);m.updateMatrix();this.motes.setMatrixAt(i,m.matrix);
+      }
+      this.motes.instanceMatrix.needsUpdate=true;
+    }
+    if(this.fountain) {
+      const m=new THREE.Object3D();
+      for(let i=0;i<36;i++) {
+        const phase=(t*.00065+i/36)%1,angle=i*2.39996,r=phase*1.48;
+        m.position.set(this.fountainCenter.x+Math.cos(angle)*r,1.22+Math.sin(phase*Math.PI)*.9,this.fountainCenter.z+Math.sin(angle)*r*.67);
+        m.scale.set(.065,.13,.065); m.updateMatrix(); this.fountain.setMatrixAt(i,m.matrix);
+      }
+      this.fountain.instanceMatrix.needsUpdate=true;
+    }
     const cars=s.cars||[];
     while(this.carModels.length<cars.length) {
       const g=new THREE.Group(),p=new Parts(); p.car(0,0,[0xe4ad42,0x4c9d9d,0x697caf,0xa75d4f][this.carModels.length%4]);
@@ -299,6 +552,6 @@ export class PortfolioRenderer {
     this.observer.disconnect(); this.renderer.domElement.removeEventListener("pointerdown",this.onPointer);
     this.renderer.domElement.remove(); this.clear(this.statics); this.clear(this.actors); this.clear(this.cars);
     this.labels.forEach(x=>x.dispose()); Object.values(this.geometry).forEach(g=>g.dispose());
-    this.shadowGeo.dispose(); this.shadowTex.dispose(); this.shadowMat.dispose(); this.material.dispose(); this.renderer.dispose();
+    this.backdrop.dispose(); this.backdropNight.dispose(); this.fountainMaterial.dispose(); this.shadowGeo.dispose(); this.shadowTex.dispose(); this.shadowMat.dispose(); this.material.dispose(); this.renderer.dispose();
   }
 }
