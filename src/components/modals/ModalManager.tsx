@@ -567,7 +567,7 @@ export default function ModalManager() {
 
   if (modal.type === "arcade") {
     return (
-      <ModalFrame title="KETAN CITY · MINI GAMES ARCADE" subtitle="Play Bug Squasher, Kafka Packet Catch & AI Stack Match" accent="#f472b6" onClose={closeModal} wide>
+      <ModalFrame title="MINI GAMES ARCADE" subtitle="Play Bug Squasher, Kafka Packet Catch & AI Stack Match" accent="#f472b6" onClose={closeModal} wide>
         <MiniGamesHub initialTab={modal.tab} />
       </ModalFrame>
     );
@@ -705,7 +705,7 @@ export default function ModalManager() {
   if (modal.type === "map") {
     return (
       <ModalFrame
-        title="KETAN CITY · FAST TRAVEL MAP"
+        title="FAST TRAVEL MAP"
         subtitle="Click any building to warp straight to its door (keys 0–7)"
         accent="#38bdf8"
         onClose={closeModal}
@@ -786,7 +786,7 @@ export default function ModalManager() {
 
   return (
     <ModalFrame
-      title="KETAN CITY · MENU"
+      title="PORTFOLIO MENU"
       subtitle="Explore the city or jump straight to any page"
       accent="#38bdf8"
       onClose={closeModal}

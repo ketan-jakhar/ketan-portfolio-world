@@ -30,7 +30,7 @@ export default function MiniRadar({ compact = false }: MiniRadarProps) {
       className={`gta-panel-sm relative overflow-hidden select-none ${
         compact ? "w-44 h-32" : "w-[232px] h-[144px]"
       }`}
-      aria-label="Interactive Ketan City radar map — click any dot to fast travel"
+      aria-label="Interactive radar map — click any dot to fast travel"
     >
       <svg viewBox="0 0 100 75" className="w-full h-full" preserveAspectRatio="none">
         <rect x="0" y="0" width="100" height="75" fill={isLight ? "#86efac" : "#0b1724"} />

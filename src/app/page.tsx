@@ -44,7 +44,7 @@ export default function HomePage() {
         <p>Email: {PROFILE.email} | Phone: {PROFILE.phone} | GitHub: {PROFILE.github} | LinkedIn: {PROFILE.linkedin}</p>
       </div>
 
-      {/* Live Ketan City Phaser World */}
+      {/* Live Phaser Portfolio World */}
       <GameCanvas />
 
       {/* Initial Retro Loading Splash */}

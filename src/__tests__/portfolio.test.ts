@@ -16,7 +16,8 @@ import { buildStructuredData, SITE_URL } from "@/lib/seo";
 describe("portfolio data integrity", () => {
   it("celebrates Chittorgarh hometown with zero Jaipur mentions", () => {
     expect(PROFILE.hometown).toContain("Chittorgarh");
-    expect(PROFILE.worldName).toContain("Ketan City");
+    expect(PROFILE.worldName).toBe("Ketan's World");
+    expect(PROFILE.worldName.toLowerCase()).not.toContain("ketan city");
     expect(PROFILE.currentCompany).toBe("SEPHORA");
     expect(JSON.stringify(PROFILE).toLowerCase()).not.toContain("jaipur");
   });

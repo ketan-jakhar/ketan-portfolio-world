@@ -97,7 +97,7 @@ export interface RagPreset {
 export const PROFILE = {
   name: "Ketan Jakhar",
   hudName: "KETAN JAKHAR",
-  worldName: "Ketan City",
+  worldName: "Ketan's World",
   title: "AI Engineer & Builder @ SEPHORA",
   tagline: "AI Agents · AI-based Apps · Building anything with AI",
   currentCompany: "SEPHORA",
@@ -111,7 +111,7 @@ export const PROFILE = {
   availabilityDetail: "AI consulting & freelance only (not full-time).",
   phone: "+91 94617 21651",
   phoneHref: "tel:+919461721651",
-  whatsappHref: "https://wa.me/919461721651?text=Hi%20Ketan%2C%20I%20just%20explored%20Ketan%20City!",
+  whatsappHref: "https://wa.me/919461721651?text=Hi%20Ketan%2C%20I%20just%20explored%20your%20portfolio!",
   email: "ketanjakhar29@gmail.com",
   github: "https://github.com/ketan-jakhar",
   githubHandle: "github.com/ketan-jakhar",
@@ -180,7 +180,7 @@ export const PROFILE = {
 export const SIDE_PROJECTS: SideProject[] = [
   {
     id: "ketan-city-world",
-    title: "Ketan City Interactive Portfolio",
+    title: "Walkable Developer Portfolio",
     tagline: "Walkable pixel-art portfolio city & GTA HUD",
     description: "Next.js + Phaser 3 · Joystick, Day/Night & A* walk.",
     status: "LIVE",

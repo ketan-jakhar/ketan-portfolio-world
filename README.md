@@ -1,9 +1,9 @@
-# Ketan City — Interactive AI Engineer Portfolio
+# Ketan Jakhar — Interactive AI Engineer Portfolio
 
 A walkable, modern pixel-art tech city portfolio for **Ketan Jakhar** — **Fullstack AI Engineer at SEPHORA** & **AI-Enabled Builder** based in **Chittorgarh, Rajasthan**. Built with **Next.js 15**, **TypeScript**, **Phaser 3**, **Zustand**, and **Tailwind CSS v4**.
 
 ## Key Features
-- **Cohesive Side-by-Side City World (`Ketan City`):** 8 detailed architectural buildings lined up along realistic staggered boulevards (`WORK` + `SKILLS`, `PROJECTS` + `ARCADE`, `ABOUT ME` + `HOBBIES`, `EDUCATION`, and waterfront `CONTACT`), park ponds, wooden pedestrian bridge, blinking server racks, career metric billboards, drifting cloud shadows, and glowing **Dark/Night** building windows & streetlamps.
+- **Cohesive Side-by-Side City World:** 8 detailed architectural buildings lined up along realistic staggered boulevards (`WORK` + `SKILLS`, `PROJECTS` + `ARCADE`, `ABOUT ME` + `HOBBIES`, `EDUCATION`, and waterfront `CONTACT`), park ponds, wooden pedestrian bridge, blinking server racks, career metric billboards, drifting cloud shadows, and glowing **Dark/Night** building windows & streetlamps.
 - **8 Full Walkable Interiors:** Walk to any doorway and press `E` (or tap `A` on mobile) to enter dedicated rooms with interactive desks, terminals, whiteboards, overhead spotlights, floating motes, and `EXIT TO CITY` doors (`Backspace` / `E` / button).
 - **Realistic Traffic & Collision Physics:** Cars stop smoothly with glowing red brake lights whenever you step in front of them, avoid overlapping other cars, turn on headlights at night, and all trees/props/walls block movement cleanly.
 - **3 Playable Mini Games (`ARCADE` Hall & HUD Gamepad):**

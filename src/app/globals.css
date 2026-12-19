@@ -8,7 +8,7 @@ html[data-theme="light"] {
   --font-body: var(--font-inter), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
-  /* Light Mode (Ketan City Day) HUD Tokens */
+  /* Light Mode (Day) HUD Tokens */
   --hud-bg: rgba(255, 252, 246, 0.9);
   --hud-bg-solid: #fffcf7;
   --hud-border: rgba(180, 83, 9, 0.36);
@@ -24,7 +24,7 @@ html[data-theme="light"] {
 
 html[data-theme="dark"],
 html.dark {
-  /* Dark Mode (Ketan City Night) HUD Tokens */
+  /* Dark Mode (Night) HUD Tokens */
   --hud-bg: rgba(11, 16, 29, 0.88);
   --hud-bg-solid: #0f172a;
   --hud-border: rgba(56, 189, 248, 0.36);

@@ -495,7 +495,7 @@ export class InteriorScene extends Phaser.Scene {
         };
       } else if (Math.hypot(this.blueprint.exitTile.x - tx, this.blueprint.exitTile.y - ty) <= 1.4) {
         goal = { ...this.blueprint.exitTile };
-        this.pendingInteractAfterWalk = { kind: "exit", id: "exit", label: "Exit to Ketan City" };
+        this.pendingInteractAfterWalk = { kind: "exit", id: "exit", label: "Exit to Map" };
       }
 
       const start: GridPoint = {
@@ -613,7 +613,7 @@ export class InteriorScene extends Phaser.Scene {
     const ex = this.blueprint.exitTile.x + 0.5;
     const ey = this.blueprint.exitTile.y + 0.5;
     if (Math.hypot(ex - ptx, ey - pty) < 1.65) {
-      return { kind: "exit", id: "exit", label: "Exit to Ketan City" };
+      return { kind: "exit", id: "exit", label: "Exit to Map" };
     }
     return null;
   }

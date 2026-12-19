@@ -5,7 +5,7 @@ export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.ketanjakhar.com"
 ).replace(/\/+$/, "");
 
-export const SITE_NAME = "Ketan Jakhar · Ketan City";
+export const SITE_NAME = "Ketan Jakhar";
 
 export const DEFAULT_DESCRIPTION =
   "Ketan Jakhar is a Fullstack AI Engineer & Builder at SEPHORA focused on autonomous AI agents, AI-powered applications, RAG pipelines, and full-stack systems. Based in Chittorgarh, India — open to AI consulting & freelance projects.";

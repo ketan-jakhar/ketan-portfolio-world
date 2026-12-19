@@ -242,7 +242,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     exitTile: { x: 13, y: 14 },
     spawnTile: { x: 13, y: 12 },
     stations: [
-      { id: "proj-city", label: "KETAN CITY", prompt: "Press E · View Project", tileX: 5, tileY: 5, color: "#38bdf8", prop: "screen", action: { kind: "project", projectId: "ketan-city-world" } },
+      { id: "proj-city", label: "PORTFOLIO", prompt: "Press E · View Project", tileX: 5, tileY: 5, color: "#38bdf8", prop: "screen", action: { kind: "project", projectId: "ketan-city-world" } },
       { id: "proj-jira", label: "JIRA AGENT", prompt: "Press E · View Project", tileX: 13, tileY: 5, color: "#f472b6", prop: "screen", action: { kind: "project", projectId: "agent-triage-blueprint" } },
       { id: "proj-rag", label: "RAG ENGINE", prompt: "Press E · View Project", tileX: 21, tileY: 5, color: "#a78bfa", prop: "screen", action: { kind: "project", projectId: "rag-docs-sync" } },
       { id: "proj-voice", label: "VOICE ROUTER", prompt: "Press E · View Project", tileX: 7, tileY: 10, color: "#fb923c", prop: "desk", action: { kind: "project", projectId: "voice-ai-sandbox" } },

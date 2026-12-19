@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import {
   buildStructuredData,
   DEFAULT_DESCRIPTION,
@@ -30,8 +31,8 @@ const jetbrains = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Ketan Jakhar — AI Engineer & Builder | Ketan City",
-    template: "%s | Ketan Jakhar",
+    default: "Ketan Jakhar · Portfolio",
+    template: "%s · Ketan Jakhar",
   },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
@@ -75,7 +76,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Ketan Jakhar — AI Engineer & Builder | Ketan City",
+    title: "Ketan Jakhar · Portfolio",
     description: DEFAULT_DESCRIPTION,
     url: SITE_URL,
     siteName: SITE_NAME,
@@ -122,6 +123,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
         {children}
+        <Analytics />
       </body>
     </html>
   );

@@ -49,7 +49,7 @@ export default function HobbiesSection() {
           <Gamepad2 className="w-6 h-6 text-pink-600 dark:text-pink-400 shrink-0" />
           <div>
             <h3 className="font-pixel text-[11px] text-pink-700 dark:text-pink-300">
-              PLAY MINI GAMES IN KETAN CITY
+              PLAY MINI GAMES
             </h3>
             <p className="text-xs opacity-85">
               Bug Squasher (Jira Agent), Kafka Packet Catch &amp; AI Stack Match — playable on mobile &amp; desktop!

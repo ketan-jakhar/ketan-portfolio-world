@@ -41,7 +41,7 @@ export default function PageShell({
               CITY MAP
             </Link>
             <span className="font-pixel text-[11px] gta-title hidden sm:inline">
-              {PROFILE.worldName}
+              {PROFILE.name} · Portfolio
             </span>
           </div>
 

@@ -111,7 +111,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   discoveredZones: [],
   nearbyInteractable: null,
   modal: null,
-  theme: "light", // Light mode = bright sunlit Ketan City Day!
+  theme: "light", // Light mode = bright sunlit Day!
   muted: true,
   showHints: true,
   bugsSquashed: 0,
@@ -152,7 +152,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (justCompletedAll) {
       get().showToast(
         "★ 5-STAR CITY EXPLORER!",
-        "You explored every building in Ketan City!",
+        "You explored every building on the map!",
         "#38bdf8"
       );
     }
@@ -199,7 +199,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       get().showToast(
         theme === "light" ? "☀️ Light Mode · City Day" : "🌙 Dark Mode · City Night",
         theme === "light"
-          ? "Bright sunlit streets across Ketan City"
+          ? "Bright sunlit streets across the map"
           : "City streetlamps, traffic lights & towers lit up",
         theme === "light" ? "#f59e0b" : "#38bdf8"
       );

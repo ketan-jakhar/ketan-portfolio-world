@@ -116,7 +116,7 @@ export default function GameCanvas() {
     <div
       ref={containerRef}
       className="fixed inset-0 w-full h-full z-0 touch-none"
-      aria-label="Ketan Jakhar — Ketan City interactive portfolio world"
+      aria-label="Ketan Jakhar — Interactive portfolio world"
     />
   );
 }

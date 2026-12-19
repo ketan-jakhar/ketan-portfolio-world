@@ -111,7 +111,7 @@ export default function OpenGraphImage() {
             color: "#94a3b8",
           }}
         >
-          <span>Ketan City · Interactive Walkable Portfolio</span>
+          <span>Ketan Jakhar · Interactive Walkable Portfolio</span>
           <span style={{ color: "#38bdf8", fontWeight: 700 }}>
             ketanjakhar.com
           </span>
