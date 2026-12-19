@@ -4,7 +4,9 @@ import { Analytics } from "@vercel/analytics/next";
 import {
   buildStructuredData,
   DEFAULT_DESCRIPTION,
+  OG_IMAGE_URL,
   SITE_NAME,
+  SITE_TITLE,
   SITE_URL,
 } from "@/lib/seo";
 import "./globals.css";
@@ -31,7 +33,7 @@ const jetbrains = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Ketan Jakhar · Portfolio",
+    default: SITE_TITLE,
     template: "%s · Ketan Jakhar",
   },
   description: DEFAULT_DESCRIPTION,
@@ -40,25 +42,31 @@ export const metadata: Metadata = {
   creator: "Ketan Jakhar",
   publisher: "Ketan Jakhar",
   category: "technology",
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
   keywords: [
     "Ketan Jakhar",
-    "AI Engineer",
     "Fullstack AI Engineer",
+    "Backend Engineer",
+    "Product Engineer",
     "Software Engineer",
-    "AI Agents",
-    "Autonomous Agents",
-    "RAG",
-    "LangGraph",
-    "LangChain",
-    "MCP",
-    "SEPHORA",
+    "Sephora",
     "Chittorgarh",
     "Rajasthan",
-    "AI Consulting",
-    "Freelance AI Engineer",
+    "India",
+    "Software Consulting",
+    "Freelance Engineer",
     "TypeScript",
     "Python",
+    "Node.js",
     "Next.js",
+    "System Design",
+    "Automation",
     "Interactive Portfolio",
   ],
   alternates: {
@@ -76,17 +84,26 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Ketan Jakhar · Portfolio",
+    title: SITE_TITLE,
     description: DEFAULT_DESCRIPTION,
     url: SITE_URL,
     siteName: SITE_NAME,
     locale: "en_US",
     type: "website",
+    images: [
+      {
+        url: OG_IMAGE_URL,
+        width: 1200,
+        height: 630,
+        alt: "Ketan Jakhar — Fullstack AI Engineer · Backend, Product & Design",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ketan Jakhar — AI Engineer & Builder",
+    title: SITE_TITLE,
     description: DEFAULT_DESCRIPTION,
+    images: [OG_IMAGE_URL],
   },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,

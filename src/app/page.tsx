@@ -22,12 +22,28 @@ export default function HomePage() {
         <p>Location: {PROFILE.hometown}. Availability: {PROFILE.availabilityDetail}</p>
         <nav aria-label="Portfolio sections">
           <ul>
-            <li><Link href="/about">About Ketan Jakhar — Career, Skills &amp; Impact</Link></li>
-            <li><Link href="/projects">AI Projects &amp; Agent Builds</Link></li>
+            <li><Link href="/about">About Ketan Jakhar — Services, Experience &amp; Skills</Link></li>
+            <li><Link href="/projects">Selected Projects</Link></li>
             <li><Link href="/hobbies">Hobbies &amp; Fun Facts</Link></li>
-            <li><Link href="/contact">Contact for AI Consulting &amp; Freelance</Link></li>
+            <li><Link href="/contact">Contact for Consulting &amp; Freelance</Link></li>
           </ul>
         </nav>
+        <section>
+          <h2>What I can help with</h2>
+          <ul>
+            {PROFILE.services.map((s) => (
+              <li key={s.title}>{s.title} — {s.desc}</li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h2>Selected achievements</h2>
+          <ul>
+            {PROFILE.achievements.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </section>
         <section>
           <h2>Experience</h2>
           <ul>

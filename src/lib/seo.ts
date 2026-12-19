@@ -6,9 +6,11 @@ export const SITE_URL = (
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "Ketan Jakhar";
+export const SITE_TITLE = "Ketan Jakhar · Portfolio";
+export const OG_IMAGE_URL = `${SITE_URL}/opengraph-image`;
 
 export const DEFAULT_DESCRIPTION =
-  "Ketan Jakhar is a Fullstack AI Engineer at Sephora based in Chittorgarh, India, building web applications, backend systems, and practical automation. Available for consulting and freelance work.";
+  "Ketan Jakhar is a Fullstack AI Engineer at Sephora based in Chittorgarh, India. Backend systems, AI & automation, product design, and consulting.";
 
 export function buildPageMetadata({
   title,
@@ -22,37 +24,68 @@ export function buildPageMetadata({
   keywords?: string[];
 }): Metadata {
   const canonicalUrl = `${SITE_URL}${path === "/" ? "" : path}`;
+  const fullTitle = `${title} · ${PROFILE.name}`;
   return {
     title,
     description,
     keywords: [
       "Ketan Jakhar",
-      "AI Engineer",
-      "AI Builder",
       "Fullstack AI Engineer",
-      "AI Agents",
-      "SEPHORA",
+      "Backend Engineer",
+      "Product Engineer",
+      "Sephora",
       "Chittorgarh",
-      "AI Consulting",
-      "Freelance AI Engineer",
+      "India",
+      "Software Consulting",
+      "Freelance Engineer",
       ...keywords,
     ],
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: `${title} | ${PROFILE.name}`,
+      title: fullTitle,
       description,
       url: canonicalUrl,
       siteName: SITE_NAME,
       locale: "en_US",
       type: "website",
+      images: [
+        {
+          url: OG_IMAGE_URL,
+          width: 1200,
+          height: 630,
+          alt: `${PROFILE.name} — ${PROFILE.title}`,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | ${PROFILE.name}`,
+      title: fullTitle,
       description,
+      images: [OG_IMAGE_URL],
     },
+  };
+}
+
+export function buildBreadcrumbData(name: string, path: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: SITE_NAME,
+        item: SITE_URL,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name,
+        item: `${SITE_URL}${path}`,
+      },
+    ],
   };
 }
 
@@ -61,11 +94,13 @@ export function buildStructuredData() {
   const websiteId = `${SITE_URL}/#website`;
   const knowsAbout = Array.from(
     new Set([
-      "AI Agents",
-      "Autonomous AI Agents",
-      "AI Applications",
-      "Fullstack AI Engineering",
+      "Backend Engineering",
+      "API Design",
       "System Design",
+      "Automation",
+      "Web Applications",
+      "Product Design",
+      "Technical Advisory",
       ...SKILL_CATEGORIES.flatMap((cat) => cat.items),
     ])
   );
@@ -77,14 +112,16 @@ export function buildStructuredData() {
         "@type": "Person",
         "@id": personId,
         name: PROFILE.name,
+        alternateName: PROFILE.worldName,
         url: SITE_URL,
+        image: OG_IMAGE_URL,
         jobTitle: "Fullstack AI Engineer",
         description: DEFAULT_DESCRIPTION,
         email: `mailto:${PROFILE.email}`,
         telephone: PROFILE.phone,
         worksFor: {
           "@type": "Organization",
-          name: "SEPHORA",
+          name: "Sephora",
         },
         alumniOf: {
           "@type": "CollegeOrUniversity",
@@ -95,13 +132,30 @@ export function buildStructuredData() {
           name: PROFILE.hometown,
         },
         sameAs: [PROFILE.github, PROFILE.linkedin],
+        hasOccupation: {
+          "@type": "Occupation",
+          name: "Fullstack AI Engineer",
+          occupationLocation: {
+            "@type": "Country",
+            name: "India",
+          },
+          skills: "Backend APIs, TypeScript, Python, Node.js, Next.js, Cloud, Automation, Product UI",
+        },
+        makesOffer: PROFILE.services.map((service) => ({
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: service.title,
+            description: service.desc,
+          },
+        })),
         knowsAbout,
       },
       {
         "@type": "WebSite",
         "@id": websiteId,
         url: SITE_URL,
-        name: SITE_NAME,
+        name: SITE_TITLE,
         description: DEFAULT_DESCRIPTION,
         inLanguage: "en",
         author: { "@id": personId },
@@ -111,8 +165,9 @@ export function buildStructuredData() {
         "@type": "ProfilePage",
         "@id": `${SITE_URL}/#profilepage`,
         url: SITE_URL,
-        name: `${PROFILE.name} — ${PROFILE.title}`,
+        name: SITE_TITLE,
         description: DEFAULT_DESCRIPTION,
+        dateModified: "2026-12-19",
         isPartOf: { "@id": websiteId },
         mainEntity: { "@id": personId },
       },

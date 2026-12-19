@@ -1,15 +1,15 @@
 import type { MetadataRoute } from "next";
-import { DEFAULT_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { DEFAULT_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: SITE_NAME,
+    name: SITE_TITLE,
     short_name: "Ketan Jakhar",
     description: DEFAULT_DESCRIPTION,
     start_url: "/",
     display: "standalone",
-    background_color: "#0b1120",
-    theme_color: "#0f172a",
+    background_color: "#fffcf7",
+    theme_color: "#0b1120",
     icons: [
       {
         src: "/icon.svg",

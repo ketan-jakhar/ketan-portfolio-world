@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
 import PageShell from "@/components/sections/PageShell";
 import ProjectsSection from "@/components/sections/ProjectsSection";
-import { buildPageMetadata } from "@/lib/seo";
+import { buildBreadcrumbData, buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Projects & AI Agent Builds",
+  title: "Projects",
   description:
-    "Explore AI projects and agent builds by Ketan Jakhar — interactive walkable portfolio, Jira bug-triage AI agent, self-syncing RAG documentation engine, and multi-provider voice AI router.",
+    "Selected software projects by Ketan Jakhar, including this interactive walkable portfolio, internal workflow automation, docs search, and voice routing tools.",
   path: "/projects",
-  keywords: ["AI Projects", "Jira Bug Triage Agent", "RAG Documentation", "Voice AI", "Open Source"],
+  keywords: ["Software Projects", "Portfolio", "Automation", "Next.js", "TypeScript", "Python"],
 });
 
 export default function ProjectsPage() {
+  const breadcrumb = buildBreadcrumbData("Projects", "/projects");
   return (
     <PageShell activeHref="/projects">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }}
+      />
       <ProjectsSection />
     </PageShell>
   );

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Ketan Jakhar — AI Engineer & Builder at SEPHORA";
+export const alt = "Ketan Jakhar — Fullstack AI Engineer · Backend, Product & Design";
 export const size = {
   width: 1200,
   height: 630,
@@ -39,7 +39,7 @@ export default function OpenGraphImage() {
               letterSpacing: "0.06em",
             }}
           >
-            NOW @ SEPHORA
+            REMOTE AT SEPHORA
           </div>
           <div
             style={{
@@ -78,7 +78,7 @@ export default function OpenGraphImage() {
               lineHeight: 1.25,
             }}
           >
-            AI Engineer &amp; Builder · Creating AI Agents &amp; AI Apps
+            Fullstack AI Engineer · Backend, Product &amp; Design
           </div>
           <div
             style={{
@@ -89,13 +89,13 @@ export default function OpenGraphImage() {
               color: "#bae6fd",
             }}
           >
-            <span>Autonomous Agents</span>
+            <span>Backend &amp; APIs</span>
             <span>·</span>
-            <span>RAG Pipelines</span>
+            <span>AI &amp; Automation</span>
             <span>·</span>
-            <span>TypeScript &amp; Python</span>
+            <span>Frontend &amp; UI</span>
             <span>·</span>
-            <span>LangGraph &amp; MCP</span>
+            <span>MVPs &amp; Advisory</span>
           </div>
         </div>
 
@@ -111,7 +111,7 @@ export default function OpenGraphImage() {
             color: "#94a3b8",
           }}
         >
-          <span>Ketan Jakhar · Interactive Walkable Portfolio</span>
+          <span>Chittorgarh, India · Interactive Walkable Portfolio</span>
           <span style={{ color: "#38bdf8", fontWeight: 700 }}>
             ketanjakhar.com
           </span>

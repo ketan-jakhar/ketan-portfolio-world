@@ -170,7 +170,10 @@ describe("portfolio data integrity", () => {
     expect(serialized).toContain("Person");
     expect(serialized).toContain("WebSite");
     expect(serialized).toContain("ProfilePage");
-    expect(serialized).toContain("SEPHORA");
+    expect(serialized).toContain("Sephora");
+    expect(serialized).toContain("makesOffer");
+    expect(serialized).toContain("hasOccupation");
+    expect(serialized).toContain("/opengraph-image");
     expect(serialized).toContain("Chittorgarh");
     expect(serialized.toLowerCase()).not.toContain("jaipur");
   });
