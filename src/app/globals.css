@@ -1,0 +1,251 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+html[data-theme="light"] {
+  --font-pixel: var(--font-display), system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  /* Light Mode (Ketan City Day) HUD Tokens */
+  --hud-bg: rgba(255, 252, 246, 0.9);
+  --hud-bg-solid: #fffcf7;
+  --hud-border: rgba(180, 83, 9, 0.36);
+  --hud-text: #1c1917;
+  --hud-muted: #57534e;
+  --hud-title: #9a3412;
+  --hud-cash: #047857;
+  --hud-cash-shadow: rgba(16, 185, 129, 0.25);
+  --hud-shadow: 0 8px 26px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --hud-surface: rgba(241, 245, 249, 0.85);
+  --hud-divider: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="dark"],
+html.dark {
+  /* Dark Mode (Ketan City Night) HUD Tokens */
+  --hud-bg: rgba(11, 16, 29, 0.88);
+  --hud-bg-solid: #0f172a;
+  --hud-border: rgba(56, 189, 248, 0.36);
+  --hud-text: #f8fafc;
+  --hud-muted: #cbd5e1;
+  --hud-title: #fcd34d;
+  --hud-cash: #4ade80;
+  --hud-cash-shadow: rgba(74, 222, 128, 0.38);
+  --hud-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --hud-surface: rgba(30, 41, 59, 0.8);
+  --hud-divider: rgba(148, 163, 184, 0.22);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #0b1120;
+  color: var(--hud-text);
+  font-family: var(--font-body);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+  touch-action: none;
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* GTA-style chamfered royal HUD card (adapts automatically to Light/Day & Dark/Night!) */
+.gta-panel {
+  background: var(--hud-bg);
+  color: var(--hud-text);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid var(--hud-border);
+  box-shadow: var(--hud-shadow);
+  clip-path: polygon(
+    0 8px,
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%
+  );
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.gta-panel-sm {
+  background: var(--hud-bg);
+  color: var(--hud-text);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid var(--hud-border);
+  box-shadow: var(--hud-shadow);
+  border-radius: 6px;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.gta-title {
+  color: var(--hud-title);
+}
+
+.gta-muted {
+  color: var(--hud-muted);
+}
+
+.gta-cash {
+  color: var(--hud-cash);
+  text-shadow: 0 0 12px var(--hud-cash-shadow);
+}
+
+.gta-banner-shadow {
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.85),
+    0 6px 20px rgba(0, 0, 0, 0.7);
+}
+
+.safe-top {
+  padding-top: max(0.625rem, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.safe-left {
+  padding-left: max(0.625rem, env(safe-area-inset-left));
+}
+
+.safe-right {
+  padding-right: max(0.625rem, env(safe-area-inset-right));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: rgba(120, 113, 108, 0.15);
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(180, 83, 9, 0.45);
+  border-radius: 999px;
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 2s ease-in-out infinite;
+}
+
+@keyframes banner-slide {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  12%,
+  82% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+/* Smart responsive HUD switching (treats BOTH narrow portrait AND short landscape phones as mobile!) */
+.desktop-hud-only {
+  display: none;
+}
+.mobile-hud-only {
+  display: flex;
+}
+@media (min-width: 768px) and (min-height: 540px) {
+  .desktop-hud-only {
+    display: block;
+  }
+  .desktop-hud-only-flex {
+    display: flex;
+  }
+  .mobile-hud-only {
+    display: none;
+  }
+}
+.desktop-hud-only-flex {
+  display: none;
+}
+@media (min-width: 768px) and (min-height: 540px) {
+  .desktop-hud-only-flex {
+    display: flex;
+  }
+}
+
+/* Crisp printable CV output — hides game canvas, HUD & overlays on print/Save PDF */
+@media print {
+  html,
+  body {
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  canvas,
+  .no-print {
+    display: none !important;
+  }
+  .print-cv-dialog {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+  }
+  .print-cv-card {
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+  }
+}
+
+.animate-banner-slide {
+  animation: banner-slide 2.8s ease forwards;
+}

@@ -1,0 +1,772 @@
+import * as Phaser from "phaser";
+import { INTERIORS, type InteriorBlueprint } from "@/data/interiors";
+import { TILE_SIZE, type NpcDefinition, type ZoneId } from "@/data/portfolio";
+import { eventBus, type InteractablePayload, type ThemeMode } from "@/game/events";
+import { retroAudio } from "@/game/systems/audio";
+import { findPath, type GridPoint } from "@/game/systems/pathfinding";
+
+const ROOM_SPEED = 116;
+
+function makeLabelStyle(bg = "rgba(15, 23, 42, 0.92)", color = "#f8fafc", size = "8.5px") {
+  return {
+    fontFamily: '"Space Grotesk", Inter, system-ui, -apple-system, sans-serif',
+    fontSize: size,
+    fontStyle: "bold",
+    color,
+    backgroundColor: bg,
+    padding: { x: 5, y: 2.5 },
+    resolution: 3,
+  };
+}
+
+export class InteriorScene extends Phaser.Scene {
+  private blueprint!: InteriorBlueprint;
+  private zoneId: ZoneId = "work";
+  private solidGrid: boolean[][] = [];
+  private player!: Phaser.GameObjects.Sprite;
+  private playerX = 0;
+  private playerY = 0;
+  private facing: "down" | "up" | "left" | "right" = "up";
+  private walkAnimTimer = 0;
+  private walkFrame = 0;
+  private stepSoundTimer = 0;
+
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  private wasd!: Record<"W" | "A" | "S" | "D", Phaser.Input.Keyboard.Key>;
+  private keyShift!: Phaser.Input.Keyboard.Key;
+  private keyE!: Phaser.Input.Keyboard.Key;
+  private keySpace!: Phaser.Input.Keyboard.Key;
+  private keyBack!: Phaser.Input.Keyboard.Key;
+  private joystickVec = { x: 0, y: 0 };
+  private mobileSprint = false;
+  private pausedByModal = false;
+
+  private movePath: GridPoint[] = [];
+  private pathMarker!: Phaser.GameObjects.Arc;
+  private pendingInteractAfterWalk: InteractablePayload | null = null;
+  private stationPrompts: Map<string, Phaser.GameObjects.Text> = new Map();
+  private npcPrompts: Map<string, Phaser.GameObjects.Text> = new Map();
+  private npcSprites: Phaser.GameObjects.Sprite[] = [];
+  private npcAnimTimer = 0;
+  private npcFrame = 0;
+  private exitPrompt!: Phaser.GameObjects.Text;
+  private lastInteractKey = "";
+  private themeOverlay!: Phaser.GameObjects.Rectangle;
+  private motes: { rect: Phaser.GameObjects.Rectangle; vx: number; vy: number }[] = [];
+  private ledDots: Phaser.GameObjects.Rectangle[] = [];
+  private unsubs: (() => void)[] = [];
+
+  constructor() {
+    super("InteriorScene");
+  }
+
+  init(data: { zoneId?: ZoneId }) {
+    this.zoneId = data.zoneId ?? "work";
+    this.blueprint = INTERIORS[this.zoneId] ?? INTERIORS.hub;
+    this.movePath = [];
+    this.pendingInteractAfterWalk = null;
+    this.joystickVec = { x: 0, y: 0 };
+    this.lastInteractKey = "";
+    this.pausedByModal = false;
+  }
+
+  create() {
+    this.unsubs.forEach((u) => u());
+    this.unsubs = [];
+    this.stationPrompts.clear();
+    this.npcPrompts.clear();
+    this.npcSprites = [];
+    this.motes = [];
+    this.ledDots = [];
+
+    const bp = this.blueprint;
+    const roomW = bp.cols * TILE_SIZE;
+    const roomH = bp.rows * TILE_SIZE;
+
+    this.cameras.main.setBackgroundColor("#0b1120");
+    this.cameras.main.setBounds(-360, -200, roomW + 720, roomH + 400);
+    this.cameras.main.setRoundPixels(true);
+
+    this.solidGrid = Array.from({ length: bp.rows }, (_, r) =>
+      Array.from({ length: bp.cols }, (_, c) => {
+        if (r < 2 || r === bp.rows - 1 || c === 0 || c === bp.cols - 1) return true;
+        return false;
+      })
+    );
+    this.solidGrid[bp.exitTile.y][bp.exitTile.x] = false;
+
+    // 1. Distinct Theme-Specific Floor Rendering!
+    this.renderThemedFloor(bp, roomW, roomH);
+
+    // 2. Walls, Windows, Baseboard & Wall Story Decor
+    this.renderWalls(bp, roomW, roomH);
+
+    // 3. Cozy Decor Props & Blinking Server Racks
+    bp.decor.forEach((d) => {
+      const px = d.tileX * TILE_SIZE + TILE_SIZE / 2;
+      const py = d.tileY * TILE_SIZE + TILE_SIZE;
+      const sprite = this.add.image(px, py, `int_${d.prop}`);
+      sprite.setOrigin(0.5, 0.88);
+      sprite.setDepth(py);
+      if (d.solid) this.solidGrid[d.tileY][d.tileX] = true;
+      if (d.prop === "server") {
+        const led = this.add.rectangle(px - 2, py - 12, 2, 2, 0x38bdf8, 1).setDepth(py + 2);
+        this.ledDots.push(led);
+      }
+    });
+
+    // 4. Interactive Stations (Desks, Terminals, Cabinets, Trophies, Chai Bar)
+    bp.stations.forEach((st) => {
+      const sx = st.tileX * TILE_SIZE + TILE_SIZE / 2;
+      const sy = st.tileY * TILE_SIZE + TILE_SIZE / 2;
+      const accentInt = Phaser.Display.Color.HexStringToColor(st.color).color;
+
+      this.add
+        .image(sx, sy + 2, "fx_glow")
+        .setTint(accentInt)
+        .setScale(3.1)
+        .setAlpha(0.28)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(1.8);
+      this.add
+        .circle(sx, sy + 2, 13, accentInt, 0.22)
+        .setStrokeStyle(1.5, accentInt, 0.9)
+        .setDepth(2);
+
+      const sprite = this.add.image(sx, sy + 6, `int_${st.prop}`);
+      sprite.setOrigin(0.5, 0.85);
+      sprite.setDepth(sy + 4);
+      this.solidGrid[st.tileY][st.tileX] = true;
+
+      if (st.prop === "screen") {
+        const led = this.add.rectangle(sx + 7, sy - 6, 2, 2, accentInt, 1).setDepth(sy + 8);
+        this.ledDots.push(led);
+      }
+
+      const nameTag = this.add.text(
+        sx,
+        sy - 17,
+        st.label,
+        makeLabelStyle("rgba(15,23,42,0.92)", st.color, "7.5px")
+      );
+      nameTag.setOrigin(0.5, 1);
+      nameTag.setDepth(900);
+
+      const prompt = this.add.text(sx, sy - 31, "Press E", makeLabelStyle(st.color, "#0f172a", "7.5px"));
+      prompt.setOrigin(0.5, 1);
+      prompt.setVisible(false);
+      prompt.setDepth(920);
+      this.tweens.add({
+        targets: prompt,
+        y: prompt.y - 3,
+        duration: 550,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+      this.stationPrompts.set(st.id, prompt);
+    });
+
+    // 5. Friendly Interactive Indoor NPCs!
+    bp.npcs.forEach((def) => {
+      const nx = def.tileX * TILE_SIZE + TILE_SIZE / 2;
+      const ny = def.tileY * TILE_SIZE + TILE_SIZE;
+      const sprite = this.add.sprite(nx, ny, "npc_bot_0");
+      sprite.setOrigin(0.5, 0.9);
+      sprite.setTint(Phaser.Display.Color.HexStringToColor(def.color).color);
+      sprite.setDepth(ny);
+      this.npcSprites.push(sprite);
+
+      const tag = this.add.text(
+        nx,
+        ny - 22,
+        def.name,
+        makeLabelStyle("rgba(15,23,42,0.88)", "#f8fafc", "6.8px")
+      );
+      tag.setOrigin(0.5, 1);
+      tag.setDepth(900);
+
+      const prompt = this.add.text(
+        nx,
+        ny - 35,
+        "Press E · Talk",
+        makeLabelStyle(def.accent, "#0f172a", "7px")
+      );
+      prompt.setOrigin(0.5, 1);
+      prompt.setVisible(false);
+      prompt.setDepth(920);
+      this.tweens.add({
+        targets: prompt,
+        y: prompt.y - 3,
+        duration: 560,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+      this.npcPrompts.set(def.id, prompt);
+
+      this.tweens.add({
+        targets: sprite,
+        y: ny - 2,
+        duration: 780 + Math.random() * 200,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+    });
+
+    // 6. Glowing South Exit Mat + Wayfinding Runner
+    const ex = bp.exitTile.x * TILE_SIZE + TILE_SIZE / 2;
+    const ey = bp.exitTile.y * TILE_SIZE + TILE_SIZE / 2;
+    this.add
+      .rectangle(ex, ey, TILE_SIZE * 2.1, TILE_SIZE * 0.95, 0x10b981, 0.45)
+      .setStrokeStyle(1.5, 0x6ee7b7, 0.95)
+      .setDepth(2);
+    this.add
+      .text(ex, ey + 11, "EXIT TO CITY", makeLabelStyle("#059669", "#ffffff", "7px"))
+      .setOrigin(0.5, 0)
+      .setDepth(900);
+
+    this.exitPrompt = this.add.text(
+      ex,
+      ey - 16,
+      "Press E · Exit",
+      makeLabelStyle("#10b981", "#052e16", "7.5px")
+    );
+    this.exitPrompt.setOrigin(0.5, 1);
+    this.exitPrompt.setVisible(false);
+    this.exitPrompt.setDepth(920);
+
+    // 7. Ambient Dust Motes / Neon Sparkles
+    for (let i = 0; i < 14; i++) {
+      const m = this.add.rectangle(
+        TILE_SIZE * 2 + Math.random() * (roomW - TILE_SIZE * 4),
+        TILE_SIZE * 2.5 + Math.random() * (roomH - TILE_SIZE * 4),
+        1.5,
+        1.5,
+        bp.theme === "arcade" ? 0xf472b6 : bp.theme === "cyber" ? 0x38bdf8 : 0xfef9c3,
+        0.55
+      );
+      m.setDepth(850);
+      this.motes.push({
+        rect: m,
+        vx: (Math.random() - 0.5) * 6,
+        vy: -3 - Math.random() * 4,
+      });
+    }
+
+    // 8. Click-to-walk Marker & Player
+    this.pathMarker = this.add.circle(0, 0, 6, 0x38bdf8, 0.3);
+    this.pathMarker.setStrokeStyle(1.5, 0x38bdf8, 0.95);
+    this.pathMarker.setVisible(false);
+    this.pathMarker.setDepth(5);
+
+    this.playerX = bp.spawnTile.x * TILE_SIZE + TILE_SIZE / 2;
+    this.playerY = bp.spawnTile.y * TILE_SIZE + TILE_SIZE / 2;
+    this.facing = "up";
+    this.player = this.add.sprite(this.playerX, this.playerY, "player_up_0");
+    this.player.setOrigin(0.5, 0.85);
+    this.player.setDepth(this.playerY);
+
+    this.updateCameraZoom();
+    this.cameras.main.fadeIn(180, 12, 16, 28);
+
+    this.themeOverlay = this.add.rectangle(0, 0, 4000, 4000, 0x090d1f, 0);
+    this.themeOverlay.setScrollFactor(0);
+    this.themeOverlay.setDepth(9999);
+    const initialTheme: ThemeMode =
+      typeof document !== "undefined" && document.documentElement.dataset.theme === "dark"
+        ? "dark"
+        : "light";
+    this.applyTheme(initialTheme);
+
+    this.setupInputs();
+    this.setupEventBridge();
+    this.scale.on("resize", this.updateCameraZoom, this);
+
+    eventBus.emit("interior:changed", this.zoneId);
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.unsubs.forEach((u) => u());
+      this.unsubs = [];
+      this.tweens.killAll();
+      this.scale.off("resize", this.updateCameraZoom, this);
+    });
+  }
+
+  private renderThemedFloor(bp: InteriorBlueprint, roomW: number, roomH: number) {
+    for (let r = 2; r < bp.rows - 1; r++) {
+      for (let c = 1; c < bp.cols - 1; c++) {
+        const col = (r + c) % 2 === 0 ? bp.floorHex : bp.floorAltHex;
+        this.add
+          .rectangle(
+            c * TILE_SIZE + TILE_SIZE / 2,
+            r * TILE_SIZE + TILE_SIZE / 2,
+            TILE_SIZE,
+            TILE_SIZE,
+            col
+          )
+          .setDepth(0);
+
+        if (bp.theme === "cyber" || bp.theme === "office") {
+          this.add.rectangle(c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + 0.5, TILE_SIZE, 0.5, 0x38bdf8, 0.09).setDepth(0.5);
+          this.add.rectangle(c * TILE_SIZE + 0.5, r * TILE_SIZE + TILE_SIZE / 2, 0.5, TILE_SIZE, 0x38bdf8, 0.09).setDepth(0.5);
+        } else if (bp.theme === "loft" || bp.theme === "lounge") {
+          this.add.rectangle(c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + 0.5, TILE_SIZE, 0.7, 0x451a03, 0.14).setDepth(0.5);
+        } else if (bp.theme === "concierge") {
+          this.add.rectangle(c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + 0.5, TILE_SIZE, 0.6, 0x64748b, 0.14).setDepth(0.5);
+        }
+      }
+    }
+
+    // Center Carpet / Architectural Zone Layouts — unmistakably DIFFERENT per building!
+    if (bp.theme === "loft") {
+      // Warm cozy woven rug + hearth glow near north wall
+      this.add.rectangle(roomW / 2, roomH * 0.54, roomW - TILE_SIZE * 7, roomH - TILE_SIZE * 6.5, 0x0284c7, 0.2).setStrokeStyle(1.5, 0x38bdf8, 0.55).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 6.5, TILE_SIZE * 10.5, TILE_SIZE * 6, TILE_SIZE * 3, 0xf59e0b, 0.22).setStrokeStyle(1, 0xfbbf24, 0.55).setDepth(1.1);
+      // Warm amber fireplace glow in north center
+      this.add.image(roomW / 2, TILE_SIZE * 2.2, "fx_glow").setTint(0xfb923c).setScale(4, 2.2).setAlpha(0.32).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.6);
+    } else if (bp.theme === "office") {
+      // Clean glass corporate office pods for Ketan's 5 companies!
+      this.add.rectangle(TILE_SIZE * 6.5, TILE_SIZE * 5.5, TILE_SIZE * 6, TILE_SIZE * 3.8, 0xec4899, 0.14).setStrokeStyle(1.5, 0xf472b6, 0.6).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 14.5, TILE_SIZE * 5.5, TILE_SIZE * 6, TILE_SIZE * 3.8, 0x8b5cf6, 0.14).setStrokeStyle(1.5, 0xa78bfa, 0.6).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 22.5, TILE_SIZE * 5.5, TILE_SIZE * 6, TILE_SIZE * 3.8, 0xf97316, 0.14).setStrokeStyle(1.5, 0xfb923c, 0.6).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 9.5, TILE_SIZE * 11.4, TILE_SIZE * 6, TILE_SIZE * 3.4, 0x10b981, 0.14).setStrokeStyle(1.5, 0x34d399, 0.55).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 19.5, TILE_SIZE * 11.4, TILE_SIZE * 6, TILE_SIZE * 3.4, 0x14b8a6, 0.14).setStrokeStyle(1.5, 0x2dd4bf, 0.55).setDepth(1);
+      // Translucent glass cubicle divider strips between executive pods
+      this.add.rectangle(TILE_SIZE * 10.5, TILE_SIZE * 5.5, 3, TILE_SIZE * 3.4, 0xbae6fd, 0.45).setDepth(3);
+      this.add.rectangle(TILE_SIZE * 18.6, TILE_SIZE * 5.5, 3, TILE_SIZE * 3.4, 0xbae6fd, 0.45).setDepth(3);
+    } else if (bp.theme === "cyber") {
+      // Glowing cyan matrix circuit bus lines connecting ALL 9 terminals to the central podium!
+      this.add.rectangle(roomW / 2, TILE_SIZE * 5.5, TILE_SIZE * 20, 2.5, 0x38bdf8, 0.55).setDepth(1.2);
+      this.add.rectangle(roomW / 2, TILE_SIZE * 10.5, TILE_SIZE * 18, 2.5, 0x34d399, 0.55).setDepth(1.2);
+      this.add.rectangle(roomW / 2, TILE_SIZE * 8.6, 2.5, TILE_SIZE * 6.4, 0xfbbf24, 0.5).setDepth(1.2);
+      this.add.circle(roomW / 2, TILE_SIZE * 12.5, 36, 0x0284c7, 0.22).setStrokeStyle(2, 0x38bdf8, 0.75).setDepth(1.1);
+    } else if (bp.theme === "gallery") {
+      // Sleek minimalist art-museum skylights & spotlight floor ovals
+      this.add.rectangle(roomW / 2, roomH * 0.4, roomW - TILE_SIZE * 7, TILE_SIZE * 2.2, 0xe0f2fe, 0.1).setStrokeStyle(1, 0xbae6fd, 0.35).setDepth(1);
+      this.add.rectangle(roomW / 2, roomH * 0.66, TILE_SIZE * 15, TILE_SIZE * 2.6, 0x0f172a, 0.25).setStrokeStyle(1, 0x64748b, 0.5).setDepth(1);
+    } else if (bp.theme === "arcade") {
+      // Vibrant retro neon double-frame dancefloor!
+      this.add.rectangle(roomW / 2, roomH * 0.52, roomW - TILE_SIZE * 5, roomH - TILE_SIZE * 5.2, 0x311042, 0.52).setStrokeStyle(2.5, 0xec4899, 0.9).setDepth(1);
+      this.add.rectangle(roomW / 2, roomH * 0.52, roomW - TILE_SIZE * 7.5, roomH - TILE_SIZE * 7.5, 0x0f172a, 0.35).setStrokeStyle(1.5, 0x38bdf8, 0.8).setDepth(1.1);
+      // Glowing retro grid stripes across center
+      for (let gx = 6; gx <= bp.cols - 6; gx += 4) {
+        this.add.rectangle(gx * TILE_SIZE, roomH * 0.52, 1.5, roomH - TILE_SIZE * 7.6, 0xec4899, 0.28).setDepth(1.2);
+      }
+    } else if (bp.theme === "library") {
+      // Grand collegiate crimson & gold carpet runner + study alcove rugs
+      this.add.rectangle(roomW / 2, roomH * 0.56, TILE_SIZE * 3.8, roomH - TILE_SIZE * 5, 0x991b1b, 0.45).setStrokeStyle(2, 0xfbbf24, 0.8).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 6.5, TILE_SIZE * 9.5, TILE_SIZE * 5, TILE_SIZE * 3.5, 0x7f1d1d, 0.25).setStrokeStyle(1, 0xfbbf24, 0.45).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 18.5, TILE_SIZE * 9.5, TILE_SIZE * 5, TILE_SIZE * 3.5, 0x7f1d1d, 0.25).setStrokeStyle(1, 0xfbbf24, 0.45).setDepth(1);
+    } else if (bp.theme === "lounge") {
+      // Warm cafe timber floor with round glowing string-light ambiance & cozy rug
+      this.add.rectangle(roomW / 2, roomH * 0.54, roomW - TILE_SIZE * 7, roomH - TILE_SIZE * 6.2, 0xea580c, 0.2).setStrokeStyle(1.5, 0xfb923c, 0.6).setDepth(1);
+      // Warm cafe overhead string-light orbs along ceiling line
+      for (let lx = 4; lx <= bp.cols - 4; lx += 3) {
+        this.add.circle(lx * TILE_SIZE, TILE_SIZE * 2.5, 2.5, 0xfde047, 0.9).setDepth(450);
+        this.add.image(lx * TILE_SIZE, TILE_SIZE * 2.5, "fx_glow").setTint(0xfbbf24).setScale(1.4).setAlpha(0.28).setBlendMode(Phaser.BlendModes.ADD).setDepth(1.9);
+      }
+    } else {
+      // Bright modern waterfront concierge lobby with emerald carpet & panoramic glass glow!
+      this.add.rectangle(roomW / 2, roomH * 0.56, TILE_SIZE * 4.2, roomH - TILE_SIZE * 5, 0x059669, 0.32).setStrokeStyle(1.5, 0x34d399, 0.8).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 6.5, TILE_SIZE * 8.5, TILE_SIZE * 4.8, TILE_SIZE * 3.2, 0x0284c7, 0.14).setStrokeStyle(1, 0x38bdf8, 0.45).setDepth(1);
+      this.add.rectangle(TILE_SIZE * 18.5, TILE_SIZE * 8.5, TILE_SIZE * 4.8, TILE_SIZE * 3.2, 0xf59e0b, 0.14).setStrokeStyle(1, 0xfbbf24, 0.45).setDepth(1);
+    }
+  }
+
+  private renderWalls(bp: InteriorBlueprint, roomW: number, roomH: number) {
+    this.add.rectangle(roomW / 2, TILE_SIZE, roomW, TILE_SIZE * 2, bp.wallHex).setDepth(1);
+    this.add.rectangle(roomW / 2, 4, roomW, 8, bp.wallTopHex).setDepth(2);
+    // Crisp wall-floor baseboard & shadow
+    this.add.rectangle(roomW / 2, TILE_SIZE * 2 + 3, roomW - TILE_SIZE * 2, 6, 0x000000, 0.22).setDepth(1.2);
+    this.add.rectangle(roomW / 2, TILE_SIZE * 2 - 1, roomW - TILE_SIZE * 2, 2, 0xf8fafc, 0.24).setDepth(1.5);
+
+    // Bottom wall frame with doorway gap
+    for (let c = 0; c < bp.cols; c++) {
+      if (c === bp.exitTile.x) continue;
+      this.add
+        .rectangle(c * TILE_SIZE + TILE_SIZE / 2, (bp.rows - 1) * TILE_SIZE + TILE_SIZE / 2, TILE_SIZE, TILE_SIZE, bp.wallTopHex)
+        .setDepth(1);
+    }
+    this.add.rectangle(TILE_SIZE / 2, roomH / 2, TILE_SIZE, roomH, bp.wallTopHex).setDepth(1);
+    this.add.rectangle(roomW - TILE_SIZE / 2, roomH / 2, TILE_SIZE, roomH, bp.wallTopHex).setDepth(1);
+
+    // North-wall windows tailored per building architecture!
+    if (bp.theme === "concierge") {
+      // Wide floor-to-ceiling panoramic waterfront glass
+      this.add.rectangle(roomW * 0.24, TILE_SIZE, 64, 18, 0x38bdf8, 0.42).setStrokeStyle(1.5, 0xe0f2fe, 0.9).setDepth(2);
+      this.add.rectangle(roomW * 0.76, TILE_SIZE, 64, 18, 0x38bdf8, 0.42).setStrokeStyle(1.5, 0xe0f2fe, 0.9).setDepth(2);
+    } else if (bp.theme === "arcade") {
+      // Glowing retro neon wall stripes instead of office windows
+      this.add.rectangle(roomW / 2, TILE_SIZE * 0.35, roomW - TILE_SIZE * 2, 3, 0xec4899, 0.9).setDepth(2);
+      this.add.rectangle(roomW / 2, TILE_SIZE * 1.85, roomW - TILE_SIZE * 2, 2.5, 0x38bdf8, 0.9).setDepth(2);
+    } else {
+      [3.5, bp.cols - 3.5].forEach((wx) => {
+        this.add
+          .rectangle(wx * TILE_SIZE, TILE_SIZE, 28, 14, bp.theme === "cyber" ? 0x0ea5e9 : 0x38bdf8, 0.36)
+          .setStrokeStyle(1.5, 0xf8fafc, 0.8)
+          .setDepth(2);
+      });
+    }
+
+    // Thematic wall artwork
+    if (bp.theme === "office" || bp.theme === "cyber" || bp.theme === "gallery") {
+      this.add.image(roomW * 0.28, TILE_SIZE + 1, "int_whiteboard").setOrigin(0.5).setDepth(2.5);
+      this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_whiteboard").setOrigin(0.5).setDepth(2.5);
+    } else if (bp.theme !== "arcade") {
+      this.add.image(roomW * 0.28, TILE_SIZE + 1, "int_plaque").setOrigin(0.5).setDepth(2.5);
+      this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_plaque").setOrigin(0.5).setDepth(2.5);
+    }
+
+    // Room Header Banner cleanly centered on north wall (zero overlap with station labels!)
+    this.add
+      .text(roomW / 2, TILE_SIZE - 1, bp.title.toUpperCase(), makeLabelStyle("rgba(15,23,42,0.92)", "#ffffff", "9px"))
+      .setOrigin(0.5)
+      .setDepth(500);
+    this.add
+      .text(roomW / 2, TILE_SIZE * 2 + 8, bp.subtitle, makeLabelStyle("rgba(15,23,42,0.68)", "#e2e8f0", "5.8px"))
+      .setOrigin(0.5)
+      .setDepth(4);
+  }
+
+  private setupInputs() {
+    if (!this.input.keyboard) return;
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.wasd = {
+      W: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
+      A: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
+      S: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
+      D: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
+    };
+    this.keyShift = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+    this.keyE = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.keySpace = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    this.keyBack = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.BACKSPACE);
+
+    const isTyping = () => {
+      const el = document.activeElement;
+      return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA");
+    };
+    this.keyE.on("down", () => {
+      if (!isTyping()) this.tryInteract();
+    });
+    this.keySpace.on("down", () => {
+      if (!isTyping()) this.tryInteract();
+    });
+    this.keyBack.on("down", () => {
+      if (!this.pausedByModal && !isTyping()) this.exitToCity();
+    });
+
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      if (this.pausedByModal) return;
+      if (pointer.event && pointer.event.target !== this.game.canvas) return;
+
+      const worldPt = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      const tx = Math.floor(worldPt.x / TILE_SIZE);
+      const ty = Math.floor(worldPt.y / TILE_SIZE);
+
+      this.pendingInteractAfterWalk = null;
+      let goal: GridPoint = { x: tx, y: ty };
+
+      const clickedStation = this.blueprint.stations.find(
+        (s) => Math.hypot(s.tileX - tx, s.tileY - ty) <= 1.3
+      );
+      const clickedNpc = this.blueprint.npcs.find(
+        (n) => Math.hypot(n.tileX - tx, n.tileY - ty) <= 1.3
+      );
+
+      if (clickedStation) {
+        goal = { x: clickedStation.tileX, y: clickedStation.tileY + 1 };
+        this.pendingInteractAfterWalk = {
+          kind: "station",
+          id: clickedStation.id,
+          label: clickedStation.prompt,
+          station: clickedStation,
+        };
+      } else if (clickedNpc) {
+        goal = { x: clickedNpc.tileX, y: clickedNpc.tileY + 1 };
+        this.pendingInteractAfterWalk = {
+          kind: "npc",
+          id: clickedNpc.id,
+          label: `Talk to ${clickedNpc.name}`,
+          npc: clickedNpc,
+        };
+      } else if (Math.hypot(this.blueprint.exitTile.x - tx, this.blueprint.exitTile.y - ty) <= 1.4) {
+        goal = { ...this.blueprint.exitTile };
+        this.pendingInteractAfterWalk = { kind: "exit", id: "exit", label: "Exit to Ketan City" };
+      }
+
+      const start: GridPoint = {
+        x: Math.floor(this.playerX / TILE_SIZE),
+        y: Math.floor(this.playerY / TILE_SIZE),
+      };
+      this.movePath = findPath(start, goal, this.blueprint.cols, this.blueprint.rows, (x, y) =>
+        this.isWalkable(x, y)
+      );
+      if (this.movePath.length > 0) {
+        const last = this.movePath[this.movePath.length - 1];
+        this.pathMarker.setPosition(last.x * TILE_SIZE + TILE_SIZE / 2, last.y * TILE_SIZE + TILE_SIZE / 2);
+        this.pathMarker.setVisible(true);
+        retroAudio.click();
+      }
+    });
+  }
+
+  private setupEventBridge() {
+    this.unsubs.push(
+      eventBus.on("world:exitBuilding", () => this.exitToCity()),
+      eventBus.on("world:teleport", (zoneId) => {
+        this.scene.start("WorldScene", { spawnZoneId: zoneId });
+      }),
+      eventBus.on("world:setTheme", (theme) => this.applyTheme(theme)),
+      eventBus.on("world:triggerInteract", () => this.tryInteract()),
+      eventBus.on("world:setJoystick", (vec) => {
+        this.joystickVec = vec;
+        if (Math.hypot(vec.x, vec.y) > 0.15) {
+          this.movePath = [];
+          this.pendingInteractAfterWalk = null;
+          this.pathMarker.setVisible(false);
+        }
+      }),
+      eventBus.on("world:setSprint", (active) => {
+        this.mobileSprint = active;
+      }),
+      eventBus.on("world:pause", (paused) => {
+        this.pausedByModal = paused;
+      })
+    );
+  }
+
+  private applyTheme(theme: ThemeMode) {
+    if (theme === "light") {
+      this.themeOverlay.setFillStyle(0xffffff, 0);
+      this.cameras.main.setBackgroundColor("#1e293b");
+    } else {
+      this.themeOverlay.setFillStyle(0x090d1f, 0.24);
+      this.cameras.main.setBackgroundColor("#020617");
+    }
+  }
+
+  private updateCameraZoom() {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const roomW = this.blueprint.cols * TILE_SIZE;
+    const roomH = this.blueprint.rows * TILE_SIZE;
+    const isDesktopHud = w >= 768 && h >= 540;
+    const leftPad = isDesktopHud ? 286 : 16;
+    const rightPad = isDesktopHud ? 228 : 16;
+    const topPad = isDesktopHud ? 22 : 96;
+    const bottomPad = isDesktopHud ? 76 : 120;
+    const usableW = Math.max(240, w - leftPad - rightPad);
+    const usableH = Math.max(200, h - topPad - bottomPad);
+    const fitZoom = Math.min(usableW / roomW, usableH / roomH);
+    // Keep spacious rooms comfortably readable & panoramic on desktop, smooth-follow on mobile!
+    const zoom = isDesktopHud ? Math.max(1.2, Math.min(2.15, fitZoom)) : Math.max(1.55, Math.min(2.2, fitZoom * 1.15));
+    this.cameras.main.setZoom(zoom);
+    if (isDesktopHud) {
+      const safeCenterX = leftPad + usableW / 2;
+      const safeCenterY = topPad + usableH / 2;
+      this.cameras.main.stopFollow();
+      this.cameras.main.centerOn(
+        roomW / 2 - (safeCenterX - w / 2) / zoom,
+        roomH / 2 - (safeCenterY - h / 2) / zoom
+      );
+    } else if (this.player) {
+      this.cameras.main.startFollow(this.player, true, 0.16, 0.16);
+      this.cameras.main.centerOn(this.player.x, this.player.y);
+    }
+  }
+
+  private isWalkable(tx: number, ty: number): boolean {
+    if (tx < 0 || ty < 0 || tx >= this.blueprint.cols || ty >= this.blueprint.rows) return false;
+    return !this.solidGrid[ty][tx];
+  }
+
+  private canOccupy(wx: number, wy: number): boolean {
+    const r = 4.2;
+    return [
+      [wx - r, wy - 2],
+      [wx + r, wy - 2],
+      [wx - r, wy + 2],
+      [wx + r, wy + 2],
+    ].every(([x, y]) => this.isWalkable(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE)));
+  }
+
+  private findNearest(): InteractablePayload | null {
+    const ptx = this.playerX / TILE_SIZE;
+    const pty = this.playerY / TILE_SIZE;
+
+    for (const st of this.blueprint.stations) {
+      if (Math.hypot(st.tileX + 0.5 - ptx, st.tileY + 0.5 - pty) < 2.1) {
+        return { kind: "station", id: st.id, label: st.prompt, station: st };
+      }
+    }
+
+    for (const n of this.blueprint.npcs) {
+      if (Math.hypot(n.tileX + 0.5 - ptx, n.tileY + 0.5 - pty) < 1.9) {
+        return { kind: "npc", id: n.id, label: `Talk to ${n.name}`, npc: n as NpcDefinition };
+      }
+    }
+
+    const ex = this.blueprint.exitTile.x + 0.5;
+    const ey = this.blueprint.exitTile.y + 0.5;
+    if (Math.hypot(ex - ptx, ey - pty) < 1.65) {
+      return { kind: "exit", id: "exit", label: "Exit to Ketan City" };
+    }
+    return null;
+  }
+
+  private tryInteract() {
+    if (this.pausedByModal) return;
+    const near = this.findNearest();
+    if (!near) return;
+    if (near.kind === "exit") {
+      this.exitToCity();
+      return;
+    }
+    retroAudio.interact();
+    if (near.station?.action.kind === "chai") {
+      retroAudio.chai();
+      eventBus.emit("chai:drunk");
+      return;
+    }
+    eventBus.emit("interact:triggered", near);
+  }
+
+  private exitToCity() {
+    retroAudio.warp();
+    this.cameras.main.fadeOut(140, 12, 16, 28);
+    this.time.delayedCall(140, () => {
+      eventBus.emit("interior:changed", null);
+      this.scene.start("WorldScene", { spawnZoneId: this.zoneId });
+    });
+  }
+
+  update(_time: number, deltaMs: number) {
+    const dt = Math.min(deltaMs / 1000, 0.05);
+    const roomW = this.blueprint.cols * TILE_SIZE;
+    const roomH = this.blueprint.rows * TILE_SIZE;
+
+    // Gentle indoor NPC animation
+    this.npcAnimTimer += dt;
+    if (this.npcAnimTimer > 0.55) {
+      this.npcAnimTimer = 0;
+      this.npcFrame = 1 - this.npcFrame;
+      this.npcSprites.forEach((s) => s.setTexture(`npc_bot_${this.npcFrame}`));
+    }
+
+    // Floating dust motes / arcade sparkles
+    for (const m of this.motes) {
+      m.rect.x += m.vx * dt;
+      m.rect.y += m.vy * dt;
+      if (m.rect.y < TILE_SIZE * 2.2) {
+        m.rect.y = roomH - TILE_SIZE * 1.5;
+        m.rect.x = TILE_SIZE * 2 + Math.random() * (roomW - TILE_SIZE * 4);
+      }
+    }
+    if (Math.random() < dt * 2.5) {
+      this.ledDots.forEach((led) => led.setAlpha(Math.random() < 0.35 ? 0.35 : 1));
+    }
+
+    if (this.pausedByModal) return;
+
+    let vx = 0;
+    let vy = 0;
+    if (this.cursors) {
+      if (this.cursors.left.isDown || this.wasd.A.isDown) vx -= 1;
+      if (this.cursors.right.isDown || this.wasd.D.isDown) vx += 1;
+      if (this.cursors.up.isDown || this.wasd.W.isDown) vy -= 1;
+      if (this.cursors.down.isDown || this.wasd.S.isDown) vy += 1;
+    }
+
+    if (vx !== 0 || vy !== 0) {
+      this.movePath = [];
+      this.pendingInteractAfterWalk = null;
+      this.pathMarker.setVisible(false);
+    } else if (Math.hypot(this.joystickVec.x, this.joystickVec.y) > 0.14) {
+      vx = this.joystickVec.x;
+      vy = this.joystickVec.y;
+    } else if (this.movePath.length > 0) {
+      const next = this.movePath[0];
+      const tx = next.x * TILE_SIZE + TILE_SIZE / 2;
+      const ty = next.y * TILE_SIZE + TILE_SIZE / 2;
+      const dx = tx - this.playerX;
+      const dy = ty - this.playerY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 4) {
+        this.movePath.shift();
+        if (this.movePath.length === 0) {
+          this.pathMarker.setVisible(false);
+          if (this.pendingInteractAfterWalk) {
+            const p = this.pendingInteractAfterWalk;
+            this.pendingInteractAfterWalk = null;
+            if (p.kind === "exit") {
+              this.exitToCity();
+              return;
+            }
+            retroAudio.interact();
+            if (p.station?.action.kind === "chai") {
+              retroAudio.chai();
+              eventBus.emit("chai:drunk");
+            } else {
+              eventBus.emit("interact:triggered", p);
+            }
+          }
+        }
+      } else {
+        vx = dx / dist;
+        vy = dy / dist;
+      }
+    }
+
+    if (Math.hypot(vx, vy) > 0.05) {
+      const mag = Math.hypot(vx, vy);
+      if (mag > 1) {
+        vx /= mag;
+        vy /= mag;
+      }
+      const speed = ROOM_SPEED * (this.keyShift?.isDown || this.mobileSprint ? 1.48 : 1);
+      const nextX = this.playerX + vx * speed * dt;
+      const nextY = this.playerY + vy * speed * dt;
+      if (this.canOccupy(nextX, this.playerY)) this.playerX = nextX;
+      if (this.canOccupy(this.playerX, nextY)) this.playerY = nextY;
+
+      this.player.setPosition(this.playerX, this.playerY);
+      this.player.setDepth(this.playerY);
+
+      if (Math.abs(vx) > Math.abs(vy)) this.facing = vx > 0 ? "right" : "left";
+      else this.facing = vy > 0 ? "down" : "up";
+
+      this.walkAnimTimer += dt;
+      if (this.walkAnimTimer > 0.13) {
+        this.walkAnimTimer = 0;
+        this.walkFrame = (this.walkFrame + 1) % 4;
+      }
+      this.stepSoundTimer += dt;
+      if (this.stepSoundTimer > 0.28) {
+        this.stepSoundTimer = 0;
+        retroAudio.step();
+      }
+    } else {
+      this.walkFrame = 0;
+    }
+
+    this.player.setTexture(`player_${this.facing}_${this.walkFrame}`);
+
+    const near = this.findNearest();
+    this.stationPrompts.forEach((txt, id) => {
+      txt.setVisible(near?.kind === "station" && near.id === id);
+    });
+    this.npcPrompts.forEach((txt, id) => {
+      txt.setVisible(near?.kind === "npc" && near.id === id);
+    });
+    this.exitPrompt.setVisible(near?.kind === "exit");
+
+    const nearKey = near ? `${near.kind}:${near.id}` : "";
+    if (nearKey !== this.lastInteractKey) {
+      this.lastInteractKey = nearKey;
+      eventBus.emit("interact:available", near);
+    }
+  }
+}
