@@ -1,18 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Bug, Cpu, Gamepad2, Play, RotateCcw, Trophy, Zap } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Anchor,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Crown,
+  Flame,
+  Gamepad2,
+  Heart,
+  Moon,
+  Play,
+  RotateCcw,
+  Star,
+  Sun,
+  Trophy,
+  Zap,
+} from "lucide-react";
 
-type GameTab = "bugs" | "kafka" | "match";
-
-const MATCH_PAIRS: { id: string; a: string; b: string; color: string }[] = [
-  { id: "rag", a: "RAG · DashClicks", b: "95% Acc", color: "#a78bfa" },
-  { id: "kafka", a: "Kafka · UnTrade", b: "600x", color: "#34d399" },
-  { id: "cqrs", a: "CQRS · UnTrade", b: "5s→200ms", color: "#38bdf8" },
-  { id: "sephora", a: "Jira Bot", b: "Sephora", color: "#f472b6" },
-  { id: "untrade", a: "UnTrade (Zelta)", b: "$4M+", color: "#fbbf24" },
-  { id: "engagex", a: "EngagexAI", b: "+80% · RPlan", color: "#fb923c" },
-];
+export type GameTab = "snake" | "bricks" | "match";
 
 function getHighScore(key: string): number {
   if (typeof window === "undefined") return 0;
@@ -32,231 +40,128 @@ function setHighScore(key: string, val: number) {
   }
 }
 
-/** 1. Bug Squasher — Tap/click runaway P1 Jira bugs before the 20s sprint ends! */
-function BugSquasherGame() {
-  const [running, setRunning] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(20);
-  const [score, setScore] = useState(0);
-  const [best, setBest] = useState(0);
-  const [activeCell, setActiveCell] = useState<number | null>(null);
-  const [isGolden, setIsGolden] = useState(false);
+/** 1. Classic Snake — Keyboard (Arrows/WASD) + Mobile Touch D-Pad */
+const SNAKE_COLS = 16;
+const SNAKE_ROWS = 14;
+type Dir = { x: number; y: number };
+type Cell = { x: number; y: number };
 
-  useEffect(() => {
-    setBest(getHighScore("ketan-best-bugs"));
-  }, []);
-
-  useEffect(() => {
-    if (!running) return;
-    const timer = window.setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          setRunning(false);
-          setActiveCell(null);
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
-    const spawner = window.setInterval(() => {
-      setActiveCell(Math.floor(Math.random() * 9));
-      setIsGolden(Math.random() < 0.2);
-    }, 680);
-    return () => {
-      window.clearInterval(timer);
-      window.clearInterval(spawner);
-    };
-  }, [running]);
-
-  useEffect(() => {
-    if (!running && timeLeft === 0 && score > best) {
-      setBest(score);
-      setHighScore("ketan-best-bugs", score);
-    }
-  }, [best, running, score, timeLeft]);
-
-  const start = () => {
-    setScore(0);
-    setTimeLeft(20);
-    setActiveCell(Math.floor(Math.random() * 9));
-    setIsGolden(false);
-    setRunning(true);
-  };
-
-  const hit = (idx: number) => {
-    if (!running || idx !== activeCell) return;
-    setScore((s) => s + (isGolden ? 3 : 1));
-    setActiveCell(Math.floor(Math.random() * 9));
-    setIsGolden(Math.random() < 0.22);
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-3 font-mono-code">
-          <span>Score: <strong className="text-emerald-600 dark:text-emerald-400">{score}</strong></span>
-          <span>Time: <strong className="text-amber-600 dark:text-amber-300">{timeLeft}s</strong></span>
-          <span className="inline-flex items-center gap-1 opacity-80">
-            <Trophy className="w-3.5 h-3.5 text-amber-500" /> Best: {best}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={start}
-          className="px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-pixel text-[10px] inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          {running ? <RotateCcw className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-          {running ? "RESTART" : timeLeft === 0 ? "PLAY AGAIN" : "START"}
-        </button>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2.5 max-w-xs mx-auto">
-        {Array.from({ length: 9 }).map((_, idx) => {
-          const active = running && activeCell === idx;
-          return (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => hit(idx)}
-              aria-label={active ? "Zap Jira bug" : "Empty slot"}
-              className={`h-20 rounded-xl border-2 flex flex-col items-center justify-center transition-transform cursor-pointer select-none ${
-                active
-                  ? isGolden
-                    ? "bg-amber-400/25 border-amber-400 scale-105 shadow-[0_0_16px_rgba(251,191,36,0.45)]"
-                    : "bg-pink-500/20 border-pink-500 scale-105 shadow-[0_0_16px_rgba(244,114,182,0.45)]"
-                  : "bg-stone-500/10 dark:bg-slate-900/70 border-stone-400/25 dark:border-slate-700"
-              }`}
-            >
-              {active && (
-                <>
-                  {isGolden ? (
-                    <Zap className="w-7 h-7 text-amber-400" />
-                  ) : (
-                    <Bug className="w-7 h-7 text-pink-500" />
-                  )}
-                  <span className="font-pixel text-[9px] mt-1">
-                    {isGolden ? "AI +3" : "BUG +1"}
-                  </span>
-                </>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      <p className="text-center text-xs gta-muted">
-        Inspired by Ketan&apos;s automated TypeScript/Node.js Jira bug-triage agent at Sephora.
-      </p>
-    </div>
-  );
+function randomFood(snake: Cell[]): Cell {
+  const occupied = new Set(snake.map((s) => `${s.x},${s.y}`));
+  for (let i = 0; i < 100; i++) {
+    const x = Math.floor(Math.random() * SNAKE_COLS);
+    const y = Math.floor(Math.random() * SNAKE_ROWS);
+    if (!occupied.has(`${x},${y}`)) return { x, y };
+  }
+  return { x: 0, y: 0 };
 }
 
-/** 2. Kafka Packet Catch — Move collector (touch/mouse/arrows) to catch green packets & dodge 5s red timeouts! */
-function KafkaCatchGame() {
+function SnakeGame() {
   const [running, setRunning] = useState(false);
+  const [gameOver, setGameOver] = useState(false);
+  const [snake, setSnake] = useState<Cell[]>([
+    { x: 7, y: 7 },
+    { x: 6, y: 7 },
+    { x: 5, y: 7 },
+  ]);
+  const [food, setFood] = useState<Cell>({ x: 11, y: 7 });
   const [score, setScore] = useState(0);
-  const [lives, setLives] = useState(3);
   const [best, setBest] = useState(0);
-  const [basketX, setBasketX] = useState(50);
-  const [items, setItems] = useState<{ id: number; x: number; y: number; bad: boolean; speed: number }[]>([]);
-  const areaRef = useRef<HTMLDivElement>(null);
-  const nextId = useRef(1);
-  const basketRef = useRef(50);
+
+  const dirRef = useRef<Dir>({ x: 1, y: 0 });
+  const nextDirRef = useRef<Dir>({ x: 1, y: 0 });
+  const foodRef = useRef<Cell>({ x: 11, y: 7 });
 
   useEffect(() => {
-    setBest(getHighScore("ketan-best-kafka"));
+    setBest(getHighScore("arcade-best-snake"));
   }, []);
 
-  useEffect(() => {
-    basketRef.current = basketX;
-  }, [basketX]);
+  const changeDir = useCallback((d: Dir) => {
+    const cur = dirRef.current;
+    if (d.x === -cur.x && d.y === -cur.y) return;
+    nextDirRef.current = d;
+  }, []);
 
   useEffect(() => {
     if (!running) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
-        if (e.key === "ArrowLeft") e.preventDefault();
-        setBasketX((x) => Math.max(8, x - 9));
-      } else if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
-        if (e.key === "ArrowRight") e.preventDefault();
-        setBasketX((x) => Math.min(92, x + 9));
+      const k = e.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
+        e.preventDefault();
       }
+      if (k === "arrowup" || k === "w") changeDir({ x: 0, y: -1 });
+      else if (k === "arrowdown" || k === "s") changeDir({ x: 0, y: 1 });
+      else if (k === "arrowleft" || k === "a") changeDir({ x: -1, y: 0 });
+      else if (k === "arrowright" || k === "d") changeDir({ x: 1, y: 0 });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [running]);
+  }, [running, changeDir]);
 
   useEffect(() => {
     if (!running) return;
-    const spawner = window.setInterval(() => {
-      setItems((prev) => [
-        ...prev,
-        {
-          id: nextId.current++,
-          x: 8 + Math.random() * 84,
-          y: 0,
-          bad: Math.random() < 0.28,
-          speed: 2.2 + Math.random() * 1.4,
-        },
-      ]);
-    }, 620);
-
-    const loop = window.setInterval(() => {
-      setItems((prev) => {
-        const next: typeof prev = [];
-        for (const it of prev) {
-          const ny = it.y + it.speed;
-          const caught = ny >= 80 && ny <= 94 && Math.abs(it.x - basketRef.current) < 12;
-          if (caught) {
-            if (it.bad) {
-              setLives((l) => {
-                if (l <= 1) setRunning(false);
-                return Math.max(0, l - 1);
-              });
-            } else {
-              setScore((s) => s + 10);
-            }
-            continue;
-          }
-          if (ny < 100) next.push({ ...it, y: ny });
+    const speedMs = Math.max(85, 165 - Math.floor(score / 3) * 10);
+    const id = window.setInterval(() => {
+      dirRef.current = nextDirRef.current;
+      const d = dirRef.current;
+      setSnake((prev) => {
+        const head = { x: prev[0].x + d.x, y: prev[0].y + d.y };
+        const hitWall =
+          head.x < 0 || head.y < 0 || head.x >= SNAKE_COLS || head.y >= SNAKE_ROWS;
+        const hitSelf = prev.some((s) => s.x === head.x && s.y === head.y);
+        if (hitWall || hitSelf) {
+          setRunning(false);
+          setGameOver(true);
+          return prev;
+        }
+        const ate = head.x === foodRef.current.x && head.y === foodRef.current.y;
+        const next = [head, ...(ate ? prev : prev.slice(0, -1))];
+        if (ate) {
+          const nf = randomFood(next);
+          foodRef.current = nf;
+          setFood(nf);
+          setScore((sc) => {
+            const ns = sc + 1;
+            setBest((b) => {
+              if (ns > b) {
+                setHighScore("arcade-best-snake", ns);
+                return ns;
+              }
+              return b;
+            });
+            return ns;
+          });
         }
         return next;
       });
-    }, 45);
-
-    return () => {
-      window.clearInterval(spawner);
-      window.clearInterval(loop);
-    };
-  }, [running]);
-
-  useEffect(() => {
-    if (!running && lives === 0 && score > best) {
-      setBest(score);
-      setHighScore("ketan-best-kafka", score);
-    }
-  }, [best, lives, running, score]);
+    }, speedMs);
+    return () => window.clearInterval(id);
+  }, [running, score]);
 
   const start = () => {
+    const init: Cell[] = [
+      { x: 7, y: 7 },
+      { x: 6, y: 7 },
+      { x: 5, y: 7 },
+    ];
+    const nf = randomFood(init);
+    dirRef.current = { x: 1, y: 0 };
+    nextDirRef.current = { x: 1, y: 0 };
+    foodRef.current = nf;
+    setSnake(init);
+    setFood(nf);
     setScore(0);
-    setLives(3);
-    setItems([]);
-    setBasketX(50);
+    setGameOver(false);
     setRunning(true);
-  };
-
-  const moveByPointer = (clientX: number) => {
-    const rect = areaRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const pct = ((clientX - rect.left) / rect.width) * 100;
-    setBasketX(Math.max(8, Math.min(92, pct)));
   };
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-3 font-mono-code">
-          <span>Events: <strong className="text-emerald-600 dark:text-emerald-400">{score}</strong></span>
-          <span>Lives: <strong className="text-rose-500">{"♥".repeat(lives)}{"♡".repeat(3 - lives)}</strong></span>
+          <span>
+            Score: <strong className="text-emerald-600 dark:text-emerald-400">{score}</strong>
+          </span>
           <span className="inline-flex items-center gap-1 opacity-80">
             <Trophy className="w-3.5 h-3.5 text-amber-500" /> Best: {best}
           </span>
@@ -267,73 +172,414 @@ function KafkaCatchGame() {
           className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-pixel text-[10px] inline-flex items-center gap-1.5 cursor-pointer"
         >
           {running ? <RotateCcw className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-          {running ? "RESTART" : lives === 0 ? "PLAY AGAIN" : "START"}
+          {running ? "RESTART" : gameOver ? "PLAY AGAIN" : "START"}
         </button>
       </div>
 
       <div
-        ref={areaRef}
-        onPointerMove={(e) => {
-          if (running && (e.buttons > 0 || e.pointerType === "touch")) moveByPointer(e.clientX);
-        }}
-        onPointerDown={(e) => running && moveByPointer(e.clientX)}
-        className="relative h-56 rounded-xl border border-emerald-500/40 bg-slate-950 overflow-hidden touch-none select-none cursor-ew-resize"
+        className="relative mx-auto w-full max-w-[360px] rounded-xl border-2 border-emerald-500/40 bg-slate-950 overflow-hidden select-none shadow-inner"
+        style={{ aspectRatio: `${SNAKE_COLS} / ${SNAKE_ROWS}` }}
       >
+        <div
+          className="w-full h-full grid"
+          style={{
+            gridTemplateColumns: `repeat(${SNAKE_COLS}, 1fr)`,
+            gridTemplateRows: `repeat(${SNAKE_ROWS}, 1fr)`,
+          }}
+        >
+          {Array.from({ length: SNAKE_COLS * SNAKE_ROWS }).map((_, idx) => {
+            const x = idx % SNAKE_COLS;
+            const y = Math.floor(idx / SNAKE_COLS);
+            const isHead = snake[0].x === x && snake[0].y === y;
+            const isBody = !isHead && snake.some((s) => s.x === x && s.y === y);
+            const isFood = food.x === x && food.y === y;
+            return (
+              <div
+                key={idx}
+                className="border-[0.5px] border-slate-900/50 flex items-center justify-center"
+              >
+                {(isHead || isBody) && (
+                  <div
+                    className={`w-[86%] h-[86%] rounded-sm ${
+                      isHead ? "bg-lime-300 shadow-[0_0_8px_#a3e635]" : "bg-emerald-500"
+                    }`}
+                  />
+                )}
+                {isFood && (
+                  <div className="w-[70%] h-[70%] rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]" />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
         {!running && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 text-white text-center px-4 z-10">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 text-white text-center px-4">
             <p className="font-pixel text-sm text-emerald-400">
-              {lives === 0 ? `STREAM OVER · ${score} PTS` : "UNTRADE · KAFKA 600x STREAM"}
+              {gameOver ? `GAME OVER · ${score}` : "CLASSIC SNAKE"}
             </p>
             <p className="text-xs text-slate-300 mt-1">
-              Catch green <strong>200ms</strong> packets · Dodge red <strong>5s</strong> timeouts!
+              <span className="hidden sm:inline">Use Arrow keys or WASD to steer.</span>
+              <span className="sm:hidden">Use the directional pad below.</span>
             </p>
           </div>
         )}
-
-        {items.map((it) => (
-          <div
-            key={it.id}
-            style={{ left: `${it.x}%`, top: `${it.y}%` }}
-            className={`absolute -translate-x-1/2 px-1.5 py-0.5 rounded font-mono-code text-[9px] font-bold shadow ${
-              it.bad
-                ? "bg-rose-500 text-white"
-                : "bg-emerald-400 text-slate-950"
-            }`}
-          >
-            {it.bad ? "5s" : "200ms"}
-          </div>
-        ))}
-
-        {/* Player Consumer Collector */}
-        <div
-          style={{ left: `${basketX}%` }}
-          className="absolute bottom-3 -translate-x-1/2 w-20 h-6 rounded-md bg-sky-500 border-2 border-white flex items-center justify-center font-pixel text-[8px] text-slate-950 shadow-[0_0_12px_#38bdf8]"
-        >
-          CONSUMER
-        </div>
       </div>
 
-      <p className="text-center text-xs gta-muted">
-        Inspired by Ketan&apos;s UnTrade (ZeltaLabs) Kafka &amp; CQRS systems. Drag / tap or use Left/Right arrows.
-      </p>
+      {/* Touch-friendly directional pad */}
+      <div className="flex flex-col items-center gap-1 pt-0.5 sm:hidden">
+        <button
+          type="button"
+          onClick={() => changeDir({ x: 0, y: -1 })}
+          aria-label="Move up"
+          className="w-10 h-10 rounded-lg bg-slate-800 text-white flex items-center justify-center active:bg-emerald-600"
+        >
+          <ArrowUp className="w-4 h-4" />
+        </button>
+        <div className="flex gap-1">
+          <button
+            type="button"
+            onClick={() => changeDir({ x: -1, y: 0 })}
+            aria-label="Move left"
+            className="w-10 h-10 rounded-lg bg-slate-800 text-white flex items-center justify-center active:bg-emerald-600"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => changeDir({ x: 0, y: 1 })}
+            aria-label="Move down"
+            className="w-10 h-10 rounded-lg bg-slate-800 text-white flex items-center justify-center active:bg-emerald-600"
+          >
+            <ArrowDown className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => changeDir({ x: 1, y: 0 })}
+            aria-label="Move right"
+            className="w-10 h-10 rounded-lg bg-slate-800 text-white flex items-center justify-center active:bg-emerald-600"
+          >
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
 
-/** 3. AI Stack Match — Memory card game pairing Ketan's real technologies & production metrics! */
-function StackMatchGame() {
+/** 2. Classic Brick Breaker — Smooth HTML5 Canvas with touch/mouse/arrow paddle */
+const BRICK_ROWS = 4;
+const BRICK_COLS = 7;
+const BRICK_COLORS = ["#f43f5e", "#f59e0b", "#38bdf8", "#34d399"];
+
+function BrickBreakerGame() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [running, setRunning] = useState(false);
+  const [score, setScore] = useState(0);
+  const [lives, setLives] = useState(3);
+  const [best, setBest] = useState(0);
+  const [status, setStatus] = useState<"idle" | "won" | "lost">("idle");
+
+  const stateRef = useRef({
+    paddleX: 140,
+    paddleW: 72,
+    ballX: 180,
+    ballY: 195,
+    vx: 2.6,
+    vy: -2.9,
+    bricks: [] as { x: number; y: number; w: number; h: number; color: string; alive: boolean }[],
+    score: 0,
+    lives: 3,
+    leftHeld: false,
+    rightHeld: false,
+  });
+
+  useEffect(() => {
+    setBest(getHighScore("arcade-best-bricks"));
+  }, []);
+
+  const buildBricks = () => {
+    const arr: { x: number; y: number; w: number; h: number; color: string; alive: boolean }[] = [];
+    const padX = 12;
+    const gap = 6;
+    const bw = (360 - padX * 2 - gap * (BRICK_COLS - 1)) / BRICK_COLS;
+    for (let r = 0; r < BRICK_ROWS; r++) {
+      for (let c = 0; c < BRICK_COLS; c++) {
+        arr.push({
+          x: padX + c * (bw + gap),
+          y: 26 + r * 20,
+          w: bw,
+          h: 14,
+          color: BRICK_COLORS[r % BRICK_COLORS.length],
+          alive: true,
+        });
+      }
+    }
+    return arr;
+  };
+
+  const drawFrame = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const st = stateRef.current;
+
+    ctx.fillStyle = "#090d1f";
+    ctx.fillRect(0, 0, 360, 240);
+
+    // Bricks
+    for (const b of st.bricks) {
+      if (!b.alive) continue;
+      ctx.fillStyle = b.color;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      ctx.fillRect(b.x, b.y, b.w, 3);
+    }
+
+    // Paddle
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(st.paddleX, 220, st.paddleW, 9);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(st.paddleX + 6, 222, st.paddleW - 12, 4);
+
+    // Ball
+    ctx.beginPath();
+    ctx.arc(st.ballX, st.ballY, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#fde047";
+    ctx.fill();
+  }, []);
+
+  useEffect(() => {
+    stateRef.current.bricks = buildBricks();
+    drawFrame();
+  }, [drawFrame]);
+
+  useEffect(() => {
+    if (!running) return;
+    const onDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        stateRef.current.leftHeld = true;
+      } else if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        stateRef.current.rightHeld = true;
+      }
+    };
+    const onUp = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+        stateRef.current.leftHeld = false;
+      } else if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+        stateRef.current.rightHeld = false;
+      }
+    };
+    window.addEventListener("keydown", onDown);
+    window.addEventListener("keyup", onUp);
+
+    let raf = 0;
+    const tick = () => {
+      const st = stateRef.current;
+      if (st.leftHeld) st.paddleX = Math.max(4, st.paddleX - 5.2);
+      if (st.rightHeld) st.paddleX = Math.min(356 - st.paddleW, st.paddleX + 5.2);
+
+      st.ballX += st.vx;
+      st.ballY += st.vy;
+
+      if (st.ballX < 6 || st.ballX > 354) st.vx *= -1;
+      if (st.ballY < 6) st.vy *= -1;
+
+      // Paddle bounce
+      if (
+        st.vy > 0 &&
+        st.ballY >= 214 &&
+        st.ballY <= 228 &&
+        st.ballX >= st.paddleX - 4 &&
+        st.ballX <= st.paddleX + st.paddleW + 4
+      ) {
+        const hitOffset = (st.ballX - (st.paddleX + st.paddleW / 2)) / (st.paddleW / 2);
+        st.vx = hitOffset * 3.8;
+        st.vy = -Math.abs(st.vy);
+      }
+
+      // Brick collisions
+      let remaining = 0;
+      for (const b of st.bricks) {
+        if (!b.alive) continue;
+        remaining++;
+        if (
+          st.ballX + 5 > b.x &&
+          st.ballX - 5 < b.x + b.w &&
+          st.ballY + 5 > b.y &&
+          st.ballY - 5 < b.y + b.h
+        ) {
+          b.alive = false;
+          remaining--;
+          st.vy *= -1;
+          st.score += 10;
+          setScore(st.score);
+          setBest((prev) => {
+            if (st.score > prev) {
+              setHighScore("arcade-best-bricks", st.score);
+              return st.score;
+            }
+            return prev;
+          });
+          break;
+        }
+      }
+
+      if (remaining === 0) {
+        drawFrame();
+        setStatus("won");
+        setRunning(false);
+        return;
+      }
+
+      if (st.ballY > 246) {
+        st.lives -= 1;
+        setLives(st.lives);
+        if (st.lives <= 0) {
+          drawFrame();
+          setStatus("lost");
+          setRunning(false);
+          return;
+        }
+        st.ballX = 180;
+        st.ballY = 195;
+        st.vx = (Math.random() < 0.5 ? -1 : 1) * 2.6;
+        st.vy = -2.9;
+      }
+
+      drawFrame();
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onDown);
+      window.removeEventListener("keyup", onUp);
+    };
+  }, [running, drawFrame]);
+
+  const start = () => {
+    stateRef.current = {
+      paddleX: 144,
+      paddleW: 72,
+      ballX: 180,
+      ballY: 195,
+      vx: (Math.random() < 0.5 ? -1 : 1) * 2.6,
+      vy: -2.9,
+      bricks: buildBricks(),
+      score: 0,
+      lives: 3,
+      leftHeld: false,
+      rightHeld: false,
+    };
+    setScore(0);
+    setLives(3);
+    setStatus("idle");
+    drawFrame();
+    setRunning(true);
+  };
+
+  const movePointer = (clientX: number) => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = ((clientX - rect.left) / rect.width) * 360;
+    stateRef.current.paddleX = Math.max(
+      4,
+      Math.min(356 - stateRef.current.paddleW, x - stateRef.current.paddleW / 2)
+    );
+    if (!running) drawFrame();
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-3 font-mono-code">
+          <span>
+            Score: <strong className="text-sky-600 dark:text-sky-400">{score}</strong>
+          </span>
+          <span>
+            Lives:{" "}
+            <strong className="text-rose-500">
+              {"♥".repeat(lives)}
+              {"♡".repeat(Math.max(0, 3 - lives))}
+            </strong>
+          </span>
+          <span className="inline-flex items-center gap-1 opacity-80">
+            <Trophy className="w-3.5 h-3.5 text-amber-500" /> Best: {best}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={start}
+          className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-pixel text-[10px] inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          {running ? <RotateCcw className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+          {running ? "RESTART" : status !== "idle" ? "PLAY AGAIN" : "START"}
+        </button>
+      </div>
+
+      <div className="relative mx-auto w-full max-w-[380px] rounded-xl border-2 border-sky-500/40 overflow-hidden bg-slate-950 touch-none select-none">
+        <canvas
+          ref={canvasRef}
+          width={360}
+          height={240}
+          onPointerMove={(e) => {
+            if (e.buttons > 0 || e.pointerType === "mouse" || e.pointerType === "touch") {
+              movePointer(e.clientX);
+            }
+          }}
+          onPointerDown={(e) => movePointer(e.clientX)}
+          className="w-full h-auto block cursor-ew-resize"
+        />
+        {!running && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 text-white text-center px-4">
+            <p className="font-pixel text-sm text-sky-400">
+              {status === "won"
+                ? `YOU WIN! · ${score}`
+                : status === "lost"
+                ? `GAME OVER · ${score}`
+                : "BRICK BREAKER"}
+            </p>
+            <p className="text-xs text-slate-300 mt-1">
+              Move paddle with mouse, touch, or Left/Right arrow keys.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 3. Classic Memory Card Match — Universal icons, zero project branding */
+const MEMORY_ICONS = [
+  { id: "sun", label: "Sun", color: "#f59e0b", Icon: Sun },
+  { id: "moon", label: "Moon", color: "#818cf8", Icon: Moon },
+  { id: "star", label: "Star", color: "#eab308", Icon: Star },
+  { id: "heart", label: "Heart", color: "#f43f5e", Icon: Heart },
+  { id: "zap", label: "Bolt", color: "#38bdf8", Icon: Zap },
+  { id: "crown", label: "Crown", color: "#fbbf24", Icon: Crown },
+  { id: "flame", label: "Flame", color: "#fb923c", Icon: Flame },
+  { id: "anchor", label: "Anchor", color: "#2dd4bf", Icon: Anchor },
+];
+
+function MemoryMatchGame() {
   interface Card {
     uid: string;
     pairId: string;
-    text: string;
     color: string;
+    label: string;
+    Icon: typeof Sun;
   }
 
   const buildDeck = (): Card[] => {
     const deck: Card[] = [];
-    MATCH_PAIRS.forEach((p) => {
-      deck.push({ uid: `${p.id}-a`, pairId: p.id, text: p.a, color: p.color });
-      deck.push({ uid: `${p.id}-b`, pairId: p.id, text: p.b, color: p.color });
+    MEMORY_ICONS.forEach((it) => {
+      deck.push({ uid: `${it.id}-1`, pairId: it.id, color: it.color, label: it.label, Icon: it.Icon });
+      deck.push({ uid: `${it.id}-2`, pairId: it.id, color: it.color, label: it.label, Icon: it.Icon });
     });
     return deck.sort(() => Math.random() - 0.5);
   };
@@ -342,19 +588,34 @@ function StackMatchGame() {
   const [flipped, setFlipped] = useState<string[]>([]);
   const [matched, setMatched] = useState<string[]>([]);
   const [moves, setMoves] = useState(0);
+  const [bestMoves, setBestMoves] = useState(0);
+
+  useEffect(() => {
+    setBestMoves(getHighScore("arcade-best-match"));
+  }, []);
 
   const flip = (card: Card) => {
-    if (flipped.length === 2 || flipped.includes(card.uid) || matched.includes(card.pairId)) return;
+    if (flipped.length === 2 || flipped.includes(card.uid) || matched.includes(card.pairId)) {
+      return;
+    }
     const next = [...flipped, card.uid];
     setFlipped(next);
     if (next.length === 2) {
-      setMoves((m) => m + 1);
+      const nextMoves = moves + 1;
+      setMoves(nextMoves);
       const first = cards.find((c) => c.uid === next[0])!;
       if (first.pairId === card.pairId) {
-        setMatched((ms) => [...ms, card.pairId]);
+        const nextMatched = [...matched, card.pairId];
+        setMatched(nextMatched);
         setFlipped([]);
+        if (nextMatched.length === MEMORY_ICONS.length) {
+          if (bestMoves === 0 || nextMoves < bestMoves) {
+            setBestMoves(nextMoves);
+            setHighScore("arcade-best-match", nextMoves);
+          }
+        }
       } else {
-        window.setTimeout(() => setFlipped([]), 650);
+        window.setTimeout(() => setFlipped([]), 620);
       }
     }
   };
@@ -366,19 +627,31 @@ function StackMatchGame() {
     setMoves(0);
   };
 
-  const won = matched.length === MATCH_PAIRS.length;
+  const won = matched.length === MEMORY_ICONS.length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="font-mono-code">
-          Pairs: <strong className="text-sky-600 dark:text-sky-400">{matched.length}/{MATCH_PAIRS.length}</strong>{" "}
-          · Moves: <strong>{moves}</strong>
+        <div className="flex items-center gap-3 font-mono-code">
+          <span>
+            Pairs:{" "}
+            <strong className="text-pink-600 dark:text-pink-400">
+              {matched.length}/{MEMORY_ICONS.length}
+            </strong>
+          </span>
+          <span>
+            Moves: <strong>{moves}</strong>
+          </span>
+          {bestMoves > 0 && (
+            <span className="inline-flex items-center gap-1 opacity-80">
+              <Trophy className="w-3.5 h-3.5 text-amber-500" /> Best: {bestMoves}
+            </span>
+          )}
         </div>
         <button
           type="button"
           onClick={reset}
-          className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-pixel text-[10px] inline-flex items-center gap-1.5 cursor-pointer"
+          className="px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-pixel text-[10px] inline-flex items-center gap-1.5 cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           SHUFFLE
@@ -387,49 +660,47 @@ function StackMatchGame() {
 
       {won && (
         <div className="rounded-lg bg-emerald-500/15 border border-emerald-500/40 p-2.5 text-center text-xs font-pixel text-emerald-700 dark:text-emerald-300">
-          🎉 ALL MATCHED IN {moves} MOVES! YOU KNOW KETAN&apos;S STACK!
+          All pairs matched in {moves} moves!
         </div>
       )}
 
-      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-2 max-w-[360px] mx-auto">
         {cards.map((c) => {
           const isOpen = flipped.includes(c.uid) || matched.includes(c.pairId);
+          const Icon = c.Icon;
           return (
             <button
               key={c.uid}
               type="button"
               onClick={() => flip(c)}
+              aria-label={isOpen ? c.label : "Hidden card"}
               style={isOpen ? { borderColor: c.color } : undefined}
-              className={`h-16 rounded-lg border-2 font-pixel text-[10px] px-1 flex items-center justify-center text-center transition-all cursor-pointer ${
+              className={`h-16 rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer ${
                 isOpen
-                  ? "bg-white dark:bg-slate-900 shadow-sm"
-                  : "bg-slate-800 dark:bg-slate-800 border-slate-600 text-slate-400 hover:border-sky-400"
+                  ? "bg-white dark:bg-slate-900 shadow-sm scale-[1.02]"
+                  : "bg-slate-800 border-slate-600 text-slate-400 hover:border-amber-400"
               }`}
             >
               {isOpen ? (
-                <span style={{ color: c.color }}>{c.text}</span>
+                <Icon className="w-7 h-7" style={{ color: c.color }} />
               ) : (
-                <Cpu className="w-5 h-5 opacity-60" />
+                <span className="font-pixel text-sm opacity-45">?</span>
               )}
             </button>
           );
         })}
       </div>
-
-      <p className="text-center text-xs gta-muted">
-        Pair each system or product with its real production impact from Ketan&apos;s CV.
-      </p>
     </div>
   );
 }
 
-export default function MiniGamesHub({ initialTab = "bugs" }: { initialTab?: GameTab }) {
+export default function MiniGamesHub({ initialTab = "snake" }: { initialTab?: GameTab }) {
   const [tab, setTab] = useState<GameTab>(initialTab);
 
   const tabs: { id: GameTab; label: string; color: string }[] = [
-    { id: "bugs", label: "Bug Squasher", color: "#f472b6" },
-    { id: "kafka", label: "Kafka Catch", color: "#34d399" },
-    { id: "match", label: "AI Stack Match", color: "#38bdf8" },
+    { id: "snake", label: "Snake", color: "#34d399" },
+    { id: "bricks", label: "Brick Breaker", color: "#38bdf8" },
+    { id: "match", label: "Memory Match", color: "#f472b6" },
   ];
 
   return (
@@ -453,9 +724,9 @@ export default function MiniGamesHub({ initialTab = "bugs" }: { initialTab?: Gam
         ))}
       </div>
 
-      {tab === "bugs" && <BugSquasherGame />}
-      {tab === "kafka" && <KafkaCatchGame />}
-      {tab === "match" && <StackMatchGame />}
+      {tab === "snake" && <SnakeGame />}
+      {tab === "bricks" && <BrickBreakerGame />}
+      {tab === "match" && <MemoryMatchGame />}
     </div>
   );
 }

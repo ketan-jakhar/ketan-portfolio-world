@@ -1,39 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3a5f"/>
+      <stop offset="55%" stop-color="#162447"/>
+      <stop offset="100%" stop-color="#2a1f3d"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f5c8a0"/>
+      <stop offset="100%" stop-color="#c8824e"/>
+    </linearGradient>
     <clipPath id="r">
-      <rect width="24" height="24" rx="4"/>
+      <rect width="32" height="32" rx="7"/>
     </clipPath>
   </defs>
   <g clip-path="url(#r)">
-    <rect width="24" height="24" fill="#0f172a"/>
-    <rect x="0" y="17" width="24" height="7" fill="#1e293b"/>
-    <rect x="3" y="2" width="18" height="18" fill="#1e293b"/>
-    <rect x="4" y="3" width="16" height="16" fill="#28354c"/>
-    <!-- Dark hoodie with cyan accent -->
-    <rect x="4" y="17" width="16" height="7" fill="#0f172a"/>
-    <rect x="6" y="16" width="12" height="8" fill="#1e293b"/>
-    <rect x="8" y="16" width="8" height="2" fill="#38bdf8"/>
-    <rect x="10" y="18" width="4" height="6" fill="#0ea5e9"/>
-    <!-- Neck & face -->
-    <rect x="10" y="14" width="4" height="3" fill="#d69e72"/>
-    <rect x="7" y="7" width="10" height="8" fill="#eab68a"/>
-    <rect x="8" y="6" width="8" height="9" fill="#f0c097"/>
-    <rect x="7" y="12" width="1" height="2" fill="#d69e72"/>
-    <rect x="16" y="12" width="1" height="2" fill="#d69e72"/>
-    <!-- Hair -->
-    <rect x="6" y="5" width="12" height="3" fill="#1f1d2b"/>
-    <rect x="7" y="3" width="10" height="3" fill="#1f1d2b"/>
-    <rect x="6" y="7" width="2" height="3" fill="#1f1d2b"/>
-    <rect x="16" y="7" width="2" height="2" fill="#1f1d2b"/>
-    <rect x="9" y="4" width="3" height="1" fill="#3f3856"/>
-    <!-- Eyes, smile & side tech earpiece -->
-    <rect x="9" y="9" width="2" height="1" fill="#1f1d2b"/>
-    <rect x="13" y="9" width="2" height="1" fill="#1f1d2b"/>
-    <rect x="9" y="10" width="2" height="2" fill="#0f172a"/>
-    <rect x="13" y="10" width="2" height="2" fill="#0f172a"/>
-    <rect x="9" y="10" width="1" height="1" fill="#ffffff"/>
-    <rect x="13" y="10" width="1" height="1" fill="#ffffff"/>
-    <rect x="10" y="13" width="4" height="1" fill="#8c4a3c"/>
-    <rect x="5" y="9" width="2" height="3" fill="#38bdf8"/>
+    <rect width="32" height="32" fill="url(#bg)"/>
+    <circle cx="5.5" cy="8" r="2.2" fill="#fde047" opacity="0.22"/>
+    <circle cx="26.5" cy="6.5" r="1.8" fill="#38bdf8" opacity="0.22"/>
+    <!-- Signature midnight-obsidian hero jacket + golden-amber trim + cream tee -->
+    <rect x="3.5" y="21.8" width="25" height="12.2" rx="8" fill="#111827"/>
+    <path d="M11.6 21.5h8.8l-1.8 10.5h-5.2z" fill="#faf8f5"/>
+    <path d="M11.2 22l2 9.5M20.8 22l-2 9.5" stroke="#f59e0b" stroke-width="1.25"/>
+    <path d="M13.2 22.2Q16 25 18.8 22.2" stroke="#e2e8f0" stroke-width="0.7" fill="none"/>
+    <!-- Neck, ears & warm face -->
+    <rect x="13" y="18" width="6" height="4.8" rx="2" fill="#c68655"/>
+    <circle cx="8.9" cy="14.3" r="1.7" fill="#d99b6c"/>
+    <circle cx="23.1" cy="14.3" r="1.7" fill="#d99b6c"/>
+    <rect x="9" y="8.2" width="14" height="12.2" rx="5.2" fill="url(#skin)"/>
+    <ellipse cx="11.6" cy="15.8" rx="1.7" ry="1" fill="#f4725e" opacity="0.18"/>
+    <ellipse cx="20.4" cy="15.8" rx="1.7" ry="1" fill="#f4725e" opacity="0.18"/>
+    <!-- Tapered fade & modern textured swept quiff -->
+    <rect x="8.4" y="9.2" width="1.5" height="3.4" rx="0.7" fill="#27272a"/>
+    <rect x="22.1" y="9.2" width="1.5" height="3.4" rx="0.7" fill="#27272a"/>
+    <path d="M8.5 10.6Q7.4 6.2 10.4 4.2L12.2 2.7Q15.2 1.6 17.5 3.1L19.6 2.4Q23.2 3.6 23.6 7.2Q23.9 9.4 22.8 10.8L22.1 9.0Q18.6 7.0 14.2 8.2Q11.4 8.8 9.6 10.6Z" fill="#14141d"/>
+    <path d="M11.2 5.8Q14.5 3.6 18.2 4.2M15.5 6.2Q18.6 4.8 21.3 6.0" stroke="#52525b" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <!-- Expressive brows, lively eyes with catchlights & warm smile -->
+    <path d="M11.0 11.7Q12.6 11.0 14.2 11.5M17.8 11.5Q19.4 11.0 21.0 11.7" stroke="#1c1917" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <ellipse cx="12.6" cy="13.6" rx="1.55" ry="1.25" fill="#f8fafc"/>
+    <ellipse cx="19.4" cy="13.6" rx="1.55" ry="1.25" fill="#f8fafc"/>
+    <circle cx="12.75" cy="13.65" r="1.05" fill="#1e1b18"/>
+    <circle cx="19.25" cy="13.65" r="1.05" fill="#1e1b18"/>
+    <circle cx="13.15" cy="13.15" r="0.42" fill="#ffffff"/>
+    <circle cx="19.65" cy="13.15" r="0.42" fill="#ffffff"/>
+    <path d="M13.8 17.5Q16.1 19.0 18.4 17.3" stroke="#6c3424" stroke-width="1.15" fill="none" stroke-linecap="round"/>
   </g>
 </svg>

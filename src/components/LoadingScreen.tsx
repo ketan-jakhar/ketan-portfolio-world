@@ -23,7 +23,8 @@ export default function LoadingScreen() {
           <div className="h-full w-2/3 bg-gradient-to-r from-amber-600 via-orange-500 to-sky-500 animate-pulse" />
         </div>
         <p className="text-[11px] text-stone-600 dark:text-slate-400">
-          Arrow Keys / WASD on Desktop · Virtual Joystick on Mobile
+          <span className="hidden md:inline">Arrow Keys / WASD to Move · Click to Walk</span>
+          <span className="md:hidden">Use the Joystick &amp; Tap to Explore</span>
         </p>
       </div>
     </div>

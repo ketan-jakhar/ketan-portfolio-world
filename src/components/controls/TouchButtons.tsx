@@ -40,7 +40,7 @@ export default function TouchButtons() {
         >
           <Zap className="w-5 h-5" />
         </button>
-        <span className="mt-1 font-pixel text-[8px] text-slate-200/80 drop-shadow">
+        <span className="mt-1 px-1.5 py-0.5 rounded bg-slate-950/65 font-pixel text-[8px] text-slate-100">
           RUN
         </span>
       </div>
@@ -68,7 +68,7 @@ export default function TouchButtons() {
           )}
           <span className="font-pixel text-[9px] leading-none mt-0.5">A</span>
         </button>
-        <span className="mt-1 font-pixel text-[8px] text-slate-200/80 drop-shadow">
+        <span className="mt-1 px-1.5 py-0.5 rounded bg-slate-950/65 font-pixel text-[8px] text-slate-100">
           {canInteract ? "OPEN" : "ACT"}
         </span>
       </div>

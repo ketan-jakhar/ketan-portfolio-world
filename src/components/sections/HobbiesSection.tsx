@@ -52,7 +52,7 @@ export default function HobbiesSection() {
               PLAY MINI GAMES
             </h3>
             <p className="text-xs opacity-85">
-              Bug Squasher (Jira Agent), Kafka Packet Catch &amp; AI Stack Match — playable on mobile &amp; desktop!
+              Snake, Brick Breaker &amp; Memory Match — playable on mobile &amp; desktop!
             </p>
           </div>
         </div>

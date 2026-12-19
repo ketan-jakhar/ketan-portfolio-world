@@ -12,6 +12,7 @@ import {
 import { INTERIORS } from "@/data/interiors";
 import { buildWorldMap } from "@/game/systems/mapData";
 import { buildStructuredData, SITE_URL } from "@/lib/seo";
+import { validateContact, buildMailtoHref } from "@/lib/contact";
 
 describe("portfolio data integrity", () => {
   it("celebrates Chittorgarh hometown with zero Jaipur mentions", () => {
@@ -62,32 +63,93 @@ describe("portfolio data integrity", () => {
     expect(kafkaMetric?.company).toContain("UnTrade");
   });
 
-  it("maps every single one of the 9 skill domains to its own Skills Lab terminal", () => {
-    const skillStations = INTERIORS.skills.stations
+  it("maps every single one of the 9 skill domains across Skills Lab floors", () => {
+    const allSkillStations = [
+      ...INTERIORS.skills.stations,
+      ...(INTERIORS.skills.upperFloor?.stations ?? []),
+    ]
       .filter((s) => s.action.kind === "skill")
       .map((s) => (s.action as { kind: "skill"; categoryId: string }).categoryId);
     for (const cat of SKILL_CATEGORIES) {
-      expect(skillStations).toContain(cat.id);
+      expect(allSkillStations).toContain(cat.id);
     }
   });
 
   it("blocks entire building footprints and rear alleys so player never walks behind buildings", () => {
     const map = buildWorldMap();
     for (const b of map.buildings) {
-      // Every single tile of the rendered building must be solid
       for (let r = b.tileY; r < b.tileY + b.h; r++) {
         for (let c = b.tileX; c < b.tileX + b.w; c++) {
           expect(map.solidGrid[r][c]).toBe(true);
         }
       }
-      if (b.zoneId === "contact") {
-        expect(map.solidGrid[41][b.doorX]).toBe(true);
+      if (b.doorY < b.tileY) {
+        expect(map.solidGrid[b.tileY + b.h][b.doorX]).toBe(true);
       } else {
         expect(map.solidGrid[b.tileY - 1][b.doorX]).toBe(true);
       }
       // Doorway mat itself must always remain walkable
       expect(map.solidGrid[b.doorY][b.doorX]).toBe(false);
     }
+  });
+
+  it("places a central fountain with solid basin and multi-storey building floors", () => {
+    const map = buildWorldMap();
+    expect(map.fountain.centerTileX).toBe(32);
+    expect(map.fountain.centerTileY).toBe(24);
+    expect(map.solidGrid[map.fountain.tileY][map.fountain.tileX]).toBe(true);
+    expect(map.parkedCarCount).toBeGreaterThanOrEqual(4);
+    // Multi-storey interiors have stairs both up & down
+    for (const id of ["hub", "work", "skills", "projects", "education"] as const) {
+      expect(INTERIORS[id].upperFloor).toBeDefined();
+      expect(INTERIORS[id].stations.some((s) => s.action.kind === "floor" && s.action.targetFloor === 2)).toBe(true);
+      expect(INTERIORS[id].upperFloor!.stations.some((s) => s.action.kind === "floor" && s.action.targetFloor === 1)).toBe(true);
+    }
+  });
+
+  it("enforces solid collision on full fountain basin, planters, lamps, and keeps spawns/wander nodes clear", () => {
+    const map = buildWorldMap();
+    const f = map.fountain;
+    for (let r = f.tileY; r < f.tileY + f.h; r++) {
+      for (let c = f.tileX; c < f.tileX + f.w; c++) {
+        expect(map.solidGrid[r][c]).toBe(true);
+      }
+    }
+    for (const p of map.props) {
+      if (p.kind === "flower" || p.kind === "lamp" || p.kind.startsWith("parked_") || p.kind === "bench" || p.kind === "stall_amber" || p.kind === "stall_blue") {
+        expect(p.solid).toBe(true);
+        expect(map.solidGrid[p.tileY][p.tileX]).toBe(true);
+      }
+    }
+    for (const w of map.wanderNodes) {
+      expect(map.solidGrid[w.y][w.x]).toBe(false);
+    }
+    for (const z of ZONES) {
+      expect(map.solidGrid[z.spawnTile.y][z.spawnTile.x]).toBe(false);
+    }
+  });
+
+  it("validates contact form payloads strictly and builds mailto fallback links", () => {
+    const bad = validateContact({ name: "A", email: "not-an-email", message: "short" });
+    expect(bad.name).toBeDefined();
+    expect(bad.email).toBeDefined();
+    expect(bad.message).toBeDefined();
+
+    const good = validateContact({
+      name: "Alex Rivera",
+      email: "alex@example.com",
+      message: "Would love to discuss an AI agent consulting project.",
+    });
+    expect(Object.keys(good)).toHaveLength(0);
+
+    const href = buildMailtoHref("ketanjakhar29@gmail.com", {
+      name: "Alex",
+      email: "alex@example.com",
+      topic: "AI Consulting",
+      message: "Hello Ketan!",
+    });
+    expect(href).toContain("mailto:ketanjakhar29@gmail.com");
+    expect(href).toContain("AI%20Consulting");
   });
 
   it("generates valid SEO structured data with zero Jaipur mentions", () => {

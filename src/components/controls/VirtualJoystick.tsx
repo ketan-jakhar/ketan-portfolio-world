@@ -102,8 +102,10 @@ export default function VirtualJoystick() {
           }`}
         />
       </div>
-      <div className="mt-1 text-center font-pixel text-[8px] text-slate-200/75 drop-shadow">
-        MOVE
+      <div className="mt-1 flex justify-center">
+        <span className="px-1.5 py-0.5 rounded bg-slate-950/65 font-pixel text-[8px] text-slate-100">
+          MOVE
+        </span>
       </div>
     </div>
   );

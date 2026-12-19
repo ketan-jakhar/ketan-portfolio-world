@@ -1,16 +1,15 @@
-import * as Phaser from "phaser";
 import { MAP_COLS, MAP_ROWS, type ZoneId } from "@/data/portfolio";
 
 export type TileKind =
   | "grass"
   | "sidewalk"
+  | "plaza"
+  | "plaza_mosaic"
   | "road_h"
   | "road_v"
   | "intersection"
   | "crosswalk_h"
   | "crosswalk_v"
-  | "plaza"
-  | "tech"
   | "water"
   | "bridge"
   | "rail";
@@ -30,22 +29,52 @@ export interface BuildingPlacement {
   doorY: number;
   label: string;
   accent: string;
+  floors?: number;
 }
 
 export interface PropPlacement {
-  kind: "tree" | "bush" | "flower" | "lamp" | "bench" | "sign" | "traffic" | "umbrella";
+  kind:
+    | "tree"
+    | "bush"
+    | "flower"
+    | "lamp"
+    | "bench"
+    | "sign"
+    | "traffic"
+    | "umbrella"
+    | "server"
+    | "bikerack"
+    | "bike_red"
+    | "bike_blue"
+    | "bike_mint"
+    | "scooter"
+    | "fence_h"
+    | "fence_pillar"
+    | "stall_amber"
+    | "stall_blue"
+    | "noticeboard"
+    | "postbox"
+    | "birdhouse"
+    | "boat"
+    | "lilypad"
+    | "parked_taxi"
+    | "parked_ev"
+    | "parked_suv"
+    | "parked_van"
+    | "parked_sedan";
   tileX: number;
   tileY: number;
   solid: boolean;
-  signText?: string;
+  flipX?: boolean;
 }
 
-export interface SkillBoothPlacement {
-  categoryId: string;
-  label: string;
-  color: string;
+export interface FountainPlacement {
   tileX: number;
   tileY: number;
+  w: number;
+  h: number;
+  centerTileX: number;
+  centerTileY: number;
 }
 
 export interface WorldMapData {
@@ -55,11 +84,12 @@ export interface WorldMapData {
   solidGrid: boolean[][];
   buildings: BuildingPlacement[];
   props: PropPlacement[];
-  skillBooths: SkillBoothPlacement[];
+  fountain: FountainPlacement;
   lanternTiles: { x: number; y: number }[];
-  bugSpawns: { x: number; y: number }[];
   railTrackX: number;
   carRoadYs: number[];
+  wanderNodes: { x: number; y: number }[];
+  parkedCarCount: number;
 }
 
 export function buildWorldMap(): WorldMapData {
@@ -86,242 +116,263 @@ export function buildWorldMap(): WorldMapData {
     }
   };
 
-  // Organic riverfront boundary framing a real cohesive coastal tech city
+  // Scenic coastal waterfront perimeter framing the city
   fillRect(0, 0, MAP_COLS, 2, "water");
   fillRect(0, MAP_ROWS - 3, MAP_COLS, 3, "water");
   fillRect(0, 0, 2, MAP_ROWS, "water");
   fillRect(MAP_COLS - 2, 0, 2, MAP_ROWS, "water");
-  fillRect(2, 43, 14, 2, "water");
-  fillRect(42, 43, 20, 2, "water");
-  fillRect(2, 2, 5, 1, "water");
-  fillRect(57, 2, 5, 1, "water");
+  fillRect(2, 43, 8, 2, "water");
+  fillRect(52, 43, 10, 2, "water");
   setSolidRect(0, 0, MAP_COLS, 2, true);
   setSolidRect(0, MAP_ROWS - 3, MAP_COLS, 3, true);
   setSolidRect(0, 0, 2, MAP_ROWS, true);
   setSolidRect(MAP_COLS - 2, 0, 2, MAP_ROWS, true);
-  setSolidRect(2, 43, 14, 2, true);
-  setSolidRect(42, 43, 20, 2, true);
-  setSolidRect(2, 2, 5, 1, true);
-  setSolidRect(57, 2, 5, 1, true);
+  setSolidRect(2, 43, 8, 2, true);
+  setSolidRect(52, 43, 10, 2, true);
 
-  // Cohesive Sidewalk & Urban Block Architecture (Buildings lined up ONE AFTER ANOTHER!)
-  // North-West Tech Row (WORK + SKILLS sharing one unified clean sidewalk!)
-  fillRect(4, 4, 23, 10, "sidewalk");
+  // =========================================================================
+  // GRAND CENTRAL FOUNTAIN PLAZA (exact heart of the city!)
+  // =========================================================================
+  fillRect(23, 17, 18, 14, "sidewalk");
+  fillRect(25, 19, 14, 10, "plaza");
+  // Cardinal promenade arms leading from avenues right into the fountain rim
+  fillRect(30, 17, 4, 2, "plaza");
+  fillRect(30, 29, 4, 2, "plaza");
+  fillRect(23, 22, 2, 4, "plaza");
+  fillRect(39, 22, 2, 4, "plaza");
 
-  // North-East Maker & Arcade Row (PROJECTS + ARCADE side-by-side sharing one unified clean sidewalk!)
-  fillRect(31, 4, 25, 10, "sidewalk");
+  // Ornamental mosaic accent border framing the Central Fountain Plaza
+  for (let c = 25; c <= 38; c++) {
+    if (c < 30 || c > 33) {
+      tiles[19][c] = "plaza_mosaic";
+      tiles[28][c] = "plaza_mosaic";
+    }
+  }
+  for (let r = 20; r <= 27; r++) {
+    if (r < 22 || r > 25) {
+      tiles[r][25] = "plaza_mosaic";
+      tiles[r][38] = "plaza_mosaic";
+    }
+  }
 
-  // Mid-West Collegiate Quad (EDUCATION campus block)
-  fillRect(4, 18, 15, 10, "plaza");
+  const fountain: FountainPlacement = {
+    tileX: 29,
+    tileY: 22,
+    w: 6,
+    h: 4,
+    centerTileX: 32,
+    centerTileY: 24,
+  };
+  // Solid fountain basin (walk seamlessly all around it!)
+  setSolidRect(fountain.tileX, fountain.tileY, fountain.w, fountain.h, true);
 
-  // Central Downtown Mixed-Use Row (ABOUT ME + HOBBIES sitting RIGHT BESIDE EACH OTHER!)
-  fillRect(22, 18, 25, 10, "plaza");
-  fillRect(23, 19, 23, 8, "sidewalk");
+  // =========================================================================
+  // SURROUNDING COHESIVE SIDEWALK BLOCKS (clustered closely around center!)
+  // =========================================================================
+  // North Block: WORK + SKILLS + PROJECTS
+  fillRect(5, 4, 50, 11, "sidewalk");
+  // West Block: EDUCATION Quad
+  fillRect(5, 17, 16, 14, "sidewalk");
+  fillRect(6, 19, 14, 9, "plaza");
+  // East Block: ARCADE Hall
+  fillRect(43, 17, 14, 14, "sidewalk");
+  // South Block: ABOUT ME + CONTACT + HOBBIES (facing the fountain!)
+  fillRect(6, 33, 50, 10, "sidewalk");
+  fillRect(24, 33, 15, 3, "plaza");
 
-  // East Scenic Urban Park overlooking the Metro Express
-  fillRect(49, 18, 8, 10, "grass");
-  fillRect(51, 20, 4, 5, "water");
-  setSolidRect(51, 20, 4, 5, true);
+  // Decorative park pond & wooden footbridge on far South-West edge
+  fillRect(2, 34, 4, 6, "water");
+  setSolidRect(2, 34, 4, 6, true);
+  fillRect(2, 36, 5, 2, "bridge");
+  setSolidRect(2, 36, 5, 2, false);
 
-  // South Waterfront Boardwalk & CONTACT Plaza
-  fillRect(16, 33, 26, 10, "plaza");
-  fillRect(18, 34, 22, 8, "sidewalk");
+  // Ring Avenue Network framing the Central Fountain Square
+  fillRect(3, 15, 54, 2, "road_h"); // North Boulevard
+  fillRect(3, 31, 54, 2, "road_h"); // South Boulevard
+  fillRect(21, 17, 2, 14, "road_v"); // West Avenue
+  fillRect(41, 17, 2, 14, "road_v"); // East Avenue
 
-  // Scenic West Park Pond + Wooden Pedestrian Bridge connecting directly to Contact boardwalk!
-  fillRect(7, 33, 7, 6, "water");
-  fillRect(6, 34, 9, 4, "water");
-  setSolidRect(7, 33, 7, 6, true);
-  setSolidRect(6, 34, 9, 4, true);
-  fillRect(6, 35, 9, 2, "bridge");
-  setSolidRect(6, 35, 9, 2, false);
-
-  // Consistent, Realistic City Avenue Network (NOT a repetitive 3x3 grid!)
-  // Two primary horizontal avenues
-  fillRect(3, 15, 55, 2, "road_h"); // Innovation Blvd
-  fillRect(3, 29, 55, 2, "road_h"); // Downtown Main St
-
-  // Staggered vertical boulevards (offset T-junction creates authentic city flow!)
-  fillRect(28, 3, 2, 12, "road_v");  // Upper North Ave (between Tech Row & Arcade Row!)
-  fillRect(20, 17, 2, 14, "road_v"); // West Mid Ave (between Education Quad & Downtown Row!)
-  fillRect(47, 17, 2, 14, "road_v"); // East Park Rd (alongside Downtown Row & Metro Park!)
-
-  // Intersections & Zebra Crosswalks aligned cleanly
-  [[28, 15], [20, 15], [47, 15], [20, 29], [47, 29]].forEach(([x, y]) =>
+  // Clean intersections
+  [[21, 15], [41, 15], [21, 31], [41, 31]].forEach(([x, y]) =>
     fillRect(x, y, 2, 2, "intersection")
   );
-  fillRect(27, 15, 1, 2, "crosswalk_v");
-  fillRect(30, 15, 1, 2, "crosswalk_v");
-  fillRect(28, 14, 2, 1, "crosswalk_h");
-  fillRect(20, 17, 2, 1, "crosswalk_h");
-  fillRect(47, 17, 2, 1, "crosswalk_h");
-  fillRect(20, 28, 2, 1, "crosswalk_h");
-  fillRect(47, 28, 2, 1, "crosswalk_h");
-  fillRect(28, 29, 2, 2, "crosswalk_v");
+  // Crosswalks linking every surrounding block directly to the Central Fountain Plaza!
+  fillRect(30, 15, 3, 2, "crosswalk_v");
+  fillRect(30, 31, 3, 2, "crosswalk_v");
+  fillRect(21, 22, 2, 3, "crosswalk_h");
+  fillRect(41, 22, 2, 3, "crosswalk_h");
+  fillRect(11, 15, 2, 2, "crosswalk_v");
+  fillRect(48, 15, 2, 2, "crosswalk_v");
+  fillRect(12, 31, 2, 2, "crosswalk_v");
+  fillRect(48, 31, 2, 2, "crosswalk_v");
 
-  // Grand Pedestrian Walkways linking blocks seamlessly
-  fillRect(28, 31, 3, 4, "sidewalk");
-  fillRect(15, 35, 3, 2, "plaza");
-  fillRect(2, 35, 4, 2, "sidewalk");
-
-  // High-speed Metro Express elevated rail corridor on the East edge
+  // Express Metro Rail along East edge
   const railTrackX = 59;
   fillRect(railTrackX, 2, 1, MAP_ROWS - 5, "rail");
-  setSolidRect(railTrackX, 2, 1, MAP_ROWS - 5, true);
 
-  // 8 Cohesive, Side-by-Side Detailed City Buildings (EVERY single one has a full walkable interior!)
+  // =========================================================================
+  // 8 PORTFOLIO BUILDINGS ARRANGED AROUND THE CENTRAL FOUNTAIN
+  // =========================================================================
   const buildings: BuildingPlacement[] = [
-    // Row 1 Left Block: WORK right beside SKILLS!
+    // North Block
     {
       zoneId: "work",
       textureKey: "bldg_sephora",
-      tileX: 5,
+      tileX: 7,
       tileY: 5,
       w: 10,
       h: 6,
-      solidX: 5,
+      solidX: 7,
       solidY: 5,
       solidW: 10,
-      solidH: 5,
-      doorX: 10,
+      solidH: 6,
+      doorX: 12,
       doorY: 11,
       label: "WORK",
       accent: "#a78bfa",
+      floors: 2,
     },
     {
       zoneId: "skills",
       textureKey: "bldg_zeltalabs",
-      tileX: 17,
+      tileX: 27,
       tileY: 5,
       w: 9,
       h: 6,
-      solidX: 17,
+      solidX: 27,
       solidY: 5,
       solidW: 9,
-      solidH: 5,
-      doorX: 21,
+      solidH: 6,
+      doorX: 31,
       doorY: 11,
       label: "SKILLS",
       accent: "#38bdf8",
+      floors: 2,
     },
-    // Row 1 Right Block: PROJECTS right beside ARCADE (Mini Games)!
     {
       zoneId: "projects",
       textureKey: "bldg_dashclicks",
-      tileX: 33,
-      tileY: 5,
-      w: 9,
-      h: 6,
-      solidX: 33,
-      solidY: 5,
-      solidW: 9,
-      solidH: 5,
-      doorX: 37,
-      doorY: 11,
-      label: "PROJECTS",
-      accent: "#f472b6",
-    },
-    {
-      zoneId: "arcade",
-      textureKey: "bldg_arcade",
       tileX: 44,
       tileY: 5,
-      w: 10,
+      w: 9,
       h: 6,
       solidX: 44,
       solidY: 5,
-      solidW: 10,
-      solidH: 5,
-      doorX: 49,
+      solidW: 9,
+      solidH: 6,
+      doorX: 48,
       doorY: 11,
-      label: "ARCADE",
-      accent: "#ec4899",
+      label: "PROJECTS",
+      accent: "#f472b6",
+      floors: 2,
     },
-    // Row 2 Left: EDUCATION Campus Quad
+    // West Block
     {
       zoneId: "education",
       textureKey: "bldg_lnmiit",
-      tileX: 7,
-      tileY: 19,
+      tileX: 8,
+      tileY: 20,
       w: 9,
       h: 6,
-      solidX: 7,
-      solidY: 19,
+      solidX: 8,
+      solidY: 20,
       solidW: 9,
-      solidH: 5,
-      doorX: 11,
-      doorY: 25,
+      solidH: 6,
+      doorX: 12,
+      doorY: 26,
       label: "EDUCATION",
       accent: "#ef4444",
+      floors: 2,
     },
-    // Row 2 Center Block: ABOUT ME right beside HOBBIES!
+    // East Block
+    {
+      zoneId: "arcade",
+      textureKey: "bldg_arcade",
+      tileX: 45,
+      tileY: 20,
+      w: 10,
+      h: 6,
+      solidX: 45,
+      solidY: 20,
+      solidW: 10,
+      solidH: 6,
+      doorX: 50,
+      doorY: 26,
+      label: "ARCADE",
+      accent: "#ec4899",
+      floors: 1,
+    },
+    // South Block (facing the Central Fountain!)
     {
       zoneId: "hub",
       textureKey: "bldg_about",
-      tileX: 24,
-      tileY: 20,
+      tileX: 9,
+      tileY: 36,
       w: 8,
       h: 5,
-      solidX: 24,
-      solidY: 20,
+      solidX: 9,
+      solidY: 36,
       solidW: 8,
-      solidH: 4,
-      doorX: 28,
-      doorY: 25,
+      solidH: 5,
+      doorX: 13,
+      doorY: 35,
       label: "ABOUT ME",
       accent: "#38bdf8",
+      floors: 2,
+    },
+    {
+      zoneId: "contact",
+      textureKey: "bldg_contact",
+      tileX: 27,
+      tileY: 36,
+      w: 9,
+      h: 5,
+      solidX: 27,
+      solidY: 36,
+      solidW: 9,
+      solidH: 5,
+      doorX: 31,
+      doorY: 35,
+      label: "CONTACT",
+      accent: "#10b981",
+      floors: 1,
     },
     {
       zoneId: "hobbies",
       textureKey: "bldg_resourceplan",
-      tileX: 34,
-      tileY: 19,
-      w: 9,
-      h: 6,
-      solidX: 34,
-      solidY: 19,
-      solidW: 9,
-      solidH: 5,
-      doorX: 39,
-      doorY: 25,
-      label: "HOBBIES",
-      accent: "#fb923c",
-    },
-    // Row 3 Waterfront Promenade: CONTACT Espresso Hub!
-    {
-      zoneId: "contact",
-      textureKey: "bldg_contact",
-      tileX: 25,
+      tileX: 45,
       tileY: 36,
       w: 9,
       h: 5,
-      solidX: 25,
-      solidY: 37,
+      solidX: 45,
+      solidY: 36,
       solidW: 9,
-      solidH: 4,
-      doorX: 29,
+      solidH: 5,
+      doorX: 49,
       doorY: 35,
-      label: "CONTACT",
-      accent: "#10b981",
+      label: "HOBBIES",
+      accent: "#fb923c",
+      floors: 1,
     },
   ];
 
+  // Solid full footprints + blocked rear alleys so player never walks behind any roof
   buildings.forEach((b) => {
-    // Make 100% of the building's rendered footprint (b.w × b.h) solid so walking up NEVER goes behind the wall/roof!
     setSolidRect(b.tileX, b.tileY, b.w, b.h, true);
-    // Also block narrow rear alley strips behind buildings so player never walks behind tall roofs
-    if (b.zoneId !== "contact") {
+    if (b.doorY < b.tileY) {
+      // North-facing building: block south rear strip
+      setSolidRect(b.tileX, b.tileY + b.h, b.w, 1, true);
+    } else {
+      // South-facing building: block north rear strip
       setSolidRect(b.tileX, b.tileY - 1, b.w, 1, true);
     }
     solidGrid[b.doorY][b.doorX] = false;
   });
-  // Also close off the hidden rear strip behind CONTACT
-  setSolidRect(25, 41, 9, 1, true);
-  // Also block the northern grass margin row (y=3) behind north tech/arcade blocks for a crisp skyline edge
-  setSolidRect(4, 3, 23, 1, true);
-  setSolidRect(31, 3, 25, 1, true);
-  // Also close narrow rear strip behind Education / About / Hobbies (row 18)
-  setSolidRect(7, 18, 9, 1, true);
-  setSolidRect(24, 18, 19, 1, true);
+
+  // Clean skyline rear edges
+  setSolidRect(5, 3, 50, 1, true);
+  setSolidRect(8, 19, 9, 1, true);
+  setSolidRect(45, 19, 10, 1, true);
 
   const props: PropPlacement[] = [];
   const addProp = (p: PropPlacement) => {
@@ -329,63 +380,141 @@ export function buildWorldMap(): WorldMapData {
     if (p.solid) setSolidRect(p.tileX, p.tileY, 1, 1, true);
   };
 
-  // Consistent Traffic Lights at every real intersection
+  // Traffic lights at the 4 central ring intersections
   [
-    [19, 14], [27, 14], [30, 14], [46, 14],
-    [19, 28], [22, 28], [46, 28], [49, 28],
+    [20, 14], [23, 14], [40, 14], [43, 14],
+    [20, 30], [23, 30], [40, 30], [43, 30],
   ].forEach(([x, y]) => addProp({ kind: "traffic", tileX: x, tileY: y, solid: true }));
 
-  // Cafe Patio Umbrellas along Hobbies & Contact Waterfront
+  // Benches arranged naturally around the Central Fountain Plaza & side parks
   [
-    [20, 35], [22, 39], [36, 35], [38, 39],
-    [43, 25], [44, 21],
-  ].forEach(([x, y]) => addProp({ kind: "umbrella", tileX: x, tileY: y, solid: true }));
-
-  // Rhythmic park & waterfront benches
-  [
-    [24, 26], [32, 26], [20, 33], [38, 33],
-    [5, 25], [50, 26],
+    [26, 20], [37, 20], [26, 27], [37, 27],
+    [16, 27], [46, 27], [22, 34], [40, 34],
   ].forEach(([x, y]) => addProp({ kind: "bench", tileX: x, tileY: y, solid: true }));
 
-  // Lush rhythmic street trees (guaranteed solid collision!)
+  // Cafe patio umbrellas near Hobbies & Contact terrace
   [
-    [3, 5], [3, 11], [15, 7], [26, 7], [31, 7], [42, 7], [55, 7], [55, 11],
-    [4, 20], [17, 20], [17, 25], [50, 19], [55, 19], [55, 25],
-    [4, 33], [4, 39], [16, 40], [41, 34], [41, 40],
-    [46, 34], [52, 34], [55, 39], [61, 8], [61, 20], [61, 34],
+    [22, 38], [41, 38], [43, 35], [55, 36], [19, 38],
+  ].forEach(([x, y]) => addProp({ kind: "umbrella", tileX: x, tileY: y, solid: true }));
+
+  // Lush street trees framing the plaza & boulevards (solid collision!)
+  [
+    [5, 8], [19, 7], [23, 7], [39, 7], [54, 8],
+    [6, 19], [18, 20], [44, 19], [56, 20], [56, 28],
+    [6, 28], [7, 37], [19, 40], [24, 40], [39, 40], [55, 40],
+    [61, 8], [61, 20], [61, 32],
   ].forEach(([x, y]) => addProp({ kind: "tree", tileX: x, tileY: y, solid: true }));
 
-  // Visual perimeter hedges neatly sealing rear alleys behind buildings
+  // Perimeter hedges neatly sealing rear alleys
   [
-    [5, 4], [7, 4], [9, 4], [11, 4], [13, 4], [17, 4], [19, 4], [21, 4], [23, 4], [25, 4],
-    [33, 4], [35, 4], [37, 4], [39, 4], [41, 4], [44, 4], [46, 4], [48, 4], [50, 4], [52, 4],
-    [7, 18], [9, 18], [11, 18], [13, 18], [15, 18],
-    [24, 18], [26, 18], [28, 18], [30, 18], [34, 18], [36, 18], [38, 18], [40, 18], [42, 18],
-    [25, 41], [27, 41], [29, 41], [31, 41], [33, 41],
+    [7, 4], [9, 4], [11, 4], [13, 4], [15, 4],
+    [27, 4], [29, 4], [31, 4], [33, 4], [35, 4],
+    [44, 4], [46, 4], [48, 4], [50, 4], [52, 4],
+    [8, 19], [10, 19], [12, 19], [14, 19], [16, 19],
+    [45, 19], [47, 19], [49, 19], [51, 19], [53, 19],
+    [9, 41], [11, 41], [13, 41], [15, 41],
+    [27, 41], [29, 41], [31, 41], [33, 41], [35, 41],
+    [45, 41], [47, 41], [49, 41], [51, 41], [53, 41],
   ].forEach(([x, y]) => addProp({ kind: "bush", tileX: x, tileY: y, solid: true }));
 
-  // Colorful flowerbeds lining the plazas
+  // Colorful flower planters around the Central Fountain Plaza (solid opaque props!)
   [
-    [26, 26], [37, 26], [24, 33], [35, 33],
-    [13, 26], [49, 24], [22, 41], [36, 41],
-  ].forEach(([x, y]) => addProp({ kind: "flower", tileX: x, tileY: y, solid: false }));
+    [28, 19], [35, 19], [28, 28], [35, 28],
+    [25, 24], [38, 24], [26, 35], [36, 35],
+  ].forEach(([x, y]) => addProp({ kind: "flower", tileX: x, tileY: y, solid: true }));
 
-  // Cohesive Boulevard Streetlamps
+  // Cohesive Streetlamps (solid iron poles!)
   const lanternCoords = [
-    [6, 14], [14, 14], [23, 14], [34, 14], [41, 14], [52, 14],
-    [6, 28], [14, 28], [26, 28], [35, 28], [42, 28], [52, 28],
-    [23, 34], [35, 34], [18, 41], [39, 41], [6, 33], [14, 33],
+    [6, 14], [15, 14], [26, 14], [36, 14], [45, 14], [53, 14],
+    [24, 18], [39, 18], [24, 29], [39, 29],
+    [8, 30], [17, 30], [46, 30], [54, 30],
+    [24, 33], [38, 33], [17, 33], [44, 33],
   ];
   const lanternTiles: { x: number; y: number }[] = [];
   lanternCoords.forEach(([x, y]) => {
-    addProp({ kind: "lamp", tileX: x, tileY: y, solid: false });
+    addProp({ kind: "lamp", tileX: x, tileY: y, solid: true });
     lanternTiles.push({ x, y });
   });
 
-  const bugSpawns = [
-    { x: 6, y: 12 },
-    { x: 13, y: 12 },
-    { x: 15, y: 13 },
+  // Outdoor Server Cabinets beside Work & Skills
+  addProp({ kind: "server", tileX: 17, tileY: 9, solid: true });
+  addProp({ kind: "server", tileX: 37, tileY: 9, solid: true });
+
+  // Ornate Wrought-Iron Plaza Fences & Stone Gate Pillars framing Central Fountain Square
+  // (Wide open cardinal entrance gates at x=30..33!)
+  [25, 26, 27, 28, 35, 36, 37, 38].forEach((x) => {
+    addProp({ kind: "fence_h", tileX: x, tileY: 17, solid: true });
+    addProp({ kind: "fence_h", tileX: x, tileY: 30, solid: true });
+  });
+  [
+    [24, 17], [29, 17], [34, 17], [39, 17],
+    [24, 30], [29, 30], [34, 30], [39, 30],
+  ].forEach(([x, y]) => addProp({ kind: "fence_pillar", tileX: x, tileY: y, solid: true }));
+
+  // Cozy Market / Chai Street Stalls framing the Fountain Square
+  addProp({ kind: "stall_amber", tileX: 25, tileY: 21, solid: true });
+  addProp({ kind: "stall_blue", tileX: 38, tileY: 21, solid: true });
+
+  // Community Notice Boards, Vintage Postbox & Birdhouses (environmental storytelling!)
+  addProp({ kind: "noticeboard", tileX: 23, tileY: 13, solid: true });
+  addProp({ kind: "noticeboard", tileX: 39, tileY: 13, solid: true });
+  addProp({ kind: "postbox", tileX: 26, tileY: 35, solid: true });
+  addProp({ kind: "birdhouse", tileX: 19, tileY: 12, solid: true });
+  addProp({ kind: "birdhouse", tileX: 43, tileY: 12, solid: true });
+  addProp({ kind: "birdhouse", tileX: 25, tileY: 34, solid: true });
+
+  // Cute Parked Scooters / Vespas outside Arcade & Hobbies
+  addProp({ kind: "scooter", tileX: 46, tileY: 27, solid: true });
+  addProp({ kind: "scooter", tileX: 44, tileY: 36, solid: true, flipX: true });
+
+  // Moored Wooden Rowboats & Water Lilies in the scenic South waterfront!
+  addProp({ kind: "boat", tileX: 14, tileY: 45, solid: false });
+  addProp({ kind: "boat", tileX: 36, tileY: 45, solid: false });
+  addProp({ kind: "boat", tileX: 48, tileY: 45, solid: false });
+  addProp({ kind: "lilypad", tileX: 3, tileY: 35, solid: false });
+  addProp({ kind: "lilypad", tileX: 4, tileY: 38, solid: false });
+  addProp({ kind: "lilypad", tileX: 22, tileY: 46, solid: false });
+  addProp({ kind: "lilypad", tileX: 42, tileY: 46, solid: false });
+
+  // Roadside Bike Rack & Parked Bicycles across the city!
+  addProp({ kind: "bikerack", tileX: 18, tileY: 11, solid: false });
+  addProp({ kind: "bike_red", tileX: 18, tileY: 11, solid: true });
+  addProp({ kind: "bike_blue", tileX: 25, tileY: 11, solid: true });
+  addProp({ kind: "bike_mint", tileX: 42, tileY: 11, solid: true, flipX: true });
+  addProp({ kind: "bike_blue", tileX: 18, tileY: 25, solid: true });
+  addProp({ kind: "bike_red", tileX: 44, tileY: 25, solid: true, flipX: true });
+  addProp({ kind: "bike_mint", tileX: 19, tileY: 35, solid: true });
+  addProp({ kind: "bike_red", tileX: 43, tileY: 35, solid: true, flipX: true });
+  addProp({ kind: "bike_blue", tileX: 25, tileY: 26, solid: true });
+
+  // Parked Cars in neat curb parking bays!
+  let parkedCarCount = 0;
+  const addParkedCar = (
+    kind: "parked_taxi" | "parked_ev" | "parked_suv" | "parked_van" | "parked_sedan",
+    tileX: number,
+    tileY: number,
+    flipX = false
+  ) => {
+    addProp({ kind, tileX, tileY, solid: true, flipX });
+    parkedCarCount++;
+  };
+  addParkedCar("parked_sedan", 8, 13);
+  addParkedCar("parked_ev", 24, 13, true);
+  addParkedCar("parked_suv", 52, 13);
+  addParkedCar("parked_taxi", 11, 33, true);
+  addParkedCar("parked_van", 36, 33);
+  addParkedCar("parked_ev", 51, 33, true);
+
+  // Strict perimeter plaza ring loop for wandering NPCs & animals (never crosses the fountain!)
+  const wanderNodes = [
+    { x: 27, y: 21 },
+    { x: 32, y: 20 },
+    { x: 36, y: 21 },
+    { x: 36, y: 24 },
+    { x: 36, y: 26 },
+    { x: 32, y: 27 },
+    { x: 27, y: 26 },
+    { x: 27, y: 24 },
   ];
 
   return {
@@ -395,10 +524,11 @@ export function buildWorldMap(): WorldMapData {
     solidGrid,
     buildings,
     props,
-    skillBooths: [],
+    fountain,
     lanternTiles,
-    bugSpawns,
     railTrackX,
-    carRoadYs: [15.5, 29.5],
+    carRoadYs: [15.5, 31.5],
+    wanderNodes,
+    parkedCarCount,
   };
 }

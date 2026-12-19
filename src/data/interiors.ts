@@ -10,14 +10,15 @@ export type StationAction =
   | { kind: "all_projects" }
   | { kind: "rag" }
   | { kind: "cqrs" }
-  | { kind: "arcade"; tab?: "bugs" | "kafka" | "match" }
+  | { kind: "arcade"; tab?: "snake" | "bricks" | "match" }
   | { kind: "about" }
   | { kind: "education" }
   | { kind: "hobbies" }
   | { kind: "funfacts" }
   | { kind: "contact" }
   | { kind: "cv" }
-  | { kind: "chai" };
+  | { kind: "chai" }
+  | { kind: "floor"; targetFloor: 1 | 2 };
 
 export interface InteriorStation {
   id: string;
@@ -26,7 +27,7 @@ export interface InteriorStation {
   tileX: number;
   tileY: number;
   color: string;
-  prop: "desk" | "screen" | "trophy" | "bar" | "shelf";
+  prop: "desk" | "screen" | "trophy" | "bar" | "shelf" | "stairs_up" | "stairs_down";
   action: StationAction;
 }
 
@@ -35,6 +36,14 @@ export interface InteriorDecor {
   tileX: number;
   tileY: number;
   solid?: boolean;
+}
+
+export interface InteriorFloorData {
+  title: string;
+  subtitle: string;
+  stations: InteriorStation[];
+  decor: InteriorDecor[];
+  npcs: NpcDefinition[];
 }
 
 export interface InteriorBlueprint {
@@ -55,19 +64,20 @@ export interface InteriorBlueprint {
   stations: InteriorStation[];
   decor: InteriorDecor[];
   npcs: NpcDefinition[];
+  upperFloor?: InteriorFloorData;
 }
 
 export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
   hub: {
     id: "hub",
-    title: "About Me · Ketan's Loft",
-    subtitle: "Bio, Chittorgarh roots, principles & current focus",
+    title: "About Me · Floor 1 (Main Loft)",
+    subtitle: "Bio, résumé & stairs to the mezzanine studio",
     theme: "loft",
     accent: "#38bdf8",
     cols: 24,
     rows: 15,
-    floorHex: 0xd8ba96,
-    floorAltHex: 0xcfae88,
+    floorHex: 0xdcc09d,
+    floorAltHex: 0xd3b590,
     wallHex: 0x334155,
     wallTopHex: 0x0f172a,
     rugHex: 0x0284c7,
@@ -76,8 +86,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     stations: [
       { id: "about-bio", label: "MY STORY", prompt: "Press E · Read Bio", tileX: 6, tileY: 6, color: "#38bdf8", prop: "desk", action: { kind: "about" } },
       { id: "about-cv", label: "FULL CV", prompt: "Press E · View Résumé", tileX: 12, tileY: 5, color: "#10b981", prop: "screen", action: { kind: "cv" } },
-      { id: "about-facts", label: "FUN FACTS", prompt: "Press E · Fun Facts", tileX: 18, tileY: 6, color: "#f59e0b", prop: "trophy", action: { kind: "funfacts" } },
-      { id: "about-contact", label: "SAY HI", prompt: "Press E · Contact", tileX: 18, tileY: 10, color: "#f472b6", prop: "bar", action: { kind: "contact" } },
+      { id: "about-up", label: "STAIRS · F2", prompt: "Press E · Go to Floor 2", tileX: 19, tileY: 5, color: "#fbbf24", prop: "stairs_up", action: { kind: "floor", targetFloor: 2 } },
     ],
     decor: [
       { prop: "plant", tileX: 2, tileY: 3, solid: true },
@@ -87,9 +96,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       { prop: "sofa", tileX: 5, tileY: 10, solid: true },
       { prop: "sofa", tileX: 8, tileY: 10, solid: true },
       { prop: "shelf", tileX: 5, tileY: 2, solid: true },
-      { prop: "shelf", tileX: 8, tileY: 2, solid: true },
       { prop: "shelf", tileX: 15, tileY: 2, solid: true },
-      { prop: "shelf", tileX: 18, tileY: 2, solid: true },
     ],
     npcs: [
       {
@@ -102,17 +109,33 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
         accent: "#fbbf24",
         greeting: "Welcome to Ketan's Loft!",
         lines: [
-          "Ketan is a Fullstack AI Engineer at SEPHORA and an AI-enabled builder based in Chittorgarh, Rajasthan.",
-          "Check out MY STORY for his principles, FULL CV for a printable résumé, or FUN FACTS for trivia!",
+          "Check out MY STORY or FULL CV here — then take the stairs up to Floor 2 for Fun Facts & Contact!",
         ],
         linkedZoneId: "hub",
       },
     ],
+    upperFloor: {
+      title: "About Me · Floor 2 (Mezzanine)",
+      subtitle: "Fun facts, direct contact & cozy rooftop loft",
+      stations: [
+        { id: "about-down", label: "STAIRS · F1", prompt: "Press E · Go to Floor 1", tileX: 5, tileY: 5, color: "#38bdf8", prop: "stairs_down", action: { kind: "floor", targetFloor: 1 } },
+        { id: "about-facts", label: "FUN FACTS", prompt: "Press E · Fun Facts", tileX: 12, tileY: 5, color: "#f59e0b", prop: "trophy", action: { kind: "funfacts" } },
+        { id: "about-contact", label: "SAY HI", prompt: "Press E · Contact", tileX: 18, tileY: 7, color: "#f472b6", prop: "bar", action: { kind: "contact" } },
+      ],
+      decor: [
+        { prop: "plant", tileX: 2, tileY: 3, solid: true },
+        { prop: "plant", tileX: 21, tileY: 3, solid: true },
+        { prop: "sofa", tileX: 10, tileY: 10, solid: true },
+        { prop: "sofa", tileX: 14, tileY: 10, solid: true },
+        { prop: "shelf", tileX: 18, tileY: 2, solid: true },
+      ],
+      npcs: [],
+    },
   },
   work: {
     id: "work",
-    title: "Work HQ · Career Floor",
-    subtitle: "5 roles across E-commerce, SaaS, AI Voice, Fintech & Web3",
+    title: "Work HQ · Floor 1 (Latest AI Floor)",
+    subtitle: "Recent AI roles · Take stairs to Floor 2 for earlier career",
     theme: "office",
     accent: "#a78bfa",
     cols: 28,
@@ -125,19 +148,17 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     exitTile: { x: 14, y: 15 },
     spawnTile: { x: 14, y: 13 },
     stations: [
-      { id: "work-sephora", label: "SEPHORA (NOW)", prompt: "Press E · Sephora AI", tileX: 6, tileY: 5, color: "#f472b6", prop: "desk", action: { kind: "experience", key: "sephora" } },
-      { id: "work-dashclicks", label: "DASHCLICKS", prompt: "Press E · DashClicks (Prev)", tileX: 14, tileY: 5, color: "#a78bfa", prop: "desk", action: { kind: "experience", key: "dashclicks" } },
-      { id: "work-rplan", label: "RESOURCEPLAN", prompt: "Press E · ResourcePlan", tileX: 22, tileY: 5, color: "#fb923c", prop: "desk", action: { kind: "experience", key: "resourceplan" } },
-      { id: "work-zelta", label: "ZELTALABS", prompt: "Press E · ZeltaLabs", tileX: 9, tileY: 11, color: "#34d399", prop: "desk", action: { kind: "experience", key: "zeltalabs" } },
-      { id: "work-demons", label: "DEMONS", prompt: "Press E · DeMons Web3", tileX: 19, tileY: 11, color: "#2dd4bf", prop: "desk", action: { kind: "experience", key: "demons" } },
+      { id: "work-sephora", label: "SEPHORA (NOW)", prompt: "Press E · Sephora AI", tileX: 6, tileY: 6, color: "#f472b6", prop: "desk", action: { kind: "experience", key: "sephora" } },
+      { id: "work-dashclicks", label: "DASHCLICKS", prompt: "Press E · DashClicks (Prev)", tileX: 14, tileY: 6, color: "#a78bfa", prop: "desk", action: { kind: "experience", key: "dashclicks" } },
+      { id: "work-rplan", label: "RESOURCEPLAN", prompt: "Press E · ResourcePlan", tileX: 22, tileY: 6, color: "#fb923c", prop: "desk", action: { kind: "experience", key: "resourceplan" } },
+      { id: "work-up", label: "STAIRS · F2", prompt: "Press E · Earlier Roles (F2)", tileX: 23, tileY: 12, color: "#34d399", prop: "stairs_up", action: { kind: "floor", targetFloor: 2 } },
     ],
     decor: [
       { prop: "server", tileX: 2, tileY: 3, solid: true },
       { prop: "server", tileX: 25, tileY: 3, solid: true },
       { prop: "plant", tileX: 2, tileY: 14, solid: true },
-      { prop: "plant", tileX: 25, tileY: 14, solid: true },
-      { prop: "sofa", tileX: 12, tileY: 12, solid: true },
-      { prop: "sofa", tileX: 15, tileY: 12, solid: true },
+      { prop: "sofa", tileX: 8, tileY: 12, solid: true },
+      { prop: "sofa", tileX: 11, tileY: 12, solid: true },
       { prop: "plant", tileX: 9, tileY: 3, solid: true },
       { prop: "plant", tileX: 18, tileY: 3, solid: true },
     ],
@@ -145,38 +166,55 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       {
         id: "work-eng-lead",
         name: "AI Lead",
-        role: "Work HQ",
+        role: "Work HQ · F1",
         tileX: 14,
-        tileY: 9,
+        tileY: 10,
         color: "#f472b6",
         accent: "#38bdf8",
-        greeting: "Welcome to the Engineering Floor!",
+        greeting: "Latest AI roles are right here!",
         lines: [
-          "Ketan is currently a Fullstack AI Engineer at SEPHORA (Nov 2025 – Present). DashClicks was his previous company (Jan–Oct 2025).",
-          "Walk up to any of the 5 company desks to explore his real career impact.",
-        ],
-        linkedZoneId: "work",
-      },
-      {
-        id: "work-qa-agent",
-        name: "QA Agent",
-        role: "Bug Triage",
-        tileX: 8,
-        tileY: 6,
-        color: "#a78bfa",
-        accent: "#fbbf24",
-        greeting: "Zero manual triage needed!",
-        lines: [
-          "Visit the SEPHORA desk to read about Ketan's TypeScript + Node.js automated Jira bug-triage agent.",
+          "Floor 1 showcases SEPHORA (Current), DashClicks, and ResourcePlan. Take the stairs to Floor 2 for ZeltaLabs (UnTrade) & DeMons!",
         ],
         linkedZoneId: "work",
       },
     ],
+    upperFloor: {
+      title: "Work HQ · Floor 2 (Earlier Engineering)",
+      subtitle: "High-throughput fintech & Web3 foundations (2021–2024)",
+      stations: [
+        { id: "work-zelta", label: "ZELTALABS", prompt: "Press E · ZeltaLabs (UnTrade)", tileX: 9, tileY: 6, color: "#34d399", prop: "desk", action: { kind: "experience", key: "zeltalabs" } },
+        { id: "work-demons", label: "DEMONS", prompt: "Press E · DeMons Web3", tileX: 19, tileY: 6, color: "#2dd4bf", prop: "desk", action: { kind: "experience", key: "demons" } },
+        { id: "work-down", label: "STAIRS · F1", prompt: "Press E · Latest Roles (F1)", tileX: 5, tileY: 12, color: "#38bdf8", prop: "stairs_down", action: { kind: "floor", targetFloor: 1 } },
+      ],
+      decor: [
+        { prop: "server", tileX: 2, tileY: 3, solid: true },
+        { prop: "server", tileX: 25, tileY: 3, solid: true },
+        { prop: "plant", tileX: 25, tileY: 14, solid: true },
+        { prop: "sofa", tileX: 13, tileY: 11, solid: true },
+        { prop: "sofa", tileX: 16, tileY: 11, solid: true },
+      ],
+      npcs: [
+        {
+          id: "work-qa-agent",
+          name: "Archive Bot",
+          role: "Work HQ · F2",
+          tileX: 14,
+          tileY: 7,
+          color: "#a78bfa",
+          accent: "#fbbf24",
+          greeting: "Where it all scaled up!",
+          lines: [
+            "Floor 2 holds Ketan's earlier backend roles: UnTrade at ZeltaLabs ($4M+ assets, 600x Kafka, CQRS) and DeMons Web3.",
+          ],
+          linkedZoneId: "work",
+        },
+      ],
+    },
   },
   skills: {
     id: "skills",
-    title: "Skills Lab · 9 Tech Stations",
-    subtitle: "Spacious research floor covering all 9 engineering domains",
+    title: "Skills Lab · Floor 1 (AI & Core Dev)",
+    subtitle: "AI frameworks, languages & full-stack · Stairs to Floor 2",
     theme: "cyber",
     accent: "#38bdf8",
     cols: 28,
@@ -189,22 +227,17 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     exitTile: { x: 14, y: 15 },
     spawnTile: { x: 14, y: 13 },
     stations: [
-      { id: "sk-lang", label: "LANGUAGES", prompt: "Press E · TS/JS/Py", tileX: 4, tileY: 5, color: "#f59e0b", prop: "screen", action: { kind: "skill", categoryId: "languages" } },
-      { id: "sk-stack", label: "FULLSTACK", prompt: "Press E · React/Node", tileX: 9, tileY: 5, color: "#38bdf8", prop: "screen", action: { kind: "skill", categoryId: "fullstack" } },
-      { id: "sk-ai", label: "AI ARCH", prompt: "Press E · RAG/MCP", tileX: 14, tileY: 5, color: "#a78bfa", prop: "screen", action: { kind: "skill", categoryId: "ai-arch" } },
-      { id: "sk-fw", label: "AGENTS", prompt: "Press E · LangGraph", tileX: 19, tileY: 5, color: "#c084fc", prop: "screen", action: { kind: "skill", categoryId: "ai-fw" } },
-      { id: "sk-tools", label: "AI TOOLS", prompt: "Press E · Dev Tools", tileX: 24, tileY: 5, color: "#f472b6", prop: "screen", action: { kind: "skill", categoryId: "ai-tools" } },
-      { id: "sk-db", label: "DATA/VECTORS", prompt: "Press E · DBs & Vec", tileX: 5, tileY: 10, color: "#34d399", prop: "screen", action: { kind: "skill", categoryId: "db" } },
-      { id: "sk-cloud", label: "CLOUD/DEVOPS", prompt: "Press E · Docker/AWS", tileX: 11, tileY: 10, color: "#60a5fa", prop: "screen", action: { kind: "skill", categoryId: "devops" } },
-      { id: "sk-events", label: "MESSAGING", prompt: "Press E · Kafka", tileX: 17, tileY: 10, color: "#fb923c", prop: "screen", action: { kind: "skill", categoryId: "messaging" } },
-      { id: "sk-web3", label: "WEB3", prompt: "Press E · Ethers/Tron", tileX: 23, tileY: 10, color: "#2dd4bf", prop: "screen", action: { kind: "skill", categoryId: "web3" } },
-      { id: "sk-all", label: "ALL 9 SKILLS", prompt: "Press E · Full Matrix", tileX: 14, tileY: 12, color: "#fbbf24", prop: "trophy", action: { kind: "all_skills" } },
+      { id: "sk-lang", label: "LANGUAGES", prompt: "Press E · TS/JS/Py", tileX: 5, tileY: 6, color: "#f59e0b", prop: "screen", action: { kind: "skill", categoryId: "languages" } },
+      { id: "sk-stack", label: "FULLSTACK", prompt: "Press E · React/Node", tileX: 10, tileY: 6, color: "#38bdf8", prop: "screen", action: { kind: "skill", categoryId: "fullstack" } },
+      { id: "sk-ai", label: "AI ARCH", prompt: "Press E · RAG/MCP", tileX: 15, tileY: 6, color: "#a78bfa", prop: "screen", action: { kind: "skill", categoryId: "ai-arch" } },
+      { id: "sk-fw", label: "AGENTS", prompt: "Press E · LangGraph", tileX: 20, tileY: 6, color: "#c084fc", prop: "screen", action: { kind: "skill", categoryId: "ai-fw" } },
+      { id: "sk-tools", label: "AI TOOLS", prompt: "Press E · Dev Tools", tileX: 24, tileY: 6, color: "#f472b6", prop: "screen", action: { kind: "skill", categoryId: "ai-tools" } },
+      { id: "sk-all", label: "ALL 9 SKILLS", prompt: "Press E · Full Matrix", tileX: 14, tileY: 11, color: "#fbbf24", prop: "trophy", action: { kind: "all_skills" } },
+      { id: "sk-up", label: "STAIRS · F2", prompt: "Press E · Data & Cloud (F2)", tileX: 23, tileY: 12, color: "#34d399", prop: "stairs_up", action: { kind: "floor", targetFloor: 2 } },
     ],
     decor: [
       { prop: "server", tileX: 2, tileY: 3, solid: true },
       { prop: "server", tileX: 2, tileY: 8, solid: true },
-      { prop: "server", tileX: 25, tileY: 3, solid: true },
-      { prop: "server", tileX: 25, tileY: 8, solid: true },
       { prop: "plant", tileX: 2, tileY: 14, solid: true },
       { prop: "plant", tileX: 25, tileY: 14, solid: true },
     ],
@@ -212,24 +245,40 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       {
         id: "skills-architect",
         name: "Architect",
-        role: "Skills Lab",
-        tileX: 11,
-        tileY: 7,
+        role: "Skills Lab · F1",
+        tileX: 9,
+        tileY: 10,
         color: "#38bdf8",
         accent: "#34d399",
-        greeting: "Every terminal is live!",
+        greeting: "Floor 1 covers AI & Core Dev!",
         lines: [
-          "Walk between both bays to explore all 9 tech domains — from TypeScript & Python to LangGraph, Qdrant, Kafka & Web3.",
-          "Hit ALL 9 SKILLS at the center podium for a filterable matrix view.",
+          "Head up the stairs on the right for Floor 2: Vector DBs, Cloud/DevOps, Kafka Messaging & Web3.",
         ],
         linkedZoneId: "skills",
       },
     ],
+    upperFloor: {
+      title: "Skills Lab · Floor 2 (Data, Cloud & Web3)",
+      subtitle: "Databases, vector stores, infrastructure & messaging",
+      stations: [
+        { id: "sk-db", label: "DATA/VECTORS", prompt: "Press E · DBs & Vec", tileX: 6, tileY: 6, color: "#34d399", prop: "screen", action: { kind: "skill", categoryId: "db" } },
+        { id: "sk-cloud", label: "CLOUD/DEVOPS", prompt: "Press E · Docker/AWS", tileX: 12, tileY: 6, color: "#60a5fa", prop: "screen", action: { kind: "skill", categoryId: "devops" } },
+        { id: "sk-events", label: "MESSAGING", prompt: "Press E · Kafka", tileX: 18, tileY: 6, color: "#fb923c", prop: "screen", action: { kind: "skill", categoryId: "messaging" } },
+        { id: "sk-web3", label: "WEB3", prompt: "Press E · Ethers/Tron", tileX: 23, tileY: 6, color: "#2dd4bf", prop: "screen", action: { kind: "skill", categoryId: "web3" } },
+        { id: "sk-down", label: "STAIRS · F1", prompt: "Press E · AI & Core (F1)", tileX: 5, tileY: 12, color: "#38bdf8", prop: "stairs_down", action: { kind: "floor", targetFloor: 1 } },
+      ],
+      decor: [
+        { prop: "server", tileX: 2, tileY: 3, solid: true },
+        { prop: "server", tileX: 25, tileY: 3, solid: true },
+        { prop: "plant", tileX: 25, tileY: 14, solid: true },
+      ],
+      npcs: [],
+    },
   },
   projects: {
     id: "projects",
-    title: "Projects Studio · Build Gallery",
-    subtitle: "Spacious showcase pods for side projects & open builds",
+    title: "Projects Studio · Floor 1 (Showcase)",
+    subtitle: "Featured live builds · Stairs to Floor 2 R&D lab",
     theme: "gallery",
     accent: "#f472b6",
     cols: 26,
@@ -242,41 +291,53 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     exitTile: { x: 13, y: 14 },
     spawnTile: { x: 13, y: 12 },
     stations: [
-      { id: "proj-city", label: "PORTFOLIO", prompt: "Press E · View Project", tileX: 5, tileY: 5, color: "#38bdf8", prop: "screen", action: { kind: "project", projectId: "ketan-city-world" } },
-      { id: "proj-jira", label: "JIRA AGENT", prompt: "Press E · View Project", tileX: 13, tileY: 5, color: "#f472b6", prop: "screen", action: { kind: "project", projectId: "agent-triage-blueprint" } },
-      { id: "proj-rag", label: "RAG ENGINE", prompt: "Press E · View Project", tileX: 21, tileY: 5, color: "#a78bfa", prop: "screen", action: { kind: "project", projectId: "rag-docs-sync" } },
-      { id: "proj-voice", label: "VOICE ROUTER", prompt: "Press E · View Project", tileX: 7, tileY: 10, color: "#fb923c", prop: "desk", action: { kind: "project", projectId: "voice-ai-sandbox" } },
-      { id: "proj-all", label: "ALL BUILDS", prompt: "Press E · Open Gallery", tileX: 19, tileY: 10, color: "#10b981", prop: "trophy", action: { kind: "all_projects" } },
+      { id: "proj-city", label: "PORTFOLIO", prompt: "Press E · View Project", tileX: 6, tileY: 6, color: "#38bdf8", prop: "screen", action: { kind: "project", projectId: "ketan-city-world" } },
+      { id: "proj-jira", label: "JIRA AGENT", prompt: "Press E · View Project", tileX: 13, tileY: 6, color: "#f472b6", prop: "screen", action: { kind: "project", projectId: "agent-triage-blueprint" } },
+      { id: "proj-all", label: "ALL BUILDS", prompt: "Press E · Open Gallery", tileX: 19, tileY: 6, color: "#10b981", prop: "trophy", action: { kind: "all_projects" } },
+      { id: "proj-up", label: "STAIRS · F2", prompt: "Press E · R&D Floor (F2)", tileX: 21, tileY: 11, color: "#fbbf24", prop: "stairs_up", action: { kind: "floor", targetFloor: 2 } },
     ],
     decor: [
       { prop: "plant", tileX: 2, tileY: 3, solid: true },
       { prop: "plant", tileX: 23, tileY: 3, solid: true },
-      { prop: "sofa", tileX: 11, tileY: 9, solid: true },
-      { prop: "sofa", tileX: 14, tileY: 9, solid: true },
-      { prop: "server", tileX: 2, tileY: 12, solid: true },
-      { prop: "plant", tileX: 23, tileY: 12, solid: true },
+      { prop: "sofa", tileX: 8, tileY: 10, solid: true },
+      { prop: "sofa", tileX: 11, tileY: 10, solid: true },
     ],
     npcs: [
       {
         id: "proj-curator",
         name: "Curator",
-        role: "Projects Studio",
-        tileX: 17,
-        tileY: 7,
+        role: "Projects · F1",
+        tileX: 16,
+        tileY: 9,
         color: "#f472b6",
         accent: "#fbbf24",
         greeting: "Welcome to the Build Gallery!",
         lines: [
-          "Each glowing pod features a real AI-enabled build or blueprint. Want the full filterable list? Open ALL BUILDS or visit /projects!",
+          "Browse featured builds here, or climb to Floor 2 for the RAG & Voice AI R&D lab.",
         ],
         linkedZoneId: "projects",
       },
     ],
+    upperFloor: {
+      title: "Projects Studio · Floor 2 (R&D Lab)",
+      subtitle: "Documentation sync & voice AI experiments",
+      stations: [
+        { id: "proj-rag", label: "RAG ENGINE", prompt: "Press E · View Project", tileX: 9, tileY: 6, color: "#a78bfa", prop: "screen", action: { kind: "project", projectId: "rag-docs-sync" } },
+        { id: "proj-voice", label: "VOICE ROUTER", prompt: "Press E · View Project", tileX: 18, tileY: 6, color: "#fb923c", prop: "desk", action: { kind: "project", projectId: "voice-ai-sandbox" } },
+        { id: "proj-down", label: "STAIRS · F1", prompt: "Press E · Showcase (F1)", tileX: 5, tileY: 11, color: "#38bdf8", prop: "stairs_down", action: { kind: "floor", targetFloor: 1 } },
+      ],
+      decor: [
+        { prop: "server", tileX: 2, tileY: 3, solid: true },
+        { prop: "plant", tileX: 23, tileY: 3, solid: true },
+        { prop: "sofa", tileX: 12, tileY: 10, solid: true },
+      ],
+      npcs: [],
+    },
   },
   arcade: {
     id: "arcade",
-    title: "Arcade Hall · Mini Games",
-    subtitle: "Pick a glowing cabinet to play & beat your high score!",
+    title: "Arcade Hall · Classic Games",
+    subtitle: "Pick any cabinet — Snake, Brick Breaker or Memory Match",
     theme: "arcade",
     accent: "#ec4899",
     cols: 26,
@@ -289,10 +350,10 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     exitTile: { x: 13, y: 14 },
     spawnTile: { x: 13, y: 12 },
     stations: [
-      { id: "arc-bugs", label: "BUG SQUASHER", prompt: "Press E · Play Bug Squasher", tileX: 6, tileY: 5, color: "#f472b6", prop: "screen", action: { kind: "arcade", tab: "bugs" } },
-      { id: "arc-kafka", label: "KAFKA CATCH", prompt: "Press E · Play Kafka Catch", tileX: 13, tileY: 5, color: "#34d399", prop: "screen", action: { kind: "arcade", tab: "kafka" } },
-      { id: "arc-match", label: "STACK MATCH", prompt: "Press E · Play Stack Match", tileX: 20, tileY: 5, color: "#38bdf8", prop: "screen", action: { kind: "arcade", tab: "match" } },
-      { id: "arc-all", label: "ALL GAMES", prompt: "Press E · Open Arcade Hub", tileX: 13, tileY: 10, color: "#fbbf24", prop: "trophy", action: { kind: "arcade" } },
+      { id: "arc-snake", label: "SNAKE", prompt: "Press E · Play Snake", tileX: 6, tileY: 5, color: "#34d399", prop: "screen", action: { kind: "arcade", tab: "snake" } },
+      { id: "arc-bricks", label: "BRICK BREAKER", prompt: "Press E · Play Brick Breaker", tileX: 13, tileY: 5, color: "#38bdf8", prop: "screen", action: { kind: "arcade", tab: "bricks" } },
+      { id: "arc-match", label: "MEMORY MATCH", prompt: "Press E · Play Memory Match", tileX: 20, tileY: 5, color: "#f472b6", prop: "screen", action: { kind: "arcade", tab: "match" } },
+      { id: "arc-all", label: "ALL GAMES", prompt: "Press E · Open Arcade", tileX: 13, tileY: 10, color: "#fbbf24", prop: "trophy", action: { kind: "arcade" } },
     ],
     decor: [
       { prop: "sofa", tileX: 4, tileY: 11, solid: true },
@@ -301,21 +362,19 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       { prop: "sofa", tileX: 21, tileY: 11, solid: true },
       { prop: "plant", tileX: 2, tileY: 3, solid: true },
       { prop: "plant", tileX: 23, tileY: 3, solid: true },
-      { prop: "server", tileX: 2, tileY: 7, solid: true },
-      { prop: "server", tileX: 23, tileY: 7, solid: true },
     ],
     npcs: [
       {
         id: "arcade-insider",
         name: "Arcade Host",
-        role: "High Scores",
+        role: "Free Play",
         tileX: 9,
         tileY: 8,
         color: "#ec4899",
         accent: "#34d399",
         greeting: "Free play — no coins needed!",
         lines: [
-          "Try Bug Squasher (Sephora Jira triage sprint), Kafka Catch (UnTrade 200ms vs 5s CQRS at ZeltaLabs!), and AI Stack Match. High scores save locally in your browser!",
+          "Enjoy 3 classic games: Snake, Brick Breaker, and Memory Match. Your best scores save automatically in your browser!",
         ],
         linkedZoneId: "arcade",
       },
@@ -323,8 +382,8 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
   },
   education: {
     id: "education",
-    title: "Education Hall · LNMIIT",
-    subtitle: "B.Tech in Computer & Communication Engineering (2019–2023)",
+    title: "Education Hall · Floor 1 (Main Library)",
+    subtitle: "B.Tech CCE · LNMIIT (2019–2023) · Stairs to F2",
     theme: "library",
     accent: "#ef4444",
     cols: 24,
@@ -337,43 +396,55 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     exitTile: { x: 12, y: 13 },
     spawnTile: { x: 12, y: 11 },
     stations: [
-      { id: "edu-deg", label: "B.TECH CCE", prompt: "Press E · Degree Info", tileX: 12, tileY: 5, color: "#fbbf24", prop: "trophy", action: { kind: "education" } },
-      { id: "edu-web3", label: "FIRST ROLE", prompt: "Press E · DeMons 2021", tileX: 6, tileY: 9, color: "#2dd4bf", prop: "desk", action: { kind: "experience", key: "demons" } },
-      { id: "edu-cv", label: "FULL CV", prompt: "Press E · Full Timeline", tileX: 18, tileY: 9, color: "#10b981", prop: "screen", action: { kind: "cv" } },
+      { id: "edu-deg", label: "B.TECH CCE", prompt: "Press E · Degree Info", tileX: 10, tileY: 5, color: "#fbbf24", prop: "trophy", action: { kind: "education" } },
+      { id: "edu-cv", label: "FULL CV", prompt: "Press E · Full Timeline", tileX: 16, tileY: 7, color: "#10b981", prop: "screen", action: { kind: "cv" } },
+      { id: "edu-up", label: "STAIRS · F2", prompt: "Press E · Mezzanine (F2)", tileX: 19, tileY: 11, color: "#fbbf24", prop: "stairs_up", action: { kind: "floor", targetFloor: 2 } },
     ],
     decor: [
       { prop: "shelf", tileX: 3, tileY: 2, solid: true },
       { prop: "shelf", tileX: 6, tileY: 2, solid: true },
-      { prop: "shelf", tileX: 9, tileY: 2, solid: true },
       { prop: "shelf", tileX: 15, tileY: 2, solid: true },
       { prop: "shelf", tileX: 18, tileY: 2, solid: true },
-      { prop: "shelf", tileX: 21, tileY: 2, solid: true },
-      { prop: "sofa", tileX: 4, tileY: 12, solid: true },
-      { prop: "sofa", tileX: 19, tileY: 12, solid: true },
+      { prop: "sofa", tileX: 4, tileY: 11, solid: true },
       { prop: "plant", tileX: 2, tileY: 6, solid: true },
-      { prop: "plant", tileX: 21, tileY: 6, solid: true },
     ],
     npcs: [
       {
         id: "edu-guide",
         name: "Alumni",
         role: "LNMIIT 2023",
-        tileX: 15,
-        tileY: 7,
+        tileX: 7,
+        tileY: 8,
         color: "#ef4444",
         accent: "#fbbf24",
         greeting: "Class of 2019–2023!",
         lines: [
-          "Ketan earned his B.Tech in Computer & Communication Engineering at LNMIIT, and started shipping production backend APIs at DeMons during undergrad (Nov 2021)!",
+          "Head up to Floor 2 to see how Ketan started shipping production backend APIs during undergrad!",
         ],
         linkedZoneId: "education",
       },
     ],
+    upperFloor: {
+      title: "Education Hall · Floor 2 (Mezzanine)",
+      subtitle: "Early undergraduate work & study lounge",
+      stations: [
+        { id: "edu-web3", label: "FIRST ROLE", prompt: "Press E · DeMons 2021", tileX: 12, tileY: 6, color: "#2dd4bf", prop: "desk", action: { kind: "experience", key: "demons" } },
+        { id: "edu-down", label: "STAIRS · F1", prompt: "Press E · Main Hall (F1)", tileX: 5, tileY: 11, color: "#38bdf8", prop: "stairs_down", action: { kind: "floor", targetFloor: 1 } },
+      ],
+      decor: [
+        { prop: "shelf", tileX: 4, tileY: 2, solid: true },
+        { prop: "shelf", tileX: 8, tileY: 2, solid: true },
+        { prop: "shelf", tileX: 16, tileY: 2, solid: true },
+        { prop: "sofa", tileX: 16, tileY: 10, solid: true },
+        { prop: "plant", tileX: 20, tileY: 4, solid: true },
+      ],
+      npcs: [],
+    },
   },
   hobbies: {
     id: "hobbies",
     title: "Hobbies & Chai Lounge",
-    subtitle: "Grab a chai boost, explore hobbies, fun facts & games",
+    subtitle: "Grab a chai boost, explore hobbies, fun facts & classic games",
     theme: "lounge",
     accent: "#f97316",
     cols: 24,
@@ -389,7 +460,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       { id: "hob-gallery", label: "HOBBIES", prompt: "Press E · View Hobbies", tileX: 6, tileY: 6, color: "#fb923c", prop: "shelf", action: { kind: "hobbies" } },
       { id: "hob-chai", label: "CHAI BAR", prompt: "Press E · Grab Chai!", tileX: 12, tileY: 5, color: "#fbbf24", prop: "bar", action: { kind: "chai" } },
       { id: "hob-facts", label: "FUN FACTS", prompt: "Press E · Fun Facts", tileX: 18, tileY: 6, color: "#38bdf8", prop: "trophy", action: { kind: "funfacts" } },
-      { id: "hob-arcade", label: "MINI GAMES", prompt: "Press E · Play Arcade", tileX: 18, tileY: 10, color: "#f472b6", prop: "screen", action: { kind: "arcade" } },
+      { id: "hob-arcade", label: "ARCADE", prompt: "Press E · Classic Games", tileX: 18, tileY: 10, color: "#f472b6", prop: "screen", action: { kind: "arcade" } },
     ],
     decor: [
       { prop: "sofa", tileX: 4, tileY: 10, solid: true },
@@ -398,8 +469,6 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       { prop: "plant", tileX: 21, tileY: 3, solid: true },
       { prop: "plant", tileX: 2, tileY: 12, solid: true },
       { prop: "plant", tileX: 21, tileY: 12, solid: true },
-      { prop: "shelf", tileX: 5, tileY: 2, solid: true },
-      { prop: "shelf", tileX: 19, tileY: 2, solid: true },
     ],
     npcs: [
       {
@@ -412,8 +481,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
         accent: "#fb923c",
         greeting: "Grab a hot masala chai!",
         lines: [
-          "Press E at the CHAI BAR for a 10-second speed boost — golden aura included!",
-          "Or try the MINI GAMES screen right here in the lounge corner.",
+          "Press E at the CHAI BAR for a 10-second speed boost, or play Snake, Brick Breaker & Memory Match in the corner!",
         ],
         linkedZoneId: "hobbies",
       },
@@ -458,8 +526,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
         accent: "#fbbf24",
         greeting: "Let's build something great!",
         lines: [
-          "Ketan is based in Chittorgarh, Rajasthan and currently works as a Fullstack AI Engineer at SEPHORA.",
-          "He is not seeking full-time jobs — reach out at the MESSAGE DESK for AI consulting or freelance gigs!",
+          "Reach out at the MESSAGE DESK for AI consulting or freelance builds — Ketan is not seeking full-time roles.",
         ],
         linkedZoneId: "contact",
       },

@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import {
+  AlertCircle,
   Check,
   Copy,
+  ExternalLink,
   FileText,
   Github,
   Linkedin,
+  Loader2,
   Mail,
   MessageCircle,
   Phone,
@@ -14,6 +17,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PROFILE } from "@/data/portfolio";
+import {
+  buildMailtoHref,
+  validateContact,
+  type ContactFieldErrors,
+  type ContactPayload,
+} from "@/lib/contact";
 
 const TOPICS = [
   "AI Consulting",
@@ -28,8 +37,10 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
   const [topic, setTopic] = useState<(typeof TOPICS)[number]>("AI Consulting");
   const [message, setMessage] = useState("");
   const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "fallback" | "error">("idle");
+  const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
   const [errorMsg, setErrorMsg] = useState("");
+  const [lastPayload, setLastPayload] = useState<ContactPayload | null>(null);
 
   const copyText = async (value: string, field: "email" | "phone") => {
     try {
@@ -41,45 +52,82 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
     }
   };
 
+  const clearFieldError = (field: keyof ContactFieldErrors) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
 
-    if (!name.trim() || !email.trim() || !message.trim()) {
-      setErrorMsg("Please fill in your name, email, and message.");
-      return;
-    }
-    if (!email.includes("@")) {
-      setErrorMsg("Please enter a valid email address.");
+    const payload: ContactPayload = {
+      name: name.trim(),
+      email: email.trim(),
+      topic,
+      message: message.trim(),
+    };
+
+    const errors = validateContact(payload);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setStatus("idle");
       return;
     }
 
-    const endpoint = process.env.NEXT_PUBLIC_FORMSPREE_URL;
-    if (endpoint) {
-      setStatus("sending");
-      try {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ name, email, topic, message }),
-        });
-        if (!res.ok) throw new Error("Failed");
-        setStatus("sent");
-        return;
-      } catch {
+    setLastPayload(payload);
+    setStatus("sending");
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        mode?: "delivered" | "fallback";
+        error?: string;
+        fieldErrors?: ContactFieldErrors;
+      };
+
+      if (!res.ok || !data.ok) {
+        if (data.fieldErrors) setFieldErrors(data.fieldErrors);
         setStatus("error");
-        setErrorMsg("Could not send via form service — opening email draft instead!");
+        setErrorMsg(
+          data.error || "Could not send your message. Please retry or open an email draft below."
+        );
+        return;
       }
-    }
 
-    // Reliable zero-backend mailto handoff
-    const subject = encodeURIComponent(`[${topic}] Portfolio Inquiry from ${name.trim()}`);
-    const body = encodeURIComponent(
-      `Hi Ketan,\n\n${message.trim()}\n\n— ${name.trim()}\nReply to: ${email.trim()}`
-    );
-    window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
-    setStatus("sent");
+      if (data.mode === "fallback") {
+        setStatus("fallback");
+        return;
+      }
+
+      setStatus("sent");
+      setName("");
+      setEmail("");
+      setMessage("");
+      setFieldErrors({});
+    } catch {
+      setStatus("error");
+      setErrorMsg("Network error while sending. Please retry or use the email draft button below.");
+    }
   };
+
+  const mailtoFallbackHref = buildMailtoHref(
+    PROFILE.email,
+    lastPayload ?? { name: name.trim() || "Visitor", email: email.trim(), topic, message: message.trim() }
+  );
 
   return (
     <div className="space-y-5">
@@ -89,9 +137,7 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
           <h2 className="font-pixel text-base sm:text-lg gta-title">
             LET&apos;S CONNECT &amp; BUILD
           </h2>
-          <p className="text-xs opacity-85 mt-0.5">
-            {PROFILE.availabilityDetail}
-          </p>
+          <p className="text-xs opacity-85 mt-0.5">{PROFILE.availabilityDetail}</p>
         </div>
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-600 text-white font-pixel text-[8.5px]">
           <span className="w-2 h-2 rounded-full bg-lime-300 animate-pulse" />
@@ -199,6 +245,7 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
 
       {/* Interactive Message Form */}
       <form
+        noValidate
         onSubmit={handleSubmit}
         className="rounded-xl border border-stone-400/35 dark:border-slate-700 bg-white/60 dark:bg-slate-900/65 p-4 space-y-3.5"
       >
@@ -236,10 +283,24 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
               id="contact-name"
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                clearFieldError("name");
+              }}
+              aria-invalid={Boolean(fieldErrors.name)}
+              aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
               placeholder="e.g. Alex Rivera"
-              className="w-full rounded-lg border border-stone-400/40 dark:border-slate-700 bg-white/85 dark:bg-slate-950/90 text-stone-900 dark:text-slate-100 placeholder:text-stone-400 dark:placeholder:text-slate-400 px-3 py-2 text-xs outline-none focus:border-amber-500"
+              className={`w-full rounded-lg border bg-white/85 dark:bg-slate-950/90 text-stone-900 dark:text-slate-100 placeholder:text-stone-400 dark:placeholder:text-slate-400 px-3 py-2 text-xs outline-none focus:border-amber-500 ${
+                fieldErrors.name
+                  ? "border-rose-500"
+                  : "border-stone-400/40 dark:border-slate-700"
+              }`}
             />
+            {fieldErrors.name && (
+              <p id="contact-name-error" className="text-[11px] text-rose-600 dark:text-rose-400 mt-1">
+                {fieldErrors.name}
+              </p>
+            )}
           </div>
           <div>
             <label htmlFor="contact-email" className="text-[11px] font-medium opacity-80 block mb-1">
@@ -249,37 +310,114 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
               id="contact-email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                clearFieldError("email");
+              }}
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
               placeholder="you@company.com"
-              className="w-full rounded-lg border border-stone-400/40 dark:border-slate-700 bg-white/85 dark:bg-slate-950/90 text-stone-900 dark:text-slate-100 placeholder:text-stone-400 dark:placeholder:text-slate-400 px-3 py-2 text-xs outline-none focus:border-amber-500"
+              className={`w-full rounded-lg border bg-white/85 dark:bg-slate-950/90 text-stone-900 dark:text-slate-100 placeholder:text-stone-400 dark:placeholder:text-slate-400 px-3 py-2 text-xs outline-none focus:border-amber-500 ${
+                fieldErrors.email
+                  ? "border-rose-500"
+                  : "border-stone-400/40 dark:border-slate-700"
+              }`}
             />
+            {fieldErrors.email && (
+              <p id="contact-email-error" className="text-[11px] text-rose-600 dark:text-rose-400 mt-1">
+                {fieldErrors.email}
+              </p>
+            )}
           </div>
         </div>
 
         <div>
-          <label htmlFor="contact-msg" className="text-[11px] font-medium opacity-80 block mb-1">
-            Message
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label htmlFor="contact-msg" className="text-[11px] font-medium opacity-80">
+              Message
+            </label>
+            <span className="text-[10px] font-mono-code opacity-55">
+              {message.length}/4000
+            </span>
+          </div>
           <textarea
             id="contact-msg"
             rows={4}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Tell me about the role, project, or idea..."
-            className="w-full rounded-lg border border-stone-400/40 dark:border-slate-700 bg-white/85 dark:bg-slate-950/90 text-stone-900 dark:text-slate-100 placeholder:text-stone-400 dark:placeholder:text-slate-400 px-3 py-2 text-xs outline-none focus:border-amber-500 resize-y"
+            onChange={(e) => {
+              setMessage(e.target.value);
+              clearFieldError("message");
+            }}
+            aria-invalid={Boolean(fieldErrors.message)}
+            aria-describedby={fieldErrors.message ? "contact-msg-error" : undefined}
+            placeholder="Tell me about the project, scope, or timeline..."
+            className={`w-full rounded-lg border bg-white/85 dark:bg-slate-950/90 text-stone-900 dark:text-slate-100 placeholder:text-stone-400 dark:placeholder:text-slate-400 px-3 py-2 text-xs outline-none focus:border-amber-500 resize-y ${
+              fieldErrors.message
+                ? "border-rose-500"
+                : "border-stone-400/40 dark:border-slate-700"
+            }`}
           />
+          {fieldErrors.message && (
+            <p id="contact-msg-error" className="text-[11px] text-rose-600 dark:text-rose-400 mt-1">
+              {fieldErrors.message}
+            </p>
+          )}
         </div>
 
-        {errorMsg && (
-          <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{errorMsg}</p>
+        {status === "error" && (
+          <div
+            role="alert"
+            className="rounded-lg bg-rose-500/15 border border-rose-500/40 p-3 text-xs text-rose-700 dark:text-rose-300 space-y-2"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+            <a
+              href={mailtoFallbackHref}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold transition"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Open Email Draft
+            </a>
+          </div>
+        )}
+
+        {status === "fallback" && (
+          <div
+            role="status"
+            className="rounded-lg bg-amber-500/15 border border-amber-500/40 p-3 text-xs text-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2"
+          >
+            <span>Form service not configured — send directly via your email app:</span>
+            <a
+              href={mailtoFallbackHref}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-stone-950 text-[11px] font-semibold transition"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Open Email Draft
+            </a>
+          </div>
         )}
 
         {status === "sent" && (
-          <div className="rounded-lg bg-emerald-500/15 border border-emerald-500/40 p-2.5 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
-            <Check className="w-4 h-4 shrink-0" />
-            <span>
-              Draft ready → <strong className="font-mono-code">{PROFILE.email}</strong>
-            </span>
+          <div
+            role="status"
+            className="rounded-lg bg-emerald-500/15 border border-emerald-500/40 p-3 text-xs text-emerald-800 dark:text-emerald-300 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div className="flex items-center gap-2">
+              <Check className="w-4 h-4 shrink-0" />
+              <span>
+                Message sent! Ketan will reply to{" "}
+                <strong className="font-mono-code">{lastPayload?.email}</strong>.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStatus("idle")}
+              className="text-[11px] font-semibold underline cursor-pointer"
+            >
+              Send another
+            </button>
           </div>
         )}
 
@@ -288,7 +426,11 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
           disabled={status === "sending"}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-stone-950 font-pixel text-[10px] transition cursor-pointer"
         >
-          <Send className="w-3.5 h-3.5" />
+          {status === "sending" ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Send className="w-3.5 h-3.5" />
+          )}
           {status === "sending" ? "SENDING..." : "SEND MESSAGE"}
         </button>
       </form>

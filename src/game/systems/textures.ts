@@ -1,961 +1,372 @@
-import type Phaser from "phaser";
+import type * as Phaser from "phaser";
 
-function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+/**
+ * 32-bit HD Procedural Asset Engine
+ * All textures are drawn at 2x supersampled resolution with smooth gradients,
+ * rounded bevels, specular reflections, and soft ambient shadows — zero external
+ * image downloads, tiny GPU footprint (< 6MB total), crisp on desktop & mobile.
+ */
+export const HD_SCALE = 2;
+export const HD_DISPLAY_INV = 1 / HD_SCALE;
+
+function makeCanvas(w: number, h: number, scale = HD_SCALE): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * scale);
+  c.height = Math.round(h * scale);
+  const ctx = c.getContext("2d")!;
+  ctx.scale(scale, scale);
+  ctx.imageSmoothingEnabled = true;
+  return [c, ctx];
+}
+
+function makePixelCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
-  return [canvas, ctx];
+  return [c, ctx];
+}
+
+function registerPixel(scene: Phaser.Scene, key: string, canvas: HTMLCanvasElement) {
+  if (scene.textures.exists(key)) {
+    scene.textures.remove(key);
+  }
+  const tex = scene.textures.addCanvas(key, canvas);
+  // FilterMode.NEAREST === 1 (numeric literal keeps this module SSR-safe without runtime Phaser import)
+  tex?.setFilter(1);
 }
 
 function register(scene: Phaser.Scene, key: string, canvas: HTMLCanvasElement) {
-  if (scene.textures.exists(key)) return;
+  if (scene.textures.exists(key)) {
+    scene.textures.remove(key);
+  }
   scene.textures.addCanvas(key, canvas);
 }
 
-function px(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, w, h);
+function rrect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill: string | CanvasGradient
+) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
 }
 
-/** Crisp pixel avatar bust of Ketan for the GTA Top-Left HUD. */
-export function generateAvatarDataUrl(): string {
-  const [c, ctx] = makeCanvas(24, 24);
-  px(ctx, 0, 0, 24, 24, "#0f172a");
-  px(ctx, 0, 17, 24, 7, "#1e293b");
-  px(ctx, 3, 2, 18, 18, "#1e293b");
-  px(ctx, 4, 3, 16, 16, "#28354c");
-  // Dark hoodie with cyan & amber accent
-  px(ctx, 4, 17, 16, 7, "#0f172a");
-  px(ctx, 6, 16, 12, 8, "#1e293b");
-  px(ctx, 8, 16, 8, 2, "#38bdf8");
-  px(ctx, 10, 18, 4, 6, "#0ea5e9");
-  // Neck & face
-  px(ctx, 10, 14, 4, 3, "#d69e72");
-  px(ctx, 7, 7, 10, 8, "#eab68a");
-  px(ctx, 8, 6, 8, 9, "#f0c097");
-  px(ctx, 7, 12, 1, 2, "#d69e72");
-  px(ctx, 16, 12, 1, 2, "#d69e72");
-  // Hair
-  px(ctx, 6, 5, 12, 3, "#1f1d2b");
-  px(ctx, 7, 3, 10, 3, "#1f1d2b");
-  px(ctx, 6, 7, 2, 3, "#1f1d2b");
-  px(ctx, 16, 7, 2, 2, "#1f1d2b");
-  px(ctx, 9, 4, 3, 1, "#3f3856");
-  // Eyes & smile
-  px(ctx, 9, 9, 2, 1, "#1f1d2b");
-  px(ctx, 13, 9, 2, 1, "#1f1d2b");
-  px(ctx, 9, 10, 2, 2, "#0f172a");
-  px(ctx, 13, 10, 2, 2, "#0f172a");
-  px(ctx, 9, 10, 1, 1, "#ffffff");
-  px(ctx, 13, 10, 1, 1, "#ffffff");
-  px(ctx, 10, 13, 4, 1, "#8c4a3c");
-  px(ctx, 5, 9, 2, 3, "#38bdf8");
-  return c.toDataURL();
+function strokeRRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  color: string,
+  lineWidth = 1
+) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.stroke();
 }
 
-export function generateWorldTextures(scene: Phaser.Scene) {
-  generateTerrainTiles(scene);
-  generateBuildingTextures(scene);
-  generatePropTextures(scene);
-  generatePlayerSprites(scene);
-  generateEntityTextures(scene);
+function shadowEllipse(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  alpha = 0.28
+) {
+  const g = ctx.createRadialGradient(cx, cy, rx * 0.08, cx, cy, rx);
+  g.addColorStop(0, `rgba(12, 16, 30, ${alpha})`);
+  g.addColorStop(0.65, `rgba(12, 16, 30, ${alpha * 0.45})`);
+  g.addColorStop(1, "rgba(12, 16, 30, 0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
 }
 
-function generateTerrainTiles(scene: Phaser.Scene) {
-  // Bright vibrant city park grass
-  const grassPal = ["#58b860", "#51af59", "#62c06a", "#56b55e"];
-  grassPal.forEach((base, i) => {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, base);
-    px(ctx, (i * 5 + 2) % 14, (i * 3 + 3) % 14, 1, 2, "#409848");
-    px(ctx, (i * 5 + 3) % 14, (i * 3 + 4) % 14, 1, 1, "#79d880");
-    if (i === 2) {
-      px(ctx, 10, 5, 2, 2, "#fef9c3");
-      px(ctx, 10, 5, 1, 1, "#f59e0b");
-    }
-    if (i === 3) {
-      px(ctx, 4, 11, 2, 2, "#bae6fd");
-      px(ctx, 5, 11, 1, 1, "#ffffff");
-    }
-    register(scene, `tile_grass_${i}`, c);
-  });
-
-  // Crisp concrete city sidewalk
-  for (let i = 0; i < 2; i++) {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, i === 0 ? "#e2e8f0" : "#dbe3ec");
-    px(ctx, 0, 0, 16, 1, "#f8fafc");
-    px(ctx, 0, 15, 16, 1, "#cbd5e1");
-    px(ctx, 0, 0, 1, 16, "#f1f5f9");
-    px(ctx, 15, 0, 1, 16, "#cbd5e1");
-    px(ctx, 8, 1, 1, 14, "#cbd5e1");
-    register(scene, `tile_sidewalk_${i}`, c);
-  }
-
-  // City park plaza stone pavers
-  for (let i = 0; i < 2; i++) {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, i === 0 ? "#efe7dc" : "#e7ddd0");
-    px(ctx, 0, 0, 16, 1, "#f8f4ee");
-    px(ctx, 0, 15, 16, 1, "#cfc3b4");
-    px(ctx, 7, 0, 1, 16, "#d7cbbd");
-    px(ctx, 0, 7, 16, 1, "#d7cbbd");
-    register(scene, `tile_plaza_${i}`, c);
-  }
-
-  // Modern dark asphalt road (Horizontal dashed yellow line!)
-  {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, "#334155");
-    px(ctx, 2, 3, 1, 1, "#475569");
-    px(ctx, 11, 12, 1, 1, "#1e293b");
-    px(ctx, 0, 0, 16, 1, "#94a3b8"); // crisp curb line
-    px(ctx, 2, 15, 5, 1, "#facc15"); // dashed center lane divider
-    px(ctx, 10, 15, 5, 1, "#facc15");
-    register(scene, "tile_road_h", c);
-  }
-
-  // Vertical asphalt road
-  {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, "#334155");
-    px(ctx, 4, 10, 1, 1, "#475569");
-    px(ctx, 12, 3, 1, 1, "#1e293b");
-    px(ctx, 0, 0, 1, 16, "#94a3b8");
-    px(ctx, 15, 2, 1, 5, "#facc15");
-    px(ctx, 15, 10, 1, 5, "#facc15");
-    register(scene, "tile_road_v", c);
-  }
-
-  // Clean intersection asphalt
-  {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, "#2c384a");
-    px(ctx, 5, 6, 1, 1, "#475569");
-    px(ctx, 11, 11, 1, 1, "#1e293b");
-    register(scene, "tile_intersection", c);
-  }
-
-  // Crisp Zebra Crosswalks
-  {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, "#334155");
-    for (let x = 2; x < 15; x += 4) {
-      px(ctx, x, 2, 2, 12, "#f8fafc");
-    }
-    register(scene, "tile_crosswalk_h", c);
-  }
-  {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, "#334155");
-    for (let y = 2; y < 15; y += 4) {
-      px(ctx, 2, y, 12, 2, "#f8fafc");
-    }
-    register(scene, "tile_crosswalk_v", c);
-  }
-
-  // Cyber Tech Circuit Apron
-  for (let i = 0; i < 2; i++) {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, "#1e293b");
-    px(ctx, 1, 1, 14, 14, i === 0 ? "#263349" : "#222e42");
-    px(ctx, 0, 0, 16, 1, "#3b4c6b");
-    px(ctx, 0, 0, 1, 16, "#3b4c6b");
-    if (i === 1) {
-      px(ctx, 3, 8, 10, 1, "#38bdf8");
-      px(ctx, 12, 7, 2, 3, "#38bdf8");
-    }
-    register(scene, `tile_tech_${i}`, c);
-  }
-
-  // Wooden pedestrian bridge plank tile
-  {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, "#92400e");
-    for (let x = 0; x < 16; x += 4) {
-      px(ctx, x, 1, 3, 14, x % 8 === 0 ? "#b45309" : "#a16207");
-      px(ctx, x, 1, 3, 1, "#fcd34d");
-    }
-    px(ctx, 0, 0, 16, 2, "#451a03");
-    px(ctx, 0, 14, 16, 2, "#451a03");
-    register(scene, "tile_bridge", c);
-  }
-
-  // Animated city riverfront / park water
-  for (let f = 0; f < 2; f++) {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, f === 0 ? "#0ea5e9" : "#159ee0");
-    px(ctx, f === 0 ? 2 : 6, 4, 5, 1, "#bae6fd");
-    px(ctx, f === 0 ? 8 : 3, 11, 6, 1, "#7dd3fc");
-    px(ctx, f === 0 ? 12 : 9, 6, 2, 1, "#e0f2fe");
-    register(scene, `tile_water_${f}`, c);
-  }
-
-  // Modern Metro Rail Track
-  {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 0, 0, 16, 16, "#475569");
-    for (let y = 0; y < 16; y += 4) {
-      px(ctx, 1, y + 1, 14, 2, "#334155");
-    }
-    px(ctx, 3, 0, 2, 16, "#cbd5e1");
-    px(ctx, 11, 0, 2, 16, "#cbd5e1");
-    px(ctx, 4, 0, 1, 16, "#f8fafc");
-    px(ctx, 12, 0, 1, 16, "#f8fafc");
-    register(scene, "tile_rail", c);
-  }
-}
-
-function drawModernBuilding(
+/** Deterministic subtle grain speckle for tactile handcrafted surfaces (no Math.random flicker!) */
+function drawGrain(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
-  roofColor: string,
-  trimColor: string,
-  facadeColor: string,
-  facadeShade: string,
-  doorColor: string,
-  glassColor: string,
-  accentBand?: string
+  seed: number,
+  count: number,
+  lightAlpha = 0.08,
+  darkAlpha = 0.08
 ) {
-  // Crisp soft shadow
-  px(ctx, 4, h - 6, w - 4, 6, "rgba(0,0,0,0.24)");
-  const roofH = Math.floor(h * 0.42);
-  // Facade
-  px(ctx, 3, roofH, w - 6, h - roofH - 2, facadeColor);
-  px(ctx, 3, h - 9, w - 6, 7, facadeShade);
-  // Sleek flat modern roof + rooftop parapet
-  px(ctx, 1, 6, w - 2, roofH - 4, roofColor);
-  px(ctx, 1, 4, w - 2, 3, trimColor);
-  px(ctx, 0, roofH, w, 3, trimColor);
-  // Modern rooftop AC unit, solar panels & architectural shadow
-  px(ctx, 10, 12, 14, 8, "#64748b");
-  px(ctx, 12, 14, 10, 4, "#334155");
-  // Solar panel array on right roof
-  px(ctx, w - 34, 12, 22, 10, "#0f172a");
-  px(ctx, w - 32, 14, 8, 6, "#0284c7");
-  px(ctx, w - 22, 14, 8, 6, "#0369a1");
-  px(ctx, w - 31, 14, 2, 2, "#bae6fd");
-  // Side architectural pilasters
-  px(ctx, 3, roofH, 3, h - roofH - 2, facadeShade);
-  px(ctx, w - 6, roofH, 3, h - roofH - 2, facadeShade);
-  // Subtle roof edge highlight
-  px(ctx, 2, 4, w - 4, 1, "rgba(255,255,255,0.45)");
-  if (accentBand) {
-    px(ctx, 3, roofH + 3, w - 6, 3, accentBand);
-  }
-  // Tall modern curtain-wall glass windows
-  for (let x = 10; x < w - 18; x += 18) {
-    if (Math.abs(x + 6 - w / 2) < 12) continue;
-    px(ctx, x, roofH + 10, 12, 16, "#0f172a");
-    px(ctx, x + 2, roofH + 12, 8, 12, glassColor);
-    px(ctx, x + 2, roofH + 12, 3, 5, "rgba(255,255,255,0.65)");
-  }
-  // Glass lobby entrance
-  const dx = Math.floor(w / 2) - 9;
-  px(ctx, dx - 2, h - 25, 22, 23, "#0f172a");
-  px(ctx, dx, h - 23, 18, 21, doorColor);
-  px(ctx, dx + 8, h - 23, 2, 21, "#0f172a");
-  px(ctx, dx + 2, h - 21, 4, 15, "rgba(255,255,255,0.35)");
-  px(ctx, dx + 12, h - 21, 4, 15, "rgba(255,255,255,0.22)");
-}
-
-function generateBuildingTextures(scene: Phaser.Scene) {
-  // Helper: architectural window bank with glass diagonal glint
-  const winGrid = (
-    ctx: CanvasRenderingContext2D,
-    startX: number,
-    endX: number,
-    y: number,
-    h: number,
-    glass: string,
-    skipMid?: number
-  ) => {
-    for (let x = startX; x < endX - 10; x += 16) {
-      if (skipMid !== undefined && Math.abs(x + 5 - skipMid) < 15) continue;
-      px(ctx, x, y, 11, h, "#0f172a");
-      px(ctx, x + 1, y + 1, 9, h - 2, glass);
-      px(ctx, x + 1, y + 1, 3, Math.floor(h * 0.45), "rgba(255,255,255,0.55)");
-      px(ctx, x + 5, y + Math.floor(h * 0.55), 3, 1, "rgba(255,255,255,0.35)");
-    }
+  let s = seed * 9301 + 49297;
+  const rand = () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
   };
-
-  // Helper: glowing revolving/double-glass lobby entrance + entry planters
-  const lobby = (ctx: CanvasRenderingContext2D, cx: number, h: number, doorCol: string, awning?: string) => {
-    px(ctx, cx - 14, h - 27, 28, 25, "#0f172a");
-    px(ctx, cx - 12, h - 25, 24, 23, doorCol);
-    px(ctx, cx - 1, h - 25, 2, 23, "#0f172a");
-    px(ctx, cx - 10, h - 23, 5, 17, "rgba(255,255,255,0.35)");
-    px(ctx, cx + 3, h - 23, 5, 17, "rgba(255,255,255,0.22)");
-    if (awning) {
-      px(ctx, cx - 18, h - 29, 36, 5, awning);
-      px(ctx, cx - 18, h - 25, 36, 2, "rgba(0,0,0,0.28)");
-    }
-    // Flanking potted shrubs
-    [-21, 15].forEach((ox) => {
-      px(ctx, cx + ox, h - 8, 6, 6, "#92400e");
-      px(ctx, cx + ox - 1, h - 14, 8, 7, "#16a34a");
-      px(ctx, cx + ox + 1, h - 13, 4, 4, "#4ade80");
-    });
-  };
-
-  // 1. WORK HQ (156 x 138) — Towering Modern Corporate Glass Skyscraper!
-  {
-    const [c, ctx] = makeCanvas(156, 138);
-    // Ground drop shadow
-    px(ctx, 10, 128, 138, 10, "rgba(0,0,0,0.32)");
-
-    // Twin sleek rooftop communication spires & aviation beacons
-    px(ctx, 44, 0, 2, 16, "#94a3b8");
-    px(ctx, 43, 0, 4, 3, "#ef4444");
-    px(ctx, 110, 3, 2, 13, "#94a3b8");
-    px(ctx, 109, 3, 4, 3, "#38bdf8");
-
-    // Mechanical penthouse crown & illuminated rim
-    px(ctx, 32, 12, 92, 16, "#0f172a");
-    px(ctx, 34, 14, 88, 12, "#1e293b");
-    px(ctx, 32, 11, 92, 2, "#38bdf8");
-    // Rooftop skylight vents
-    px(ctx, 42, 16, 18, 6, "#0284c7");
-    px(ctx, 96, 16, 18, 6, "#0284c7");
-    // Crown glowing corporate accent bar
-    px(ctx, 64, 16, 28, 6, "#a78bfa");
-    px(ctx, 68, 18, 20, 2, "#f8fafc");
-
-    // Main soaring glass curtain-wall skyscraper body
-    px(ctx, 18, 26, 120, 102, "#0f172a");
-    px(ctx, 20, 28, 116, 98, "#1e3a5f");
-    // Subtle left-to-right sunlight gradient sheen
-    px(ctx, 20, 28, 36, 98, "#254a78");
-    px(ctx, 104, 28, 32, 98, "#162d4a");
-    // Top cornice highlight
-    px(ctx, 16, 25, 124, 3, "#cbd5e1");
-
-    // 6 distinct mirrored office floors with varied lit panes & diagonal glare!
-    const floors = [32, 46, 60, 74, 88, 102];
-    const panes = [26, 40, 54, 68, 82, 96, 110, 124];
-    floors.forEach((fy, fi) => {
-      // Steel spandrel band between floors
-      px(ctx, 20, fy - 2, 116, 2, "#0f172a");
-      panes.forEach((wx, wi) => {
-        // Varied sky reflection vs warm interior office lights
-        const pattern = (fi * 3 + wi * 5) % 7;
-        const paneCol =
-          pattern === 0
-            ? "#fef08a" // warm lit office
-            : pattern === 1
-              ? "#bae6fd" // bright sky reflection
-              : pattern === 2
-                ? "#7dd3fc"
-                : pattern === 3
-                  ? "#38bdf8"
-                  : "#1d4e89"; // tinted glass
-        px(ctx, wx, fy, 11, 10, paneCol);
-        // Subtle crisp glass vertical glare
-        px(ctx, wx, fy, 2, 6, "rgba(255,255,255,0.28)");
-      });
-    });
-
-    // Stepped side glass wing buttresses (adds true skyscraper silhouette!)
-    px(ctx, 8, 56, 12, 72, "#1e293b");
-    px(ctx, 10, 58, 8, 68, "#334155");
-    px(ctx, 8, 55, 12, 2, "#38bdf8");
-    px(ctx, 136, 56, 12, 72, "#0f172a");
-    px(ctx, 138, 58, 8, 68, "#1e293b");
-    px(ctx, 136, 55, 12, 2, "#38bdf8");
-    [64, 78, 92, 106].forEach((wy) => {
-      px(ctx, 12, wy, 5, 8, "#7dd3fc");
-      px(ctx, 139, wy, 5, 8, "#38bdf8");
-    });
-
-    // Grand dark-steel ground-floor lobby podium
-    px(ctx, 6, 112, 144, 18, "#0f172a");
-    px(ctx, 8, 114, 140, 14, "#1e293b");
-    // Cantilevered corporate entrance canopy
-    px(ctx, 48, 107, 60, 5, "#334155");
-    px(ctx, 48, 106, 60, 2, "#a78bfa");
-    // Double revolving glass lobby doors + warm lit atrium interior
-    px(ctx, 58, 114, 40, 16, "#020617");
-    px(ctx, 61, 116, 34, 14, "#fef08a");
-    px(ctx, 61, 116, 34, 14, "rgba(56,189,248,0.45)");
-    px(ctx, 77, 116, 2, 14, "#0f172a");
-    px(ctx, 63, 117, 6, 12, "rgba(255,255,255,0.4)");
-    px(ctx, 82, 117, 6, 12, "rgba(255,255,255,0.28)");
-
-    // Flanking architectural entry planters
-    [42, 106].forEach((ox) => {
-      px(ctx, ox, 124, 8, 5, "#64748b");
-      px(ctx, ox - 1, 117, 10, 8, "#15803d");
-      px(ctx, ox + 1, 118, 6, 5, "#4ade80");
-    });
-
-    register(scene, "bldg_sephora", c);
-  }
-
-  // 2. PROJECTS STUDIO (144 x 96) — Indigo Maker Tower with Sawtooth Skylights & Rooftop Patio!
-  {
-    const [c, ctx] = makeCanvas(144, 96);
-    px(ctx, 4, 88, 138, 8, "rgba(0,0,0,0.28)");
-    px(ctx, 6, 36, 132, 54, "#ede9fe");
-    px(ctx, 6, 80, 132, 10, "#c4b5fd");
-    // Stepped studio roof with angled skylights
-    px(ctx, 4, 10, 136, 28, "#312e81");
-    px(ctx, 4, 8, 136, 3, "#f472b6");
-    [16, 48, 80].forEach((sx) => {
-      px(ctx, sx, 14, 24, 14, "#0f172a");
-      px(ctx, sx + 2, 16, 20, 10, "#38bdf8");
-      px(ctx, sx + 2, 16, 6, 5, "#e0f2fe");
-    });
-    // Tall broadcast mast
-    px(ctx, 120, 0, 3, 20, "#cbd5e1");
-    px(ctx, 119, 0, 5, 3, "#f472b6");
-    px(ctx, 4, 35, 136, 4, "#f472b6");
-    winGrid(ctx, 14, 132, 46, 14, "#a78bfa");
-    winGrid(ctx, 14, 132, 66, 18, "#f472b6", 72);
-    lobby(ctx, 72, 90, "#db2777", "#312e81");
-    register(scene, "bldg_dashclicks", c);
-  }
-
-  // 3. SKILLS LAB (144 x 88) — Graphite Cyber Atrium with Glowing Server Louvers!
-  {
-    const [c, ctx] = makeCanvas(144, 88);
-    px(ctx, 4, 80, 138, 8, "rgba(0,0,0,0.3)");
-    px(ctx, 6, 30, 132, 52, "#1e293b");
-    px(ctx, 6, 72, 132, 10, "#0f172a");
-    // Steel roof deck & glowing cooling fins
-    px(ctx, 2, 6, 140, 26, "#0f172a");
-    px(ctx, 2, 5, 140, 3, "#38bdf8");
-    for (let x = 14; x < 126; x += 22) {
-      px(ctx, x, 11, 14, 14, "#1e293b");
-      px(ctx, x + 2, 14, 10, 2, "#38bdf8");
-      px(ctx, x + 2, 19, 10, 2, "#34d399");
-    }
-    px(ctx, 4, 30, 136, 3, "#38bdf8");
-    winGrid(ctx, 12, 134, 40, 12, "#0ea5e9");
-    winGrid(ctx, 12, 134, 58, 18, "#2dd4bf", 72);
-    lobby(ctx, 72, 82, "#0284c7", "#0f172a");
-    register(scene, "bldg_zeltalabs", c);
-  }
-
-  // 4. EDUCATION HALL (144 x 88) — Collegiate Red-Brick Campus with White Clock Cupola!
-  {
-    const [c, ctx] = makeCanvas(144, 88);
-    px(ctx, 4, 80, 138, 8, "rgba(0,0,0,0.26)");
-    px(ctx, 8, 34, 128, 48, "#b94a3e");
-    px(ctx, 8, 74, 128, 8, "#7f1d1d");
-    // Subtle brick texture lines
-    for (let y = 40; y < 74; y += 6) {
-      px(ctx, 8, y, 128, 1, "rgba(69,10,10,0.35)");
-    }
-    // Pitched slate roof + white cornice
-    px(ctx, 2, 14, 140, 20, "#475569");
-    px(ctx, 12, 8, 120, 8, "#64748b");
-    px(ctx, 2, 33, 140, 4, "#f8fafc");
-    // Classic White Clock Cupola
-    px(ctx, 56, 2, 32, 28, "#f8fafc");
-    px(ctx, 54, 0, 36, 5, "#991b1b");
-    px(ctx, 63, 7, 18, 18, "#0f172a");
-    px(ctx, 71, 10, 2, 7, "#fbbf24");
-    px(ctx, 71, 15, 6, 2, "#fbbf24");
-    // White neoclassical columns framing entry
-    [46, 94].forEach((cx) => px(ctx, cx, 36, 5, 44, "#f8fafc"));
-    winGrid(ctx, 14, 132, 44, 16, "#fef08a", 72);
-    lobby(ctx, 72, 82, "#7f1d1d", "#f8fafc");
-    register(scene, "bldg_lnmiit", c);
-  }
-
-  // 5. HOBBIES & CHAI LOUNGE (144 x 88) — Warm Cedar Mid-Century Building with Garden Roof & EQ Sign!
-  {
-    const [c, ctx] = makeCanvas(144, 88);
-    px(ctx, 4, 80, 138, 8, "rgba(0,0,0,0.26)");
-    px(ctx, 6, 32, 132, 50, "#ffedd5");
-    px(ctx, 6, 72, 132, 10, "#fdba74");
-    // Warm timber upper terrace & greenery garden bed!
-    px(ctx, 4, 8, 136, 24, "#78350f");
-    px(ctx, 4, 7, 136, 3, "#fb923c");
-    px(ctx, 12, 12, 26, 12, "#16a34a");
-    px(ctx, 16, 14, 18, 8, "#4ade80");
-    // Rooftop EQ Audio Wave Billboard
-    px(ctx, 50, 10, 56, 18, "#0f172a");
-    [5, 11, 7, 14, 9, 15, 6, 12, 8, 10].forEach((bh, i) => {
-      px(ctx, 55 + i * 5, 25 - bh, 3, bh, i % 2 === 0 ? "#fb923c" : "#fbbf24");
-    });
-    // Striped warm patio awning across facade
-    for (let x = 6; x < 138; x += 12) {
-      px(ctx, x, 32, 6, 6, "#ea580c");
-      px(ctx, x + 6, 32, 6, 6, "#fef3c7");
-    }
-    winGrid(ctx, 14, 132, 46, 16, "#38bdf8", 72);
-    lobby(ctx, 72, 82, "#ea580c", "#78350f");
-    register(scene, "bldg_resourceplan", c);
-  }
-
-  // 6. CONTACT HUB (144 x 80) — Modern Waterfront Espresso & Connect Pavilion!
-  {
-    const [c, ctx] = makeCanvas(144, 80);
-    px(ctx, 4, 72, 138, 8, "rgba(0,0,0,0.26)");
-    px(ctx, 6, 28, 132, 46, "#fef3c7");
-    px(ctx, 6, 64, 132, 10, "#fde68a");
-    px(ctx, 4, 6, 136, 22, "#064e3b");
-    px(ctx, 4, 5, 136, 3, "#34d399");
-    // String fairy lights & scalloped cafe awning
-    for (let x = 6; x < 138; x += 12) {
-      px(ctx, x, 27, 6, 6, "#047857");
-      px(ctx, x + 6, 27, 6, 6, "#fef3c7");
-    }
-    for (let x = 12; x < 134; x += 10) {
-      px(ctx, x, 35, 3, 3, x % 20 === 0 ? "#fde047" : "#fb923c");
-    }
-    // Coffee cup rooftop beacon
-    px(ctx, 60, 9, 24, 14, "#0f172a");
-    px(ctx, 65, 14, 14, 6, "#fef3c7");
-    px(ctx, 68, 10, 2, 3, "#fde68a");
-    px(ctx, 73, 10, 2, 3, "#fde68a");
-    winGrid(ctx, 14, 132, 42, 16, "#bae6fd", 72);
-    lobby(ctx, 72, 74, "#059669", "#064e3b");
-    register(scene, "bldg_contact", c);
-  }
-
-  // 7. ABOUT ME HQ (128 x 80) — Futuristic Sky-Glass Atrium Pavilion!
-  {
-    const [c, ctx] = makeCanvas(128, 80);
-    px(ctx, 4, 72, 122, 8, "rgba(0,0,0,0.26)");
-    px(ctx, 8, 28, 112, 46, "#f0f9ff");
-    px(ctx, 8, 64, 112, 10, "#bae6fd");
-    // Sleek vaulted glass dome roof!
-    px(ctx, 10, 12, 108, 18, "#0369a1");
-    px(ctx, 20, 6, 88, 10, "#0284c7");
-    px(ctx, 32, 3, 64, 6, "#38bdf8");
-    px(ctx, 36, 4, 24, 3, "#e0f2fe");
-    px(ctx, 4, 28, 120, 4, "#38bdf8");
-    winGrid(ctx, 16, 114, 38, 18, "#38bdf8", 64);
-    lobby(ctx, 64, 74, "#0284c7", "#0c4a6e");
-    register(scene, "bldg_about", c);
-  }
-
-  // 8. ARCADE HALL (160 x 96) — Vibrant Neon Retro-Modern Mini-Games Hub!
-  {
-    const [c, ctx] = makeCanvas(160, 96);
-    px(ctx, 4, 88, 154, 8, "rgba(0,0,0,0.32)");
-    // Deep midnight-indigo exterior facade with crisp neon edge trim
-    px(ctx, 6, 32, 148, 58, "#1e1b4b");
-    px(ctx, 6, 80, 148, 10, "#0f0720");
-    px(ctx, 6, 32, 4, 58, "#312e81");
-    px(ctx, 150, 32, 4, 58, "#312e81");
-    // Stepped neon marquee roof
-    px(ctx, 2, 10, 156, 24, "#0f0720");
-    px(ctx, 2, 8, 156, 3, "#ec4899");
-    px(ctx, 2, 31, 156, 3, "#38bdf8");
-    // Iconic glowing pixel Joystick / Gamepad rooftop billboard!
-    px(ctx, 44, 13, 72, 16, "#020617");
-    px(ctx, 46, 15, 68, 12, "#311042");
-    // Mini pixel controller icon
-    px(ctx, 64, 17, 32, 8, "#ec4899");
-    px(ctx, 68, 19, 6, 2, "#f8fafc");
-    px(ctx, 70, 17, 2, 6, "#f8fafc");
-    px(ctx, 88, 18, 2, 2, "#38bdf8");
-    px(ctx, 91, 20, 2, 2, "#fbbf24");
-    // Glowing flanking pixel stars
-    px(ctx, 51, 19, 3, 3, "#fde047");
-    px(ctx, 106, 19, 3, 3, "#34d399");
-    // Striped neon retro canopy awning
-    for (let x = 8; x < 152; x += 12) {
-      px(ctx, x, 34, 6, 7, "#ec4899");
-      px(ctx, x + 6, 34, 6, 7, "#38bdf8");
-    }
-    // Glowing display windows showing colorful arcade cabinets inside!
-    [16, 40, 104, 128].forEach((wx, idx) => {
-      px(ctx, wx, 48, 18, 28, "#020617");
-      px(ctx, wx + 2, 50, 14, 24, "#1e1b4b");
-      px(ctx, wx + 4, 54, 10, 9, ["#38bdf8", "#f472b6", "#34d399", "#fbbf24"][idx]);
-      px(ctx, wx + 3, 66, 12, 6, "#475569");
-    });
-    // Grand glowing double-glass entrance
-    lobby(ctx, 80, 90, "#ec4899", "#0f0720");
-    register(scene, "bldg_arcade", c);
-  }
-
-  // Keep interior furniture & booth sprites below!
-
-  // Interior Furniture Sprites (crisp cozy 8-bit/16-bit office & lounge props!)
-  {
-    const [c, ctx] = makeCanvas(28, 22);
-    px(ctx, 2, 17, 24, 4, "rgba(0,0,0,0.28)");
-    px(ctx, 2, 6, 24, 12, "#92400e");
-    px(ctx, 2, 5, 24, 5, "#d97706");
-    px(ctx, 4, 12, 20, 6, "#78350f");
-    // Monitor on desk
-    px(ctx, 8, 0, 12, 8, "#0f172a");
-    px(ctx, 9, 1, 10, 5, "#38bdf8");
-    px(ctx, 13, 8, 2, 2, "#475569");
-    register(scene, "int_desk", c);
-  }
-  {
-    const [c, ctx] = makeCanvas(24, 24);
-    px(ctx, 2, 19, 20, 4, "rgba(0,0,0,0.25)");
-    px(ctx, 10, 15, 4, 5, "#475569");
-    px(ctx, 6, 19, 12, 2, "#334155");
-    px(ctx, 2, 2, 20, 14, "#0f172a");
-    px(ctx, 4, 4, 16, 10, "#1e293b");
-    px(ctx, 5, 5, 14, 2, "#38bdf8");
-    px(ctx, 5, 8, 9, 2, "#34d399");
-    px(ctx, 5, 11, 12, 2, "#a78bfa");
-    register(scene, "int_screen", c);
-  }
-  {
-    const [c, ctx] = makeCanvas(20, 22);
-    px(ctx, 3, 18, 14, 3, "rgba(0,0,0,0.25)");
-    px(ctx, 6, 15, 8, 4, "#78350f");
-    px(ctx, 5, 12, 10, 4, "#d97706");
-    px(ctx, 8, 9, 4, 4, "#f59e0b");
-    px(ctx, 4, 3, 12, 7, "#fbbf24");
-    px(ctx, 6, 4, 4, 4, "#fef08a");
-    register(scene, "int_trophy", c);
-  }
-  {
-    const [c, ctx] = makeCanvas(30, 20);
-    px(ctx, 2, 16, 26, 3, "rgba(0,0,0,0.26)");
-    px(ctx, 2, 6, 26, 11, "#78350f");
-    px(ctx, 1, 5, 28, 4, "#f59e0b");
-    // Espresso / chai machine + cup
-    px(ctx, 5, 0, 8, 7, "#cbd5e1");
-    px(ctx, 6, 1, 6, 3, "#0f172a");
-    px(ctx, 18, 2, 5, 4, "#fef3c7");
-    px(ctx, 19, 0, 1, 2, "#ffffff");
-    px(ctx, 21, 0, 1, 2, "#ffffff");
-    register(scene, "int_bar", c);
-  }
-  {
-    const [c, ctx] = makeCanvas(24, 24);
-    px(ctx, 2, 20, 20, 3, "rgba(0,0,0,0.24)");
-    px(ctx, 2, 2, 20, 19, "#78350f");
-    px(ctx, 4, 4, 16, 4, "#0f172a");
-    px(ctx, 4, 10, 16, 4, "#0f172a");
-    px(ctx, 4, 16, 16, 3, "#0f172a");
-    // Colorful books
-    [4, 7, 11, 15].forEach((x, i) => {
-      px(ctx, x, 4, 2, 4, ["#38bdf8", "#f472b6", "#34d399", "#fbbf24"][i]);
-      px(ctx, x + 1, 10, 2, 4, ["#a78bfa", "#fb923c", "#facc15", "#2dd4bf"][i]);
-    });
-    register(scene, "int_shelf", c);
-  }
-  {
-    const [c, ctx] = makeCanvas(28, 18);
-    px(ctx, 2, 14, 24, 3, "rgba(0,0,0,0.22)");
-    px(ctx, 2, 3, 24, 12, "#0284c7");
-    px(ctx, 4, 5, 20, 6, "#38bdf8");
-    px(ctx, 2, 8, 4, 7, "#0369a1");
-    px(ctx, 22, 8, 4, 7, "#0369a1");
-    register(scene, "int_sofa", c);
-  }
-  {
-    const [c, ctx] = makeCanvas(16, 22);
-    px(ctx, 3, 18, 10, 3, "rgba(0,0,0,0.2)");
-    px(ctx, 4, 12, 8, 7, "#b45309");
-    px(ctx, 3, 11, 10, 2, "#d97706");
-    px(ctx, 4, 5, 8, 7, "#16a34a");
-    px(ctx, 2, 6, 5, 4, "#22c55e");
-    px(ctx, 9, 4, 5, 5, "#4ade80");
-    register(scene, "int_plant", c);
-  }
-  {
-    const [c, ctx] = makeCanvas(18, 26);
-    px(ctx, 2, 22, 14, 3, "rgba(0,0,0,0.32)");
-    px(ctx, 3, 2, 12, 21, "#0f172a");
-    px(ctx, 4, 3, 10, 19, "#1e293b");
-    for (let y = 5; y <= 17; y += 4) {
-      px(ctx, 5, y, 8, 3, "#0f172a");
-      px(ctx, 6, y + 1, 2, 1, "#38bdf8");
-      px(ctx, 9, y + 1, 1, 1, y % 8 === 1 ? "#22c55e" : "#f59e0b");
-      px(ctx, 11, y + 1, 1, 1, "#a78bfa");
-    }
-    register(scene, "int_server", c);
-  }
-
-  // Outdoor Server Rack Cabinet (blinking AI infra prop!)
-  {
-    const [c, ctx] = makeCanvas(16, 22);
-    px(ctx, 2, 18, 12, 3, "rgba(0,0,0,0.28)");
-    px(ctx, 3, 2, 10, 17, "#0f172a");
-    px(ctx, 4, 3, 8, 15, "#1e293b");
-    for (let y = 5; y <= 14; y += 3) {
-      px(ctx, 5, y, 6, 2, "#0f172a");
-      px(ctx, 6, y, 1, 1, "#38bdf8");
-      px(ctx, 8, y, 1, 1, y % 2 === 0 ? "#22c55e" : "#f59e0b");
-    }
-    register(scene, "prop_server", c);
-  }
-
-  // City Street Bike Rack
-  {
-    const [c, ctx] = makeCanvas(22, 14);
-    px(ctx, 2, 10, 18, 3, "rgba(0,0,0,0.2)");
-    px(ctx, 3, 8, 16, 2, "#64748b");
-    [5, 10, 15].forEach((x) => {
-      px(ctx, x, 3, 2, 6, "#cbd5e1");
-      px(ctx, x + 1, 2, 2, 2, "#94a3b8");
-    });
-    register(scene, "prop_bikerack", c);
-  }
-
-  // Roadside Career Billboard (42 x 24)
-  {
-    const [c, ctx] = makeCanvas(42, 24);
-    px(ctx, 5, 20, 32, 3, "rgba(0,0,0,0.22)");
-    px(ctx, 10, 13, 2, 9, "#475569");
-    px(ctx, 30, 13, 2, 9, "#475569");
-    px(ctx, 1, 2, 40, 13, "#0f172a");
-    px(ctx, 2, 3, 38, 11, "#1e293b");
-    px(ctx, 2, 3, 38, 2, "#38bdf8");
-    register(scene, "prop_billboard", c);
-  }
-
-  // Wall Architecture Whiteboard (for interior north wall!)
-  {
-    const [c, ctx] = makeCanvas(36, 20);
-    px(ctx, 2, 2, 32, 16, "#cbd5e1");
-    px(ctx, 4, 4, 28, 12, "#f8fafc");
-    // Mini flowchart diagram sketched on board!
-    px(ctx, 6, 6, 6, 4, "#38bdf8");
-    px(ctx, 15, 6, 6, 4, "#a78bfa");
-    px(ctx, 24, 6, 6, 4, "#34d399");
-    px(ctx, 12, 8, 3, 1, "#334155");
-    px(ctx, 21, 8, 3, 1, "#334155");
-    px(ctx, 7, 12, 20, 1, "#94a3b8");
-    px(ctx, 7, 14, 14, 1, "#94a3b8");
-    register(scene, "int_whiteboard", c);
-  }
-
-  // Soft Framed Wall Art / Diploma Plaque
-  {
-    const [c, ctx] = makeCanvas(22, 16);
-    px(ctx, 2, 2, 18, 12, "#92400e");
-    px(ctx, 4, 4, 14, 8, "#fef3c7");
-    px(ctx, 6, 6, 10, 1, "#b45309");
-    px(ctx, 6, 8, 7, 1, "#78350f");
-    px(ctx, 13, 9, 3, 2, "#dc2626"); // wax seal!
-    register(scene, "int_plaque", c);
-  }
-
-  // Soft Cloud Shadow puff (drifts gently over the whole city!)
-  {
-    const [c, ctx] = makeCanvas(96, 48);
-    const grad = ctx.createRadialGradient(48, 24, 6, 48, 24, 46);
-    grad.addColorStop(0, "rgba(15, 23, 42, 0.16)");
-    grad.addColorStop(1, "rgba(15, 23, 42, 0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 96, 48);
-    register(scene, "fx_cloud_shadow", c);
-  }
-
-  // Central City Fountain (sparkling animated plaza fountain — 2 frames, 48x48!)
-  for (let f = 0; f < 2; f++) {
-    const [c, ctx] = makeCanvas(48, 48);
-    px(ctx, 4, 8, 40, 34, "#94a3b8");
-    px(ctx, 8, 4, 32, 42, "#94a3b8");
-    px(ctx, 6, 6, 36, 36, "#e2e8f0");
-    px(ctx, 10, 10, 28, 28, "#0284c7");
-    px(ctx, 12, 12, 24, 24, "#0ea5e9");
-    if (f === 0) {
-      px(ctx, 14, 18, 20, 2, "#bae6fd");
-      px(ctx, 18, 30, 12, 2, "#e0f2fe");
-    } else {
-      px(ctx, 16, 14, 16, 2, "#bae6fd");
-      px(ctx, 13, 25, 22, 2, "#e0f2fe");
-    }
-    // Sleek central water sculpture
-    px(ctx, 19, 17, 10, 14, "#f8fafc");
-    px(ctx, 21, 13, 6, 6, "#38bdf8");
-    px(ctx, 22, f === 0 ? 5 : 7, 4, 8, "#e0f2fe");
-    px(ctx, 19, f === 0 ? 9 : 11, 10, 3, "#bae6fd");
-    register(scene, `city_fountain_${f}`, c);
-  }
-
-  // Pop-up Skill Kiosk (tintable per skill category!)
-  {
-    const [c, ctx] = makeCanvas(32, 24);
-    px(ctx, 2, 18, 28, 6, "rgba(0,0,0,0.22)");
-    px(ctx, 3, 12, 26, 9, "#1e293b");
-    px(ctx, 5, 14, 22, 5, "#0f172a");
-    px(ctx, 3, 6, 2, 15, "#cbd5e1");
-    px(ctx, 27, 6, 2, 15, "#cbd5e1");
-    px(ctx, 1, 1, 30, 7, "#ffffff");
-    px(ctx, 1, 6, 30, 3, "#e2e8f0");
-    for (let x = 1; x < 31; x += 6) {
-      px(ctx, x, 1, 3, 7, "#cbd5e1");
-    }
-    register(scene, "skill_booth", c);
+  for (let i = 0; i < count; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const sz = 0.55 + rand() * 0.85;
+    ctx.fillStyle = rand() > 0.5 ? `rgba(255,248,235,${lightAlpha})` : `rgba(20,24,38,${darkAlpha})`;
+    ctx.fillRect(x, y, sz, sz);
   }
 }
 
-function generatePropTextures(scene: Phaser.Scene) {
-  // Modern leafy city tree
-  {
-    const [c, ctx] = makeCanvas(24, 32);
-    px(ctx, 6, 26, 12, 4, "rgba(0,0,0,0.22)");
-    px(ctx, 10, 18, 4, 11, "#7c4a26");
-    px(ctx, 11, 18, 2, 11, "#9a5f32");
-    px(ctx, 3, 6, 18, 14, "#15803d");
-    px(ctx, 5, 2, 14, 16, "#22c55e");
-    px(ctx, 7, 4, 10, 8, "#4ade80");
-    px(ctx, 8, 5, 3, 3, "#86efac");
-    register(scene, "prop_tree", c);
-  }
-
-  // Park bush
-  {
-    const [c, ctx] = makeCanvas(16, 14);
-    px(ctx, 2, 5, 12, 7, "#16a34a");
-    px(ctx, 4, 3, 8, 7, "#22c55e");
-    register(scene, "prop_bush", c);
-  }
-
-  // Colorful city planter flowers
-  {
-    const [c, ctx] = makeCanvas(16, 16);
-    px(ctx, 2, 5, 12, 9, "#15803d");
-    px(ctx, 3, 4, 10, 9, "#22c55e");
-    ([
-      [4, 5, "#f472b6"],
-      [9, 4, "#fbbf24"],
-      [6, 9, "#38bdf8"],
-      [11, 8, "#f8fafc"],
-    ] as const).forEach(([x, y, col]) => {
-      px(ctx, x, y, 3, 3, col);
-      px(ctx, x + 1, y + 1, 1, 1, "#ffffff");
-    });
-    register(scene, "prop_flower", c);
-  }
-
-  // Sleek city streetlamp (12 x 26)
-  {
-    const [c, ctx] = makeCanvas(12, 26);
-    px(ctx, 3, 22, 6, 3, "rgba(0,0,0,0.22)");
-    px(ctx, 5, 5, 2, 18, "#334155");
-    px(ctx, 4, 21, 4, 3, "#1e293b");
-    px(ctx, 3, 3, 8, 3, "#0f172a");
-    px(ctx, 4, 4, 6, 3, "#fef08a");
-    register(scene, "prop_lamp", c);
-  }
-
-  // City Traffic Light (3 animated frames: green/amber/red!)
-  for (let f = 0; f < 3; f++) {
-    const [c, ctx] = makeCanvas(12, 26);
-    px(ctx, 3, 22, 6, 3, "rgba(0,0,0,0.22)");
-    px(ctx, 5, 12, 2, 11, "#475569");
-    px(ctx, 3, 2, 6, 12, "#0f172a");
-    px(ctx, 4, 3, 4, 3, f === 0 ? "#ef4444" : "#450a0a");
-    px(ctx, 4, 7, 4, 3, f === 1 ? "#facc15" : "#422006");
-    px(ctx, 4, 11, 4, 2, f === 2 ? "#22c55e" : "#052e16");
-    register(scene, `prop_traffic_${f}`, c);
-  }
-
-  // Cafe Patio Umbrella (18 x 22)
-  {
-    const [c, ctx] = makeCanvas(18, 22);
-    px(ctx, 4, 18, 10, 3, "rgba(0,0,0,0.2)");
-    px(ctx, 8, 10, 2, 10, "#475569");
-    px(ctx, 5, 14, 8, 3, "#f8fafc");
-    px(ctx, 2, 4, 14, 7, "#0ea5e9");
-    px(ctx, 4, 2, 10, 4, "#38bdf8");
-    px(ctx, 7, 4, 4, 7, "#f8fafc");
-    register(scene, "prop_umbrella", c);
-  }
-
-  // Modern city park bench
-  {
-    const [c, ctx] = makeCanvas(20, 14);
-    px(ctx, 2, 11, 16, 3, "rgba(0,0,0,0.2)");
-    px(ctx, 2, 3, 16, 4, "#92400e");
-    px(ctx, 2, 7, 16, 3, "#b45309");
-    px(ctx, 3, 9, 2, 4, "#334155");
-    px(ctx, 15, 9, 2, 4, "#334155");
-    register(scene, "prop_bench", c);
-  }
-
-  // Modern street signpost
-  {
-    const [c, ctx] = makeCanvas(16, 20);
-    px(ctx, 4, 16, 8, 3, "rgba(0,0,0,0.2)");
-    px(ctx, 7, 9, 2, 9, "#475569");
-    px(ctx, 1, 3, 14, 7, "#0284c7");
-    px(ctx, 2, 4, 12, 5, "#0ea5e9");
-    px(ctx, 4, 6, 8, 1, "#f8fafc");
-    register(scene, "prop_sign", c);
-  }
+/** Soft directional cast shadow angled toward bottom-right (golden-hour sunlight from top-left) */
+function castShadow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  skewX = 6,
+  alpha = 0.24
+) {
+  ctx.fillStyle = `rgba(15, 19, 34, ${alpha})`;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w + skewX, y + h);
+  ctx.lineTo(x + skewX, y + h);
+  ctx.closePath();
+  ctx.fill();
 }
 
-function generatePlayerSprites(scene: Phaser.Scene) {
-  const dirs: ("down" | "up" | "left" | "right")[] = ["down", "up", "left", "right"];
-  dirs.forEach((dir) => {
-    for (let f = 0; f < 4; f++) {
-      const [c, ctx] = makeCanvas(16, 24);
-      const bob = f === 1 || f === 3 ? -1 : 0;
-      const stepL = f === 1 ? -1 : f === 3 ? 1 : 0;
-      const stepR = -stepL;
+function drawGlassWindow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  topCol = "#7dd3fc",
+  botCol = "#0369a1",
+  frameCol = "#1e293b"
+) {
+  // Recessed outer frame + crisp dark edge
+  rrect(ctx, x - 0.9, y - 0.9, w + 1.8, h + 1.8, 1.5, frameCol);
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.fillRect(x, y, w, 1.4);
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, topCol);
+  g.addColorStop(0.5, botCol);
+  g.addColorStop(1, "#0b1222");
+  rrect(ctx, x, y, w, h, 1, g);
+  // Crisp diagonal sky reflection bands
+  ctx.fillStyle = "rgba(255,250,240,0.38)";
+  ctx.beginPath();
+  ctx.moveTo(x + 1, y + 0.8);
+  ctx.lineTo(x + w * 0.45, y + 0.8);
+  ctx.lineTo(x + 1, y + h * 0.58);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.18)";
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.58, y + 0.8);
+  ctx.lineTo(x + w * 0.72, y + 0.8);
+  ctx.lineTo(x + w * 0.16, y + h - 0.8);
+  ctx.lineTo(x + w * 0.04, y + h - 0.8);
+  ctx.closePath();
+  ctx.fill();
+  // Mullion + warm sunlit sill
+  if (w >= 14) {
+    ctx.fillStyle = "rgba(15,23,42,0.5)";
+    ctx.fillRect(x + w * 0.5 - 0.35, y, 0.7, h);
+  }
+  ctx.fillStyle = "rgba(255,245,220,0.55)";
+  ctx.fillRect(x - 0.6, y + h, w + 1.2, 1.15);
+  ctx.fillStyle = "rgba(15,23,42,0.22)";
+  ctx.fillRect(x - 0.4, y + h + 1.15, w + 0.8, 0.9);
+}
 
-      px(ctx, 3, 21, 10, 3, "rgba(0,0,0,0.28)");
-      px(ctx, 5, 17 + stepL, 2, 5, "#1e293b");
-      px(ctx, 9, 17 + stepR, 2, 5, "#1e293b");
-      px(ctx, 5, 20 + stepL, 2, 2, "#f8fafc");
-      px(ctx, 9, 20 + stepR, 2, 2, "#f8fafc");
+/** Generate lively, expressive HD avatar data URL for Top-Left HUD */
+export function generateAvatarDataUrl(): string {
+  const [c, ctx] = makeCanvas(32, 32, 2);
+  // Warm golden-dusk gradient backdrop with subtle soft bokeh light circles
+  const bg = ctx.createLinearGradient(0, 0, 32, 32);
+  bg.addColorStop(0, "#1e3a5f");
+  bg.addColorStop(0.55, "#162447");
+  bg.addColorStop(1, "#2a1f3d");
+  rrect(ctx, 0, 0, 32, 32, 6, bg);
 
-      // Sleek city hoodie (dark slate + sky-cyan zipper)
-      px(ctx, 4, 11 + bob, 8, 7, "#0f172a");
-      px(ctx, 5, 11 + bob, 6, 6, "#1e293b");
-      if (dir === "down") px(ctx, 7, 11 + bob, 2, 6, "#38bdf8");
-      else if (dir === "up") {
-        px(ctx, 5, 12 + bob, 6, 4, "#334155");
-        px(ctx, 6, 13 + bob, 4, 2, "#38bdf8");
-      } else {
-        px(ctx, dir === "left" ? 5 : 9, 12 + bob, 2, 4, "#38bdf8");
-      }
+  const rim = ctx.createRadialGradient(16, 14, 2, 16, 14, 17);
+  rim.addColorStop(0, "rgba(251, 191, 36, 0.34)");
+  rim.addColorStop(0.55, "rgba(56, 189, 248, 0.16)");
+  rim.addColorStop(1, "rgba(15, 23, 42, 0)");
+  ctx.fillStyle = rim;
+  ctx.fillRect(0, 0, 32, 32);
+  // Soft bokeh city lights behind character
+  ctx.fillStyle = "rgba(253, 224, 71, 0.2)";
+  ctx.beginPath(); ctx.arc(5.5, 8, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(56, 189, 248, 0.2)";
+  ctx.beginPath(); ctx.arc(26.5, 6.5, 1.8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(244, 114, 182, 0.18)";
+  ctx.beginPath(); ctx.arc(27, 18, 2.4, 0, Math.PI * 2); ctx.fill();
 
-      px(ctx, 2, 12 + bob - stepL, 2, 5, "#1e293b");
-      px(ctx, 12, 12 + bob - stepR, 2, 5, "#1e293b");
-      px(ctx, 2, 16 + bob - stepL, 2, 1, "#eab68a");
-      px(ctx, 12, 16 + bob - stepR, 2, 1, "#eab68a");
+  // Signature Hero Jacket: Midnight-Obsidian with crisp Golden-Amber trim (distinct from every NPC!)
+  const jacket = ctx.createLinearGradient(4, 20, 28, 32);
+  jacket.addColorStop(0, "#1f2937");
+  jacket.addColorStop(0.5, "#111827");
+  jacket.addColorStop(1, "#030712");
+  rrect(ctx, 3.5, 21.8, 25, 12.2, 8, jacket);
+  // Crisp off-white crew tee
+  ctx.fillStyle = "#faf8f5";
+  ctx.beginPath();
+  ctx.moveTo(11.6, 21.5);
+  ctx.lineTo(20.4, 21.5);
+  ctx.lineTo(18.6, 32);
+  ctx.lineTo(13.4, 32);
+  ctx.closePath();
+  ctx.fill();
+  // Signature golden-amber lapel trim & brass snap
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(11.2, 22);
+  ctx.lineTo(13.2, 31.5);
+  ctx.moveTo(20.8, 22);
+  ctx.lineTo(18.8, 31.5);
+  ctx.stroke();
+  ctx.fillStyle = "#fbbf24";
+  ctx.beginPath(); ctx.arc(10.2, 27, 0.8, 0, Math.PI * 2); ctx.fill();
+  // Minimal thin silver chain resting on tee collar
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(13.2, 22.2);
+  ctx.quadraticCurveTo(16, 25.0, 18.8, 22.2);
+  ctx.stroke();
 
-      px(ctx, 4, 4 + bob, 8, 7, "#f0c097");
-      px(ctx, 3, 2 + bob, 10, 4, "#1f1d2b");
-      if (dir === "up") {
-        px(ctx, 3, 4 + bob, 10, 6, "#1f1d2b");
-      } else if (dir === "down") {
-        px(ctx, 3, 4 + bob, 2, 3, "#1f1d2b");
-        px(ctx, 11, 4 + bob, 2, 3, "#1f1d2b");
-        px(ctx, 5, 7 + bob, 2, 2, "#0f172a");
-        px(ctx, 9, 7 + bob, 2, 2, "#0f172a");
-        px(ctx, 5, 7 + bob, 1, 1, "#ffffff");
-        px(ctx, 9, 7 + bob, 1, 1, "#ffffff");
-      } else if (dir === "left") {
-        px(ctx, 9, 4 + bob, 4, 5, "#1f1d2b");
-        px(ctx, 5, 7 + bob, 2, 2, "#0f172a");
-        px(ctx, 5, 7 + bob, 1, 1, "#ffffff");
-      } else {
-        px(ctx, 3, 4 + bob, 4, 5, "#1f1d2b");
-        px(ctx, 9, 7 + bob, 2, 2, "#0f172a");
-        px(ctx, 10, 7 + bob, 1, 1, "#ffffff");
-      }
+  // Neck + warm collar shadow
+  rrect(ctx, 13, 18, 6, 4.8, 2, "#c68655");
+  ctx.fillStyle = "rgba(74, 36, 16, 0.25)";
+  ctx.fillRect(13, 19.6, 6, 1.4);
 
-      register(scene, `player_${dir}_${f}`, c);
-    }
-  });
+  // Subtle ears framing face cleanly
+  ctx.fillStyle = "#d99b6c";
+  ctx.beginPath();
+  ctx.arc(8.9, 14.3, 1.7, 0, Math.PI * 2);
+  ctx.arc(23.1, 14.3, 1.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sculpted head with warm healthy skin tone & soft rim highlight
+  const skin = ctx.createLinearGradient(9, 8, 23, 21);
+  skin.addColorStop(0, "#f5c8a0");
+  skin.addColorStop(0.7, "#e2a472");
+  skin.addColorStop(1, "#c8824e");
+  rrect(ctx, 9, 8.2, 14, 12.2, 5.2, skin);
+
+  // Subtle warm cheek life & light clean stubble
+  ctx.fillStyle = "rgba(244, 114, 94, 0.16)";
+  ctx.beginPath();
+  ctx.ellipse(11.6, 15.8, 1.7, 1.0, 0, 0, Math.PI * 2);
+  ctx.ellipse(20.4, 15.8, 1.7, 1.0, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(28, 25, 38, 0.16)";
+  ctx.beginPath();
+  ctx.roundRect(9.8, 16.5, 12.4, 3.8, [1, 1, 4.2, 4.2]);
+  ctx.fill();
+
+  // Modern textured fade + asymmetric swept-up quiff
+  ctx.fillStyle = "#27272a";
+  ctx.beginPath();
+  ctx.roundRect(8.4, 9.2, 1.5, 3.4, 0.7);
+  ctx.roundRect(22.1, 9.2, 1.5, 3.4, 0.7);
+  ctx.fill();
+  const hairGrad = ctx.createLinearGradient(8, 3, 24, 11);
+  hairGrad.addColorStop(0, "#27272a");
+  hairGrad.addColorStop(0.55, "#14141d");
+  hairGrad.addColorStop(1, "#09090b");
+  ctx.fillStyle = hairGrad;
+  ctx.beginPath();
+  ctx.moveTo(8.5, 10.6);
+  ctx.quadraticCurveTo(7.4, 6.2, 10.4, 4.2);
+  ctx.lineTo(12.2, 2.7);
+  ctx.quadraticCurveTo(15.2, 1.6, 17.5, 3.1);
+  ctx.lineTo(19.6, 2.4);
+  ctx.quadraticCurveTo(23.2, 3.6, 23.6, 7.2);
+  ctx.quadraticCurveTo(23.9, 9.4, 22.8, 10.8);
+  ctx.lineTo(22.1, 9.0);
+  ctx.quadraticCurveTo(18.6, 7.0, 14.2, 8.2);
+  ctx.quadraticCurveTo(11.4, 8.8, 9.6, 10.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#52525b";
+  ctx.lineWidth = 1.05;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(11.2, 5.8);
+  ctx.quadraticCurveTo(14.5, 3.6, 18.2, 4.2);
+  ctx.moveTo(15.5, 6.2);
+  ctx.quadraticCurveTo(18.6, 4.8, 21.3, 6.0);
+  ctx.stroke();
+
+  // Expressive angled eyebrows (adds warmth, focus & confidence!)
+  ctx.strokeStyle = "#1c1917";
+  ctx.lineWidth = 1.15;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(11.0, 11.7);
+  ctx.quadraticCurveTo(12.6, 11.0, 14.2, 11.5);
+  ctx.moveTo(17.8, 11.5);
+  ctx.quadraticCurveTo(19.4, 11.0, 21.0, 11.7);
+  ctx.stroke();
+
+  // Lively warm eyes with bright catchlights (zero sunglasses!)
+  ctx.fillStyle = "#f8fafc";
+  ctx.beginPath();
+  ctx.ellipse(12.6, 13.6, 1.55, 1.25, 0, 0, Math.PI * 2);
+  ctx.ellipse(19.4, 13.6, 1.55, 1.25, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#1e1b18";
+  ctx.beginPath();
+  ctx.arc(12.75, 13.65, 1.05, 0, Math.PI * 2);
+  ctx.arc(19.25, 13.65, 1.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(13.15, 13.15, 0.42, 0, Math.PI * 2);
+  ctx.arc(19.65, 13.15, 0.42, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle sculpted nose hint
+  ctx.strokeStyle = "rgba(138, 76, 38, 0.55)";
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(16.1, 14.2);
+  ctx.quadraticCurveTo(16.4, 15.6, 15.7, 15.9);
+  ctx.stroke();
+
+  // Genuine warm confident smile
+  ctx.strokeStyle = "#6c3424";
+  ctx.lineWidth = 1.15;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(13.8, 17.5);
+  ctx.quadraticCurveTo(16.1, 19.0, 18.4, 17.3);
+  ctx.stroke();
+
+  return c.toDataURL();
 }
 
 export const NPC_SPRITE_BY_ID: Record<string, string> = {
-  // Outdoor NPCs — rich mix of distinct Humans (5) + Robots (2)!
-  "work-guide": "npc_human_0",     // Woman in plum blazer (corporate guide)
-  "skills-guide": "npc_bot_classic", // Sleek white/cyan AI assistant bot
-  "projects-guide": "npc_human_2", // Creative designer in coral jacket
-  "arcade-host": "npc_bot_arcade", // Retro pink boxy arcade robot
-  "campus-guide": "npc_human_3",   // Student in crimson varsity jacket & cap
-  "hobbies-host": "npc_human_4",   // Cozy barista in amber apron
-  "chai-master": "npc_human_1",    // Friendly dev host in sky hoodie & glasses
+  // Outdoor interactive NPCs — natural mix of humans + 1 friendly guide bot
+  "work-guide": "npc_human_0",
+  "skills-guide": "npc_human_1",
+  "projects-guide": "npc_human_2",
+  "arcade-host": "npc_bot_classic",
+  "campus-guide": "npc_human_3",
+  "hobbies-host": "npc_human_4",
+  "chai-master": "npc_human_1",
+  "hub-guide": "npc_human_0",
 
-  // Indoor NPCs — varied mix of Humans + Robots tailored per room!
-  "about-host": "npc_bot_classic",
+  // Indoor NPCs
+  "about-host": "npc_human_4",
   "work-eng-lead": "npc_human_0",
   "work-qa-agent": "npc_bot_classic",
   "skills-architect": "npc_human_1",
@@ -963,364 +374,2338 @@ export const NPC_SPRITE_BY_ID: Record<string, string> = {
   "arcade-insider": "npc_bot_arcade",
   "edu-guide": "npc_human_3",
   "chai-host-inside": "npc_human_4",
-  "contact-concierge": "npc_bot_tall",
+  "contact-concierge": "npc_human_0",
 };
 
 export function getNpcSpriteBase(npcId: string): string {
   return NPC_SPRITE_BY_ID[npcId] ?? "npc_human_1";
 }
 
+const INTERIOR_TEXTURE_KEYS = [
+  "int_desk",
+  "int_screen",
+  "int_trophy",
+  "int_bar",
+  "int_shelf",
+  "int_sofa",
+  "int_plant",
+  "int_server",
+  "int_whiteboard",
+  "int_plaque",
+  "int_stairs_up",
+  "int_stairs_down",
+];
+
+/** Generate lightweight outdoor world textures (shared across the city). */
+export function generateWorldTextures(scene: Phaser.Scene) {
+  generateTerrainTiles(scene);
+  generateFountainFrames(scene);
+  generateBuildingTextures(scene);
+  generatePropTextures(scene);
+  generatePlayerSprites(scene);
+  generateEntityTextures(scene);
+}
+
+/** Lazily generate interior furniture textures ONLY when entering a building. */
+export function ensureInteriorTextures(scene: Phaser.Scene) {
+  if (scene.textures.exists("int_desk") && scene.textures.exists("int_stairs_up")) {
+    return;
+  }
+
+  // Executive Desk
+  {
+    const [c, ctx] = makeCanvas(28, 22);
+    shadowEllipse(ctx, 14, 19, 13, 3.2, 0.25);
+    const wood = ctx.createLinearGradient(2, 6, 2, 16);
+    wood.addColorStop(0, "#b46d3a");
+    wood.addColorStop(1, "#7c421d");
+    rrect(ctx, 2, 6, 24, 10, 2, wood);
+    rrect(ctx, 3, 15, 3, 5, 1, "#451a03");
+    rrect(ctx, 22, 15, 3, 5, 1, "#451a03");
+    // Monitor + keyboard + coffee mug
+    rrect(ctx, 8, 2, 11, 7, 1.5, "#1e293b");
+    rrect(ctx, 9, 3, 9, 5, 1, "#38bdf8");
+    rrect(ctx, 12, 9, 3, 2, 0.5, "#475569");
+    rrect(ctx, 8, 12, 8, 2, 0.5, "#e2e8f0");
+    rrect(ctx, 20, 9.5, 3, 3.5, 1, "#f8fafc");
+    register(scene, "int_desk", c);
+  }
+
+  // Tech Display Screen / Arcade Cabinet
+  {
+    const [c, ctx] = makeCanvas(22, 26);
+    shadowEllipse(ctx, 11, 23, 9, 2.8, 0.28);
+    const cab = ctx.createLinearGradient(2, 2, 20, 22);
+    cab.addColorStop(0, "#334155");
+    cab.addColorStop(1, "#0f172a");
+    rrect(ctx, 2, 2, 18, 21, 3, cab);
+    const scr = ctx.createLinearGradient(4, 5, 18, 15);
+    scr.addColorStop(0, "#7dd3fc");
+    scr.addColorStop(1, "#0284c7");
+    rrect(ctx, 4, 5, 14, 10, 1.5, scr);
+    // Glowing data bars
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.fillRect(6, 10, 2.2, 3.5);
+    ctx.fillRect(9.5, 8, 2.2, 5.5);
+    ctx.fillRect(13, 6.5, 2.2, 7);
+    rrect(ctx, 5, 17, 12, 3, 1, "#475569");
+    register(scene, "int_screen", c);
+  }
+
+  // Trophy Pedestal
+  {
+    const [c, ctx] = makeCanvas(20, 26);
+    shadowEllipse(ctx, 10, 23, 8, 2.5, 0.25);
+    rrect(ctx, 4, 13, 12, 10, 1.5, "#334155");
+    rrect(ctx, 5, 13.5, 10, 2, 1, "#64748b");
+    const gold = ctx.createLinearGradient(6, 3, 14, 12);
+    gold.addColorStop(0, "#fef08a");
+    gold.addColorStop(1, "#d97706");
+    rrect(ctx, 6, 3, 8, 7, 2.5, gold);
+    rrect(ctx, 9, 10, 2, 3, 0.5, "#b45309");
+    rrect(ctx, 7, 12, 6, 2, 0.8, "#f59e0b");
+    register(scene, "int_trophy", c);
+  }
+
+  // Cafe / Espresso Counter
+  {
+    const [c, ctx] = makeCanvas(28, 22);
+    shadowEllipse(ctx, 14, 19, 13, 3, 0.24);
+    rrect(ctx, 1, 7, 26, 12, 2, "#78350f");
+    rrect(ctx, 1, 6, 26, 3.5, 1.5, "#f5e6cf");
+    rrect(ctx, 4, 11, 20, 6, 1, "#92400e");
+    // Espresso machine + steaming cups
+    rrect(ctx, 4, 1.5, 7, 5.5, 1.2, "#475569");
+    rrect(ctx, 5.5, 3, 4, 2, 0.5, "#38bdf8");
+    rrect(ctx, 15, 3.2, 3.5, 3.5, 1, "#ffffff");
+    rrect(ctx, 20, 3.2, 3.5, 3.5, 1, "#fde68a");
+    register(scene, "int_bar", c);
+  }
+
+  // Bookshelf
+  {
+    const [c, ctx] = makeCanvas(24, 26);
+    shadowEllipse(ctx, 12, 23, 11, 2.5, 0.22);
+    rrect(ctx, 2, 2, 20, 21, 1.8, "#5c2d0c");
+    rrect(ctx, 3.5, 4, 17, 17.5, 1, "#2a1205");
+    const bookColors = ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#a855f7", "#ec4899"];
+    for (let row = 0; row < 3; row++) {
+      const sy = 5 + row * 6;
+      for (let bx = 4.5; bx < 18.5; bx += 3.2) {
+        rrect(ctx, bx, sy, 2.4, 4.5, 0.5, bookColors[(row * 3 + Math.round(bx)) % bookColors.length]);
+      }
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(3, sy + 4.5, 18, 1.4);
+    }
+    register(scene, "int_shelf", c);
+  }
+
+  // Lounge Sofa
+  {
+    const [c, ctx] = makeCanvas(26, 20);
+    shadowEllipse(ctx, 13, 17, 12, 2.8, 0.24);
+    rrect(ctx, 2, 4, 22, 12, 3.5, "#0369a1");
+    rrect(ctx, 4, 6, 18, 7, 2, "#38bdf8");
+    rrect(ctx, 1, 7, 3.5, 9, 1.5, "#0c4a6e");
+    rrect(ctx, 21.5, 7, 3.5, 9, 1.5, "#0c4a6e");
+    rrect(ctx, 5, 13, 16, 3.5, 1.5, "#0284c7");
+    register(scene, "int_sofa", c);
+  }
+
+  // Indoor Potted Plant
+  {
+    const [c, ctx] = makeCanvas(18, 22);
+    shadowEllipse(ctx, 9, 19, 6.5, 2.2, 0.22);
+    rrect(ctx, 5, 13, 8, 7, 1.5, "#c2410c");
+    rrect(ctx, 4.5, 12.2, 9, 2, 0.8, "#ea580c");
+    ctx.fillStyle = "#15803d";
+    ctx.beginPath();
+    ctx.arc(9, 8.5, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#22c55e";
+    ctx.beginPath();
+    ctx.arc(7.5, 7, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath();
+    ctx.arc(10.5, 6.2, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, "int_plant", c);
+  }
+
+  // Server Rack
+  {
+    const [c, ctx] = makeCanvas(18, 26);
+    shadowEllipse(ctx, 9, 23, 7, 2.5, 0.26);
+    rrect(ctx, 2, 2, 14, 21, 2, "#0f172a");
+    strokeRRect(ctx, 2.5, 2.5, 13, 20, 2, "#334155", 1);
+    for (let y = 5; y <= 17; y += 5) {
+      rrect(ctx, 4, y, 10, 3.5, 0.8, "#1e293b");
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(6, y + 1.75, 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#4ade80";
+      ctx.beginPath();
+      ctx.arc(8.5, y + 1.75, 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    register(scene, "int_server", c);
+  }
+
+  // Architecture Whiteboard
+  {
+    const [c, ctx] = makeCanvas(38, 22);
+    rrect(ctx, 1, 1, 36, 20, 2, "#94a3b8");
+    rrect(ctx, 3, 3, 32, 16, 1, "#f8fafc");
+    rrect(ctx, 5, 5.5, 7, 5, 1, "#38bdf8");
+    rrect(ctx, 15.5, 5.5, 7, 5, 1, "#a78bfa");
+    rrect(ctx, 26, 5.5, 7, 5, 1, "#34d399");
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(12, 8);
+    ctx.lineTo(15.5, 8);
+    ctx.moveTo(22.5, 8);
+    ctx.lineTo(26, 8);
+    ctx.stroke();
+    rrect(ctx, 6, 13, 24, 1.4, 0.7, "#cbd5e1");
+    rrect(ctx, 6, 15.6, 16, 1.4, 0.7, "#cbd5e1");
+    register(scene, "int_whiteboard", c);
+  }
+
+  // Framed Plaque / Art
+  {
+    const [c, ctx] = makeCanvas(28, 18);
+    rrect(ctx, 1, 1, 26, 16, 2, "#b45309");
+    rrect(ctx, 3, 3, 22, 12, 1, "#0f172a");
+    const art = ctx.createLinearGradient(4, 4, 24, 14);
+    art.addColorStop(0, "#38bdf8");
+    art.addColorStop(1, "#a855f7");
+    rrect(ctx, 5, 5, 18, 8, 1, art);
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.beginPath();
+    ctx.arc(10, 8, 2, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, "int_plaque", c);
+  }
+
+  // Multi-Storey Staircases (UP & DOWN)
+  (["up", "down"] as const).forEach((dir) => {
+    const [c, ctx] = makeCanvas(28, 26);
+    shadowEllipse(ctx, 14, 24, 12, 2.5, 0.22);
+    rrect(ctx, 2, 2, 24, 22, 2.5, "#1e293b");
+    for (let i = 0; i < 6; i++) {
+      const shade = dir === "up" ? 195 + i * 10 : 235 - i * 12;
+      ctx.fillStyle = `rgb(${shade - 40}, ${shade - 32}, ${shade - 20})`;
+      ctx.fillRect(4, 4 + i * 3.1, 20, 2.6);
+    }
+    // Side handrails
+    rrect(ctx, 2.5, 2, 2.2, 22, 1, "#f59e0b");
+    rrect(ctx, 23.3, 2, 2.2, 22, 1, "#f59e0b");
+    // Glowing directional arrow badge
+    ctx.fillStyle = dir === "up" ? "#34d399" : "#38bdf8";
+    ctx.beginPath();
+    if (dir === "up") {
+      ctx.moveTo(14, 6);
+      ctx.lineTo(19, 13);
+      ctx.lineTo(9, 13);
+    } else {
+      ctx.moveTo(14, 20);
+      ctx.lineTo(19, 13);
+      ctx.lineTo(9, 13);
+    }
+    ctx.closePath();
+    ctx.fill();
+    register(scene, `int_stairs_${dir}`, c);
+  });
+}
+
+/** Release interior-only GPU textures when returning outdoors to keep memory low. */
+export function releaseInteriorTextures(scene: Phaser.Scene) {
+  for (const key of INTERIOR_TEXTURE_KEYS) {
+    if (scene.textures.exists(key)) {
+      scene.textures.remove(key);
+    }
+  }
+}
+
+function generateTerrainTiles(scene: Phaser.Scene) {
+  // Rich sunlit botanical park grass with organic blades, moss variation & warm blossoms
+  const grassPal: [string, string, string][] = [
+    ["#4b9952", "#3b7e43", "#6cc467"],
+    ["#45914d", "#377640", "#64bc60"],
+    ["#52a056", "#408647", "#74cc6d"],
+    ["#47944f", "#397a41", "#68c064"],
+  ];
+  grassPal.forEach(([c1, c2, blade], i) => {
+    const [c, ctx] = makeCanvas(16, 16);
+    const g = ctx.createLinearGradient(0, 0, 16, 16);
+    g.addColorStop(0, c1);
+    g.addColorStop(1, c2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 16, 16);
+    // Soft dappled shadow patches
+    ctx.fillStyle = "rgba(20, 50, 28, 0.14)";
+    ctx.beginPath();
+    ctx.ellipse((i * 5 + 6) % 14, (i * 7 + 5) % 14, 4.5, 2.8, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    drawGrain(ctx, 16, 16, 10 + i * 7, 14, 0.06, 0.07);
+    // Crisp sunlit grass tufts
+    ctx.strokeStyle = blade;
+    ctx.lineWidth = 0.85;
+    ctx.lineCap = "round";
+    const gx = (i * 5 + 3) % 11 + 1.5;
+    const gy = (i * 4 + 4) % 10 + 2;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy + 2.2);
+    ctx.lineTo(gx - 1.1, gy - 0.3);
+    ctx.moveTo(gx, gy + 2.2);
+    ctx.lineTo(gx + 1.0, gy + 0.1);
+    ctx.stroke();
+    if (i === 2) {
+      ctx.fillStyle = "rgba(20,50,28,0.22)";
+      ctx.beginPath(); ctx.arc(11.8, 6.2, 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath(); ctx.arc(11.5, 5.5, 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath(); ctx.arc(11.5, 5.5, 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+    if (i === 3) {
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath(); ctx.arc(4.5, 11.5, 1.25, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath(); ctx.arc(4.5, 11.5, 0.5, 0, Math.PI * 2); ctx.fill();
+    }
+    register(scene, `tile_grass_${i}`, c);
+  });
+
+  // Architectural warm slate-concrete sidewalk (refined contrast — no blinding white grid!)
+  for (let i = 0; i < 4; i++) {
+    const [c, ctx] = makeCanvas(16, 16);
+    const bases: [string, string][] = [
+      ["#cbd2dc", "#b9c2cf"],
+      ["#c5cdd8", "#b2bcc9"],
+      ["#cfd6df", "#bcc5d2"],
+      ["#c1c9d4", "#aeb8c6"],
+    ];
+    const [c1, c2] = bases[i];
+    const g = ctx.createLinearGradient(0, 0, 16, 16);
+    g.addColorStop(0, c1);
+    g.addColorStop(1, c2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 16, 16);
+    drawGrain(ctx, 16, 16, 40 + i * 11, 14, 0.08, 0.06);
+    // Subtle bevel joint (top-left sunlit, bottom-right recessed)
+    ctx.fillStyle = "rgba(255,252,245,0.38)";
+    ctx.fillRect(0, 0, 16, 0.65);
+    ctx.fillRect(0, 0, 0.65, 16);
+    ctx.fillStyle = "rgba(51,65,85,0.28)";
+    ctx.fillRect(0, 15.35, 16, 0.65);
+    ctx.fillRect(15.35, 0, 0.65, 16);
+    // Micro paver seam for architectural scale
+    if (i % 2 === 1) {
+      ctx.fillStyle = "rgba(51,65,85,0.14)";
+      ctx.fillRect(8, 1, 0.5, 14);
+    }
+    register(scene, `tile_sidewalk_${i}`, c);
+  }
+
+  // Sleek modern poured-concrete & honed terrazzo city plaza (4 subtle cool-grey tonal pavers — zero brown!)
+  for (let i = 0; i < 4; i++) {
+    const [c, ctx] = makeCanvas(16, 16);
+    const pal: [string, string][] = [
+      ["#d5dbe3", "#c5cdd8"],
+      ["#cfd6df", "#bec7d3"],
+      ["#dae0e7", "#c9d1dc"],
+      ["#cbd3dd", "#bac3cf"],
+    ];
+    const [c1, c2] = pal[i];
+    const g = ctx.createLinearGradient(0, 0, 16, 16);
+    g.addColorStop(0, c1);
+    g.addColorStop(1, c2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 16, 16);
+    drawGrain(ctx, 16, 16, 80 + i * 13, 18, 0.08, 0.07);
+    // Crisp architectural concrete ashlar joints (staggered bond!)
+    ctx.strokeStyle = "rgba(51, 65, 85, 0.22)";
+    ctx.lineWidth = 0.55;
+    ctx.beginPath();
+    ctx.moveTo(0, 8); ctx.lineTo(16, 8);
+    ctx.moveTo(8, 0); ctx.lineTo(8, 8);
+    ctx.moveTo(4, 8); ctx.lineTo(4, 16);
+    ctx.moveTo(12, 8); ctx.lineTo(12, 16);
+    ctx.stroke();
+    // Crisp sunlit top bevel edge
+    ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
+    ctx.fillRect(0.5, 0.5, 7, 0.7);
+    ctx.fillRect(8.5, 0.5, 7, 0.7);
+    ctx.fillRect(4.5, 8.5, 7, 0.7);
+    register(scene, `tile_plaza_${i}`, c);
+  }
+
+  // Deep textured charcoal-indigo asphalt roads with fine aggregate & subtle wear
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    const g = ctx.createLinearGradient(0, 0, 0, 16);
+    g.addColorStop(0, "#2b3342");
+    g.addColorStop(0.5, "#232a37");
+    g.addColorStop(1, "#1e2430");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 16, 16);
+    drawGrain(ctx, 16, 16, 141, 24, 0.05, 0.12);
+    // Subtle dark tire-track wear
+    ctx.fillStyle = "rgba(10,14,22,0.22)";
+    ctx.fillRect(0, 4.5, 16, 3.2);
+    ctx.fillRect(0, 10, 16, 2.8);
+    // Beveled stone curb top edge
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(0, 0, 16, 1.1);
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.fillRect(0, 0, 16, 0.4);
+    ctx.fillStyle = "rgba(15,23,42,0.45)";
+    ctx.fillRect(0, 1.1, 16, 0.9);
+    // Warm golden lane dash
+    rrect(ctx, 1.8, 14.5, 5.2, 1.25, 0.4, "#f59e0b");
+    rrect(ctx, 9.8, 14.5, 5.2, 1.25, 0.4, "#f59e0b");
+    register(scene, "tile_road_h", c);
+  }
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    const g = ctx.createLinearGradient(0, 0, 16, 0);
+    g.addColorStop(0, "#2b3342");
+    g.addColorStop(0.5, "#232a37");
+    g.addColorStop(1, "#1e2430");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 16, 16);
+    drawGrain(ctx, 16, 16, 159, 24, 0.05, 0.12);
+    ctx.fillStyle = "rgba(10,14,22,0.22)";
+    ctx.fillRect(4.5, 0, 3.2, 16);
+    ctx.fillRect(10, 0, 2.8, 16);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(0, 0, 1.1, 16);
+    ctx.fillStyle = "rgba(15,23,42,0.45)";
+    ctx.fillRect(1.1, 0, 0.9, 16);
+    rrect(ctx, 14.5, 1.8, 1.25, 5.2, 0.4, "#f59e0b");
+    rrect(ctx, 14.5, 9.8, 1.25, 5.2, 0.4, "#f59e0b");
+    register(scene, "tile_road_v", c);
+  }
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    ctx.fillStyle = "#222936";
+    ctx.fillRect(0, 0, 16, 16);
+    drawGrain(ctx, 16, 16, 173, 22, 0.04, 0.1);
+    register(scene, "tile_intersection", c);
+  }
+  // Refined weathered zebra crosswalks
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    ctx.fillStyle = "#232a37";
+    ctx.fillRect(0, 0, 16, 16);
+    drawGrain(ctx, 16, 16, 191, 16, 0.04, 0.1);
+    for (let x = 1.4; x < 15; x += 3.9) {
+      rrect(ctx, x, 1.6, 2.2, 12.8, 0.4, "rgba(241,238,228,0.88)");
+      ctx.fillStyle = "rgba(35,42,55,0.16)";
+      ctx.fillRect(x, 6.2, 2.2, 1.2);
+    }
+    register(scene, "tile_crosswalk_h", c);
+  }
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    ctx.fillStyle = "#232a37";
+    ctx.fillRect(0, 0, 16, 16);
+    drawGrain(ctx, 16, 16, 211, 16, 0.04, 0.1);
+    for (let y = 1.4; y < 15; y += 3.9) {
+      rrect(ctx, 1.6, y, 12.8, 2.2, 0.4, "rgba(241,238,228,0.88)");
+      ctx.fillStyle = "rgba(35,42,55,0.16)";
+      ctx.fillRect(6.2, y, 1.2, 2.2);
+    }
+    register(scene, "tile_crosswalk_v", c);
+  }
+
+  // Modern architectural slate-concrete & steel-blue terrazzo border pavers (zero brown!)
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    const bg = ctx.createLinearGradient(0, 0, 16, 16);
+    bg.addColorStop(0, "#94a3b8");
+    bg.addColorStop(1, "#64748b");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 16, 16);
+    drawGrain(ctx, 16, 16, 233, 14, 0.07, 0.09);
+    // Double brushed-steel border inlay
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(0.6, 0.6, 14.8, 14.8);
+    ctx.strokeStyle = "rgba(241,245,249,0.45)";
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(1.5, 1.5, 13, 13);
+    // Crisp dark-slate diamond + light concrete center + sky-blue glass tile
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.moveTo(8, 2.2);
+    ctx.lineTo(13.8, 8);
+    ctx.lineTo(8, 13.8);
+    ctx.lineTo(2.2, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.moveTo(8, 4.2);
+    ctx.lineTo(11.8, 8);
+    ctx.lineTo(8, 11.8);
+    ctx.lineTo(4.2, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#0ea5e9";
+    ctx.beginPath();
+    ctx.arc(8, 8, 2.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#bae6fd";
+    ctx.beginPath();
+    ctx.arc(7.6, 7.6, 0.7, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, "tile_plaza_mosaic", c);
+  }
+
+  // Timber footbridge planks
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    ctx.fillStyle = "#5c2808";
+    ctx.fillRect(0, 0, 16, 16);
+    for (let x = 0; x < 16; x += 4) {
+      const wg = ctx.createLinearGradient(x, 0, x + 3, 16);
+      wg.addColorStop(0, x % 8 === 0 ? "#c47d41" : "#b36c33");
+      wg.addColorStop(1, "#854517");
+      rrect(ctx, x + 0.3, 1.5, 3.4, 13, 0.4, wg);
+      ctx.fillStyle = "rgba(255,235,205,0.28)";
+      ctx.fillRect(x + 0.5, 2, 3, 0.6);
+    }
+    ctx.fillStyle = "#3f1804";
+    ctx.fillRect(0, 0, 16, 1.8);
+    ctx.fillRect(0, 14.2, 16, 1.8);
+    register(scene, "tile_bridge", c);
+  }
+
+  // Authentic crisp 16-bit pixel-art animated water (4-frame classic RPG wave cycle, NEAREST filtered!)
+  for (let f = 0; f < 4; f++) {
+    const [c, ctx] = makePixelCanvas(16, 16);
+    // Base classic 16-bit deep cerulean
+    ctx.fillStyle = "#166294";
+    ctx.fillRect(0, 0, 16, 16);
+
+    // Subtle deep-water pixel dither blocks
+    ctx.fillStyle = "#114d78";
+    const dither: [number, number][] = [
+      [1, 3], [5, 7], [9, 1], [13, 11], [3, 14], [11, 6], [7, 13], [14, 4],
+    ];
+    dither.forEach(([x, y]) => {
+      ctx.fillRect((x + f) % 16, y, 2, 1);
+    });
+
+    // Mid-tone stepped wave bands scrolling smoothly right
+    ctx.fillStyle = "#2282b8";
+    const shift = f * 2;
+    for (let x = 0; x < 16; x++) {
+      const wave1 = (x + shift) % 16;
+      const wave2 = (x + shift + 8) % 16;
+      if (wave1 >= 1 && wave1 <= 6) ctx.fillRect(x, 3, 1, 1);
+      if (wave1 >= 2 && wave1 <= 5) ctx.fillRect(x, 4, 1, 1);
+      if (wave2 >= 1 && wave2 <= 6) ctx.fillRect(x, 11, 1, 1);
+      if (wave2 >= 2 && wave2 <= 5) ctx.fillRect(x, 12, 1, 1);
+      if ((x + shift + 4) % 16 >= 2 && (x + shift + 4) % 16 <= 5) ctx.fillRect(x, 7, 1, 1);
+    }
+
+    // Bright turquoise wave crest pixels
+    ctx.fillStyle = "#48b0e0";
+    ctx.fillRect((2 + shift) % 16, 3, 3, 1);
+    ctx.fillRect((10 + shift) % 16, 11, 3, 1);
+    ctx.fillRect((6 + shift) % 16, 7, 2, 1);
+
+    // Crisp 16-bit highlight sparkles
+    ctx.fillStyle = "#d8f6ff";
+    if (f % 2 === 0) {
+      ctx.fillRect((3 + shift) % 16, 3, 1, 1);
+      ctx.fillRect((11 + shift) % 16, 11, 1, 1);
+    } else {
+      ctx.fillRect((7 + shift) % 16, 7, 1, 1);
+      ctx.fillRect((14 + shift) % 16, 14, 1, 1);
+    }
+    registerPixel(scene, `tile_water_${f}`, c);
+  }
+
+  // Crisp 16-bit pixel shoreline / coastal foam overlays (north, south, west, east)
+  const makeShore = (key: string, draw: (ctx: CanvasRenderingContext2D) => void) => {
+    const [c, ctx] = makePixelCanvas(16, 16);
+    draw(ctx);
+    registerPixel(scene, key, c);
+  };
+  makeShore("shore_n", (ctx) => {
+    ctx.fillStyle = "#475569"; ctx.fillRect(0, 0, 16, 2); // concrete seawall edge
+    ctx.fillStyle = "#0e3d61"; ctx.fillRect(0, 2, 16, 2); // cast wall shadow on water
+    ctx.fillStyle = "#3ba2d4"; ctx.fillRect(0, 4, 16, 1); // shallow water shelf
+    ctx.fillStyle = "#e0f7ff"; // pixel seafoam dots
+    [1, 2, 5, 6, 7, 10, 11, 14].forEach((x) => ctx.fillRect(x, 3, 1, 1));
+  });
+  makeShore("shore_s", (ctx) => {
+    ctx.fillStyle = "#3ba2d4"; ctx.fillRect(0, 13, 16, 2);
+    ctx.fillStyle = "#475569"; ctx.fillRect(0, 15, 16, 1);
+    ctx.fillStyle = "#e0f7ff";
+    [0, 3, 4, 8, 9, 12, 13].forEach((x) => ctx.fillRect(x, 14, 1, 1));
+  });
+  makeShore("shore_w", (ctx) => {
+    ctx.fillStyle = "#475569"; ctx.fillRect(0, 0, 1, 16);
+    ctx.fillStyle = "#0e3d61"; ctx.fillRect(1, 0, 2, 16);
+    ctx.fillStyle = "#e0f7ff";
+    [1, 2, 6, 7, 11, 12, 15].forEach((y) => ctx.fillRect(2, y, 1, 1));
+  });
+  makeShore("shore_e", (ctx) => {
+    ctx.fillStyle = "#475569"; ctx.fillRect(15, 0, 1, 16);
+    ctx.fillStyle = "#3ba2d4"; ctx.fillRect(13, 0, 2, 16);
+    ctx.fillStyle = "#e0f7ff";
+    [0, 3, 4, 8, 9, 13, 14].forEach((y) => ctx.fillRect(14, y, 1, 1));
+  });
+
+  // Metro rail track
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(0, 0, 16, 16);
+    drawGrain(ctx, 16, 16, 271, 20, 0.06, 0.14);
+    for (let y = 1; y < 16; y += 4) {
+      rrect(ctx, 1, y, 14, 2, 0.4, "#1e293b");
+    }
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(3, 0, 1.8, 16);
+    ctx.fillRect(11.2, 0, 1.8, 16);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(3.4, 0, 0.6, 16);
+    ctx.fillRect(11.6, 0, 0.6, 16);
+    register(scene, "tile_rail", c);
+  }
+}
+
+/** Grand 4-frame animated Central Fountain (96×96 logical, 192×192 HD!) */
+function generateFountainFrames(scene: Phaser.Scene) {
+  for (let f = 0; f < 4; f++) {
+    const [c, ctx] = makeCanvas(96, 96);
+    const cx = 48;
+    const cy = 50;
+
+    // Angled golden-hour directional cast shadow + soft contact AO
+    shadowEllipse(ctx, cx + 4.5, cy + 6.5, 45, 34, 0.28);
+    shadowEllipse(ctx, cx, cy + 2.5, 43.5, 32.5, 0.22);
+
+    // Subtle inlaid concrete apron ring underneath basin
+    ctx.strokeStyle = "rgba(51, 65, 85, 0.42)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 0.5, 44.5, 34, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Sculpted architectural concrete outer wall thickness (gives real 3D height!)
+    const wallGrad = ctx.createLinearGradient(cx - 42, cy, cx + 42, cy + 16);
+    wallGrad.addColorStop(0, "#cbd5e1");
+    wallGrad.addColorStop(0.5, "#94a3b8");
+    wallGrad.addColorStop(1, "#64748b");
+    ctx.fillStyle = wallGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 3.2, 42, 31.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Sunlit carved architectural concrete rim top
+    const stoneOuter = ctx.createLinearGradient(10, 14, 86, 82);
+    stoneOuter.addColorStop(0, "#f8fafc");
+    stoneOuter.addColorStop(0.45, "#e2e8f0");
+    stoneOuter.addColorStop(1, "#94a3b8");
+    ctx.fillStyle = stoneOuter;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 0.5, 42, 31.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // Carved coping notches around outer rim
+    ctx.strokeStyle = "rgba(51, 65, 85, 0.35)";
+    ctx.lineWidth = 0.7;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 35.5, cy - 0.5 + Math.sin(a) * 25.5);
+      ctx.lineTo(cx + Math.cos(a) * 41.5, cy - 0.5 + Math.sin(a) * 30.8);
+      ctx.stroke();
+    }
+
+    // Inner recessed basin wall shadow
+    ctx.fillStyle = "#164e63";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 0.8, 35.4, 25.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rich deep sapphire-to-turquoise water basin
+    const water = ctx.createRadialGradient(cx - 5, cy - 6, 3, cx, cy, 35);
+    water.addColorStop(0, "#67e8f9");
+    water.addColorStop(0.38, "#0ea5e9");
+    water.addColorStop(0.78, "#0369a1");
+    water.addColorStop(1, "#082f49");
+    ctx.fillStyle = water;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 0.2, 34.5, 24.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Submerged ceramic star mosaic peeking beneath water!
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.strokeStyle = "#fef08a";
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 14, cy + Math.sin(a) * 10);
+      ctx.lineTo(cx + Math.cos(a) * 31, cy + Math.sin(a) * 21.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Animated expanding caustic water ripples
+    const rPhase = f / 4;
+    [0, 0.35, 0.7].forEach((offset) => {
+      const p = (rPhase + offset) % 1;
+      ctx.strokeStyle = `rgba(224, 247, 255, ${(1 - p) * 0.65})`;
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 0.5, 9 + p * 24, 6.2 + p * 16.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // Subtle floating rose/marigold petals drifting in basin
+    const petalDrift = f * 0.25;
+    [
+      [18, 9, "#fbcfe8"],
+      [-21, 7, "#fde68a"],
+      [14, -12, "#fda4af"],
+      [-12, 14, "#fef3c7"],
+      [25, -2, "#e0f2fe"],
+    ].forEach(([px, py, col]) => {
+      ctx.fillStyle = col as string;
+      ctx.beginPath();
+      ctx.ellipse(cx + (px as number) + petalDrift, cy + (py as number), 1.6, 1.0, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Fluted carved granite pedestal with shadow side
+    const pedGrad = ctx.createLinearGradient(cx - 7, cy - 16, cx + 7, cy);
+    pedGrad.addColorStop(0, "#f1f5f9");
+    pedGrad.addColorStop(0.55, "#cbd5e1");
+    pedGrad.addColorStop(1, "#64748b");
+    rrect(ctx, cx - 6.5, cy - 16, 13, 17, 2, pedGrad);
+    strokeRRect(ctx, cx - 6.5, cy - 16, 13, 17, 2, "#334155", 0.75);
+
+    // Second tier scalloped basin bowl
+    const bowlUnder = ctx.createLinearGradient(cx - 18, cy - 16, cx + 18, cy - 6);
+    bowlUnder.addColorStop(0, "#cbd5e1");
+    bowlUnder.addColorStop(1, "#64748b");
+    ctx.fillStyle = bowlUnder;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 13.8, 17.5, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    const tierGrad = ctx.createLinearGradient(cx - 17, cy - 23, cx + 17, cy - 10);
+    tierGrad.addColorStop(0, "#f8fafc");
+    tierGrad.addColorStop(1, "#94a3b8");
+    ctx.fillStyle = tierGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 16.5, 17.5, 9.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    ctx.fillStyle = "#0ea5e9";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 17, 13.8, 7.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#7dd3fc";
+    ctx.beginPath();
+    ctx.ellipse(cx - 2, cy - 18.2, 8.5, 3.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sculpted bronze/brass finial spire
+    const brass = ctx.createLinearGradient(cx - 3, cy - 31, cx + 3, cy - 16);
+    brass.addColorStop(0, "#fef08a");
+    brass.addColorStop(0.5, "#d97706");
+    brass.addColorStop(1, "#78350f");
+    rrect(ctx, cx - 3.2, cy - 30, 6.4, 14, 2, brass);
+    strokeRRect(ctx, cx - 3.2, cy - 30, 6.4, 14, 2, "#451a03", 0.7);
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.arc(cx, cy - 30.2, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+
+    // 4 brass lip spouts + sparkling parabolic water arcs
+    const jitter = f % 2 === 0 ? 0 : 1.5;
+    [
+      [-14.5, 3.5, -26, 15.5],
+      [14.5, 3.5, 26, 15.5],
+      [-10, 6.8, -16, 22],
+      [10, 6.8, 16, 22],
+    ].forEach(([sx, sy, ex, ey]) => {
+      // Splash foam ring where arc lands
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.beginPath();
+      ctx.ellipse(cx + ex, cy - 13.5 + ey * 0.8, 3.2 + (f % 2) * 0.8, 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(224,247,255,0.92)";
+      ctx.lineWidth = 1.9;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(cx + sx, cy - 18 + sy);
+      ctx.quadraticCurveTo(cx + (sx + ex) * 0.5, cy - 18 + sy - 5.5 + jitter, cx + ex, cy - 13.5 + ey * 0.8);
+      ctx.stroke();
+    });
+
+    // Animated frothy main plume
+    const jetH = 14 + (f % 2) * 3.2;
+    const plume = ctx.createLinearGradient(cx, cy - 31 - jetH, cx, cy - 29);
+    plume.addColorStop(0, "rgba(255,255,255,0.98)");
+    plume.addColorStop(1, "rgba(186,230,253,0.75)");
+    ctx.strokeStyle = plume;
+    ctx.lineWidth = 3.4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 31);
+    ctx.lineTo(cx, cy - 31 - jetH);
+    ctx.stroke();
+    // Mist halo at peak
+    const mist = ctx.createRadialGradient(cx, cy - 31 - jetH, 1, cx, cy - 31 - jetH, 9);
+    mist.addColorStop(0, "rgba(255,255,255,0.72)");
+    mist.addColorStop(1, "rgba(186,230,253,0)");
+    ctx.fillStyle = mist;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 31 - jetH, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sparkling droplets
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    [0.35, 1.35, 2.25, 3.7, 4.85, 5.75].forEach((a, i) => {
+      const dist = 5 + ((f * 3 + i * 2) % 8.5);
+      const dx = cx + Math.cos(a) * dist;
+      const dy = cy - 32 - jetH * 0.65 + Math.sin(a) * 5.2;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 1.25, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 4 Carved terracotta corner urn planters with lush botanical foliage & blossoms
+    [
+      [cx - 32, cy - 19],
+      [cx + 32, cy - 19],
+      [cx - 32, cy + 16.5],
+      [cx + 32, cy + 16.5],
+    ].forEach(([ux, uy]) => {
+      shadowEllipse(ctx, ux + 1.2, uy + 2.5, 4.8, 2.2, 0.28);
+      rrect(ctx, ux - 3.6, uy - 1, 7.2, 4.2, 1.2, "#9a3412");
+      rrect(ctx, ux - 4, uy - 1.6, 8, 1.4, 0.6, "#c2410c");
+      ctx.fillStyle = "#14532d";
+      ctx.beginPath(); ctx.arc(ux, uy - 2.2, 4.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath(); ctx.arc(ux - 0.8, uy - 3, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fb7185";
+      ctx.beginPath(); ctx.arc(ux - 1.5, uy - 3.2, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.arc(ux + 1.6, uy - 1.6, 1.2, 0, Math.PI * 2); ctx.fill();
+    });
+
+    register(scene, `city_fountain_${f}`, c);
+  }
+}
+
+function generateBuildingTextures(scene: Phaser.Scene) {
+  // 1. WORK — Towering Multi-Storey Glass Corporate Skyscraper (160×138 logical)
+  {
+    const w = 160;
+    const h = 138;
+    const [c, ctx] = makeCanvas(w, h);
+    // Angled golden-hour building shadow & contact AO
+    castShadow(ctx, 10, 18, w - 12, h - 18, 10, 0.24);
+    shadowEllipse(ctx, w / 2 + 4, h - 3, w * 0.54, 10, 0.34);
+
+    // Rooftop crown & penthouse
+    rrect(ctx, 24, 2, w - 48, 13, 3, "#0b1120");
+    strokeRRect(ctx, 24, 2, w - 48, 13, 3, "#020617", 1);
+    rrect(ctx, 27, 4, w - 54, 9, 2, "#1e293b");
+    rrect(ctx, 32, 6, w - 64, 2.5, 1, "#38bdf8");
+    // Spire & blinking aviation tip
+    rrect(ctx, w / 2 - 1.5, 0, 3, 5, 1, "#94a3b8");
+
+    // Main multi-storey curtain-wall tower with crisp dark rim
+    const tower = ctx.createLinearGradient(0, 14, w, h);
+    tower.addColorStop(0, "#243247");
+    tower.addColorStop(0.5, "#111b2d");
+    tower.addColorStop(1, "#0b1120");
+    rrect(ctx, 6, 14, w - 12, h - 18, 4, tower);
+    strokeRRect(ctx, 6, 14, w - 12, h - 18, 4, "#020617", 1.1);
+    // Warm sunlit left-edge bevel highlight
+    ctx.fillStyle = "rgba(255,245,220,0.18)";
+    ctx.fillRect(7, 16, 1.4, h - 22);
+
+    // Soft glass vertical architectural mullions
+    for (let x = 14; x < w - 18; x += 14) {
+      for (let y = 22; y < h - 32; y += 16) {
+        drawGlassWindow(
+          ctx,
+          x,
+          y,
+          10.5,
+          11,
+          y < 52 ? "#bae6fd" : "#7dd3fc",
+          y < 52 ? "#0284c7" : "#0c4a6e",
+          "#0f172a"
+        );
+      }
+    }
+
+    // Diagonal glass tower sheen
+    const sheen = ctx.createLinearGradient(10, 16, w * 0.65, h * 0.7);
+    sheen.addColorStop(0, "rgba(255,255,255,0.14)");
+    sheen.addColorStop(0.5, "rgba(255,255,255,0.03)");
+    sheen.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = sheen;
+    ctx.fillRect(6, 14, w - 12, h - 18);
+
+    // Accent spandrel band for executive floor
+    rrect(ctx, 6, 68, w - 12, 3, 0, "#a78bfa");
+
+    // Grand Double-Height Ground Lobby & Glass Portico
+    rrect(ctx, 4, h - 28, w - 8, 24, 3, "#111827");
+    rrect(ctx, 48, h - 26, w - 96, 22, 3, "#0f172a");
+    drawGlassWindow(ctx, 52, h - 23, 24, 19, "#bbf7d0", "#10b981", "#334155");
+    drawGlassWindow(ctx, 84, h - 23, 24, 19, "#bbf7d0", "#10b981", "#334155");
+    // Portico canopy with soft glow underline
+    rrect(ctx, 42, h - 30, w - 84, 5, 2, "#334155");
+    rrect(ctx, 46, h - 26.5, w - 92, 1.5, 0.8, "#f472b6");
+
+    register(scene, "bldg_sephora", c);
+  }
+
+  // 2. SKILLS — 2-Storey Sleek Cyan Tech Research Lab (144×96)
+  {
+    const w = 144;
+    const h = 96;
+    const [c, ctx] = makeCanvas(w, h);
+    castShadow(ctx, 8, 10, w - 10, h - 10, 9, 0.22);
+    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.3);
+
+    // Flat architectural roof with skylights
+    rrect(ctx, 4, 6, w - 8, 24, 4, "#0b1120");
+    strokeRRect(ctx, 4, 6, w - 8, 24, 4, "#020617", 1);
+    rrect(ctx, 8, 10, w - 16, 16, 2, "#1e293b");
+    for (let x = 18; x < w - 26; x += 26) {
+      drawGlassWindow(ctx, x, 13, 18, 9, "#e0f2fe", "#0284c7", "#334155");
+    }
+
+    // Main body
+    const body = ctx.createLinearGradient(0, 30, w, h);
+    body.addColorStop(0, "#243247");
+    body.addColorStop(0.55, "#142033");
+    body.addColorStop(1, "#0b1120");
+    rrect(ctx, 6, 28, w - 12, h - 32, 3, body);
+    strokeRRect(ctx, 6, 28, w - 12, h - 32, 3, "#020617", 1);
+    rrect(ctx, 4, 27, w - 8, 3.5, 1.5, "#38bdf8");
+
+    // 2 storeys of wide horizontal lab windows
+    for (let x = 14; x < w - 24; x += 24) {
+      drawGlassWindow(ctx, x, 37, 17, 14, "#bae6fd", "#0369a1", "#0f172a");
+      drawGlassWindow(ctx, x, 58, 17, 14, "#a7f3d0", "#0d9488", "#0f172a");
+    }
+
+    // Glowing glass entrance
+    rrect(ctx, w / 2 - 22, h - 25, 44, 21, 3, "#0c4a6e");
+    drawGlassWindow(ctx, w / 2 - 18, h - 22, 16, 18, "#e0f2fe", "#0ea5e9", "#1e293b");
+    drawGlassWindow(ctx, w / 2 + 2, h - 22, 16, 18, "#e0f2fe", "#0ea5e9", "#1e293b");
+    rrect(ctx, w / 2 - 26, h - 27, 52, 4, 2, "#38bdf8");
+
+    register(scene, "bldg_zeltalabs", c);
+  }
+
+  // 3. PROJECTS — 2-Storey Creative Loft Studio (144×96)
+  {
+    const w = 144;
+    const h = 96;
+    const [c, ctx] = makeCanvas(w, h);
+    castShadow(ctx, 8, 12, w - 10, h - 12, 9, 0.22);
+    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.3);
+
+    // Sawtooth modern studio roof
+    rrect(ctx, 4, 8, w - 8, 24, 4, "#231e5e");
+    strokeRRect(ctx, 4, 8, w - 8, 24, 4, "#0f0b2e", 1);
+    for (let x = 12; x < w - 24; x += 38) {
+      drawGlassWindow(ctx, x, 13, 28, 11, "#e0e7ff", "#6366f1", "#1e1b4b");
+    }
+
+    // Warm lavender-stone studio facade
+    const body = ctx.createLinearGradient(0, 30, w, h);
+    body.addColorStop(0, "#f5f3ff");
+    body.addColorStop(0.55, "#ddd6fe");
+    body.addColorStop(1, "#b4a4f5");
+    rrect(ctx, 6, 30, w - 12, h - 34, 3, body);
+    strokeRRect(ctx, 6, 30, w - 12, h - 34, 3, "#1e1b4b", 1);
+    rrect(ctx, 4, 29, w - 8, 3.5, 1.5, "#6366f1");
+
+    // 2 storeys of tall gallery windows
+    for (let x = 14; x < w - 22; x += 22) {
+      drawGlassWindow(ctx, x, 38, 14, 16, "#fbcfe8", "#7c3aed", "#312e81");
+      drawGlassWindow(ctx, x, 61, 14, 15, "#e0e7ff", "#6366f1", "#312e81");
+    }
+
+    // Entrance awning & double glass doors
+    rrect(ctx, w / 2 - 21, h - 25, 42, 21, 3, "#1e1b4b");
+    drawGlassWindow(ctx, w / 2 - 17, h - 22, 15, 18, "#f5d0fe", "#db2777", "#312e81");
+    drawGlassWindow(ctx, w / 2 + 2, h - 22, 15, 18, "#f5d0fe", "#db2777", "#312e81");
+    rrect(ctx, w / 2 - 25, h - 27, 50, 4.5, 2, "#ec4899");
+
+    register(scene, "bldg_dashclicks", c);
+  }
+
+  // 4. ARCADE — Vibrant Retro-Modern Neon Hall (152×96)
+  {
+    const w = 152;
+    const h = 96;
+    const [c, ctx] = makeCanvas(w, h);
+    castShadow(ctx, 8, 12, w - 10, h - 12, 9, 0.24);
+    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.32);
+
+    // Dark indigo roof + glowing marquee crown
+    rrect(ctx, 4, 8, w - 8, 22, 4, "#151238");
+    strokeRRect(ctx, 4, 8, w - 8, 22, 4, "#09071a", 1);
+    rrect(ctx, 20, 12, w - 40, 13, 4, "#0b0518");
+    strokeRRect(ctx, 20, 12, w - 40, 13, 4, "#f472b6", 1.8);
+    // Decorative neon equalizer bars
+    const barCols = ["#ec4899", "#38bdf8", "#facc15", "#34d399", "#a78bfa"];
+    for (let i = 0; i < 9; i++) {
+      const bh = 3 + ((i * 5) % 6);
+      rrect(ctx, 36 + i * 9, 22 - bh, 5, bh, 1, barCols[i % barCols.length]);
+    }
+
+    // Facade
+    rrect(ctx, 6, 30, w - 12, h - 34, 3, "#252163");
+    strokeRRect(ctx, 6, 30, w - 12, h - 34, 3, "#09071a", 1);
+    // Striped retro awning
+    for (let x = 6; x < w - 12; x += 10) {
+      rrect(ctx, x, 30, 5, 7, 0, "#ec4899");
+      rrect(ctx, x + 5, 30, 5, 7, 0, "#fef3c7");
+    }
+
+    // Display windows
+    drawGlassWindow(ctx, 16, 46, 26, 24, "#f0abfc", "#7e22ce", "#0f172a");
+    drawGlassWindow(ctx, w - 42, 46, 26, 24, "#7dd3fc", "#0284c7", "#0f172a");
+
+    // Entrance doors
+    rrect(ctx, w / 2 - 21, h - 28, 42, 24, 3, "#0f0720");
+    drawGlassWindow(ctx, w / 2 - 17, h - 24, 15, 20, "#fbcfe8", "#db2777", "#1e1b4b");
+    drawGlassWindow(ctx, w / 2 + 2, h - 24, 15, 20, "#fbcfe8", "#db2777", "#1e1b4b");
+
+    register(scene, "bldg_arcade", c);
+  }
+
+  // 5. EDUCATION — Classic 2-Storey Brick & Limestone Hall (144×96)
+  {
+    const w = 144;
+    const h = 96;
+    const [c, ctx] = makeCanvas(w, h);
+    castShadow(ctx, 8, 12, w - 10, h - 12, 9, 0.22);
+    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.3);
+
+    // Pitched terracotta roof with crisp dark outline
+    const roof = ctx.createLinearGradient(0, 4, 0, 32);
+    roof.addColorStop(0, "#c22b2b");
+    roof.addColorStop(1, "#6f1a1a");
+    rrect(ctx, 2, 8, w - 4, 24, 4, roof);
+    strokeRRect(ctx, 2, 8, w - 4, 24, 4, "#3b0a0a", 1);
+    // Pediment clock/crest triangle
+    ctx.fillStyle = "#fef3c7";
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 4);
+    ctx.lineTo(w / 2 + 28, 28);
+    ctx.lineTo(w / 2 - 28, 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(w / 2, 19, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(w / 2, 19, 4.6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Warm cream-stone & brick facade
+    const body = ctx.createLinearGradient(0, 30, 0, h);
+    body.addColorStop(0, "#fef3c7");
+    body.addColorStop(1, "#e7d5b3");
+    rrect(ctx, 6, 30, w - 12, h - 34, 3, body);
+    rrect(ctx, 4, 29, w - 8, 3.5, 1.5, "#991b1b");
+
+    // 2 storeys of collegiate windows
+    for (let x = 14; x < w - 22; x += 24) {
+      if (Math.abs(x + 7 - w / 2) < 18) continue;
+      drawGlassWindow(ctx, x, 38, 13, 15, "#bae6fd", "#334155", "#7f1d1d");
+      drawGlassWindow(ctx, x, 60, 13, 15, "#fde68a", "#92400e", "#7f1d1d");
+    }
+
+    // Grand columned entrance
+    rrect(ctx, w / 2 - 22, h - 32, 44, 28, 2, "#f5f5f4");
+    rrect(ctx, w / 2 - 20, h - 30, 4, 26, 1, "#d6d3d1");
+    rrect(ctx, w / 2 + 16, h - 30, 4, 26, 1, "#d6d3d1");
+    rrect(ctx, w / 2 - 13, h - 24, 26, 20, 2, "#7f1d1d");
+    drawGlassWindow(ctx, w / 2 - 10, h - 21, 9, 17, "#fde68a", "#92400e", "#450a0a");
+    drawGlassWindow(ctx, w / 2 + 1, h - 21, 9, 17, "#fde68a", "#92400e", "#450a0a");
+
+    register(scene, "bldg_lnmiit", c);
+  }
+
+  // 6. ABOUT ME — Warm Modern 2-Storey Loft (132×88)
+  {
+    const w = 132;
+    const h = 88;
+    const [c, ctx] = makeCanvas(w, h);
+    shadowEllipse(ctx, w / 2, h - 3, w * 0.5, 6.5, 0.28);
+
+    // Slate angled roof
+    const roof = ctx.createLinearGradient(0, 4, 0, 28);
+    roof.addColorStop(0, "#1e3a8a");
+    roof.addColorStop(1, "#0f172a");
+    rrect(ctx, 2, 6, w - 4, 22, 4, roof);
+    rrect(ctx, 20, 12, 24, 7, 1.5, "#38bdf8");
+
+    // Warm sunlit plaster walls
+    const body = ctx.createLinearGradient(0, 28, 0, h);
+    body.addColorStop(0, "#f8fafc");
+    body.addColorStop(1, "#e2e8f0");
+    rrect(ctx, 6, 27, w - 12, h - 31, 3, body);
+    rrect(ctx, 4, 26, w - 8, 3.5, 1.5, "#0284c7");
+
+    // Windows + timber balcony rail
+    drawGlassWindow(ctx, 16, 35, 22, 16, "#bae6fd", "#0284c7", "#334155");
+    drawGlassWindow(ctx, w - 38, 35, 22, 16, "#bae6fd", "#0284c7", "#334155");
+    drawGlassWindow(ctx, 16, 58, 18, 15, "#e0f2fe", "#0369a1", "#334155");
+    drawGlassWindow(ctx, w - 34, 58, 18, 15, "#e0f2fe", "#0369a1", "#334155");
+
+    // Cozy modern timber door & glass porch
+    rrect(ctx, w / 2 - 20, h - 26, 40, 22, 3, "#0c4a6e");
+    drawGlassWindow(ctx, w / 2 - 16, h - 23, 14, 19, "#bae6fd", "#0ea5e9", "#1e293b");
+    drawGlassWindow(ctx, w / 2 + 2, h - 23, 14, 19, "#bae6fd", "#0ea5e9", "#1e293b");
+    rrect(ctx, w / 2 - 23, h - 28, 46, 4, 2, "#38bdf8");
+
+    register(scene, "bldg_about", c);
+  }
+
+  // 7. HOBBIES — Cozy Garden Lounge & Cafe (144×92)
+  {
+    const w = 144;
+    const h = 92;
+    const [c, ctx] = makeCanvas(w, h);
+    shadowEllipse(ctx, w / 2, h - 3, w * 0.5, 7, 0.28);
+
+    // Timber flat roof + string-light trim
+    rrect(ctx, 4, 8, w - 8, 22, 4, "#7c2d12");
+    rrect(ctx, 14, 14, w - 28, 10, 2, "#0f172a");
+    for (let i = 0; i < 8; i++) {
+      const bh = 4 + ((i * 3) % 5);
+      rrect(ctx, 26 + i * 12, 22 - bh, 6, bh, 1, "#fbbf24");
+    }
+
+    // Warm cream stucco walls
+    const body = ctx.createLinearGradient(0, 30, 0, h);
+    body.addColorStop(0, "#fff7ed");
+    body.addColorStop(1, "#fed7aa");
+    rrect(ctx, 6, 30, w - 12, h - 34, 3, body);
+
+    // Striped cafe awning
+    for (let x = 6; x < w - 12; x += 12) {
+      rrect(ctx, x, 30, 6, 8, 0, "#ea580c");
+      rrect(ctx, x + 6, 30, 6, 8, 0, "#ffffff");
+    }
+
+    // Warm glowing cafe windows
+    drawGlassWindow(ctx, 14, 46, 22, 20, "#fef08a", "#d97706", "#7c2d12");
+    drawGlassWindow(ctx, w - 36, 46, 22, 20, "#fef08a", "#d97706", "#7c2d12");
+
+    // Timber double doorway
+    rrect(ctx, w / 2 - 20, h - 28, 40, 24, 3, "#451a03");
+    rrect(ctx, w / 2 - 17, h - 25, 15, 21, 1.5, "#b45309");
+    rrect(ctx, w / 2 + 2, h - 25, 15, 21, 1.5, "#b45309");
+    rrect(ctx, w / 2 - 24, h - 30, 48, 4, 2, "#f97316");
+
+    register(scene, "bldg_resourceplan", c);
+  }
+
+  // 8. CONTACT — Bright Modern Waterfront Concierge Pavilion (144×82)
+  {
+    const w = 144;
+    const h = 82;
+    const [c, ctx] = makeCanvas(w, h);
+    castShadow(ctx, 8, 10, w - 10, h - 10, 9, 0.22);
+    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 7.5, 0.3);
+
+    // Sleek emerald-glass roof canopy
+    rrect(ctx, 4, 6, w - 8, 20, 4, "#064e3b");
+    strokeRRect(ctx, 4, 6, w - 8, 20, 4, "#022c22", 1);
+    rrect(ctx, 8, 10, w - 16, 12, 2, "#059669");
+    rrect(ctx, 20, 13, w - 40, 6, 2, "#34d399");
+
+    // Bright glass-and-limestone pavilion body
+    const body = ctx.createLinearGradient(0, 26, w, h);
+    body.addColorStop(0, "#ecfdf5");
+    body.addColorStop(0.55, "#d1fae5");
+    body.addColorStop(1, "#a7f3d0");
+    rrect(ctx, 6, 26, w - 12, h - 30, 3, body);
+    strokeRRect(ctx, 6, 26, w - 12, h - 30, 3, "#064e3b", 1);
+    rrect(ctx, 4, 25, w - 8, 3, 1.5, "#10b981");
+
+    // Panoramic glass bays
+    drawGlassWindow(ctx, 14, 35, 32, 26, "#a7f3d0", "#059669", "#064e3b");
+    drawGlassWindow(ctx, w - 46, 35, 32, 26, "#a7f3d0", "#059669", "#064e3b");
+
+    // Front entry (facing north toward plaza!)
+    rrect(ctx, w / 2 - 20, 34, 40, 28, 3, "#064e3b");
+    drawGlassWindow(ctx, w / 2 - 16, 38, 14, 22, "#fef08a", "#10b981", "#022c22");
+    drawGlassWindow(ctx, w / 2 + 2, 38, 14, 22, "#fef08a", "#10b981", "#022c22");
+
+    register(scene, "bldg_contact", c);
+  }
+}
+
+function generatePropTextures(scene: Phaser.Scene) {
+  // Lush Stylized Indie Park Tree with crisp silhouette outline & golden-hour sunlight (34×40 logical)
+  {
+    const [c, ctx] = makeCanvas(34, 40);
+    // Angled directional sun shadow toward bottom-right
+    shadowEllipse(ctx, 20.5, 34.5, 12.5, 4.8, 0.28);
+    // Flared textured bark trunk
+    const trunk = ctx.createLinearGradient(13, 20, 20, 35);
+    trunk.addColorStop(0, "#7c4722");
+    trunk.addColorStop(0.55, "#5c3014");
+    trunk.addColorStop(1, "#3d1e0c");
+    ctx.fillStyle = trunk;
+    ctx.beginPath();
+    ctx.moveTo(14.5, 19);
+    ctx.lineTo(19.5, 19);
+    ctx.quadraticCurveTo(20, 30, 22, 34.5);
+    ctx.lineTo(12, 34.5);
+    ctx.quadraticCurveTo(14, 30, 14.5, 19);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#2b160a";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    // Sunlit bark ridge highlight
+    ctx.fillStyle = "rgba(255,220,175,0.22)";
+    ctx.fillRect(15, 21, 1.2, 11);
+
+    // Outer dark silhouette halo for unmistakable indie figure-ground separation
+    ctx.fillStyle = "#112e1b";
+    [
+      [11, 18, 8.8],
+      [23, 18, 8.8],
+      [17, 13.5, 10.8],
+      [11, 13.5, 7.2],
+      [23, 13, 7.2],
+      [17, 9.5, 9],
+    ].forEach(([x, y, r]) => {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // Rich layered emerald-to-sunlit-chartreuse canopy clusters
+    const clusters: [number, number, number, string][] = [
+      [11, 17.5, 7.8, "#164e2e"],
+      [22.5, 17.5, 7.8, "#134227"],
+      [17, 13.5, 9.6, "#1b6e3c"],
+      [10.8, 13.5, 6.2, "#248647"],
+      [22.6, 12.8, 6.0, "#1c6b39"],
+      [16.2, 9.8, 8.0, "#31a04d"],
+      [12.8, 8.2, 5.2, "#65c45e"],
+      [18.2, 7.8, 3.8, "#9ee07a"],
+      [10.5, 10.8, 2.8, "#86d66d"],
+    ];
+    clusters.forEach(([x, y, r, col]) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    register(scene, "prop_tree", c);
+  }
+
+  // Sculpted Hedge Bush with dark rim & subtle berry/blossom specks
+  {
+    const [c, ctx] = makeCanvas(18, 15);
+    shadowEllipse(ctx, 10.5, 13, 7.8, 2.4, 0.28);
+    ctx.fillStyle = "#112e1b";
+    ctx.beginPath();
+    ctx.arc(6, 9, 5.4, 0, Math.PI * 2);
+    ctx.arc(12, 9, 5.4, 0, Math.PI * 2);
+    ctx.arc(9, 6.8, 6.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#186437";
+    ctx.beginPath();
+    ctx.arc(6.2, 9, 4.4, 0, Math.PI * 2);
+    ctx.arc(11.8, 9, 4.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2b9448";
+    ctx.beginPath(); ctx.arc(9, 6.8, 5.0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#6cc863";
+    ctx.beginPath(); ctx.arc(7.4, 5.2, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fda4af";
+    ctx.beginPath(); ctx.arc(11.2, 7.2, 0.9, 0, Math.PI * 2); ctx.arc(6.5, 8.2, 0.8, 0, Math.PI * 2); ctx.fill();
+    register(scene, "prop_bush", c);
+  }
+
+  // Terracotta / Teak Flower Planter with trailing vines
+  {
+    const [c, ctx] = makeCanvas(18, 16);
+    shadowEllipse(ctx, 10.2, 14, 7.8, 2.1, 0.26);
+    rrect(ctx, 1.8, 6.8, 14.4, 7.2, 1.8, "#7c3f18");
+    strokeRRect(ctx, 1.8, 6.8, 14.4, 7.2, 1.8, "#3b1c0a", 0.85);
+    ctx.fillStyle = "#b46d3a";
+    ctx.fillRect(2.4, 7.4, 13.2, 1.6);
+    // Foliage bed
+    ctx.fillStyle = "#14532d";
+    rrect(ctx, 2, 4, 14, 5.6, 2.4, "#14532d");
+    rrect(ctx, 2.4, 3.8, 12.2, 4.4, 2, "#228c45");
+    rrect(ctx, 3.5, 3.2, 7, 2.5, 1.2, "#65c45e");
+    // Trailing vine leaf
+    ctx.fillStyle = "#166534";
+    ctx.beginPath(); ctx.arc(4.2, 9.6, 1.5, 0, Math.PI * 2); ctx.arc(13.2, 9.2, 1.4, 0, Math.PI * 2); ctx.fill();
+    ([
+      [5.5, 5.8, "#fb7185"],
+      [9.8, 4.8, "#fde047"],
+      [12.6, 6.6, "#38bdf8"],
+      [7.8, 7.2, "#fef9c3"],
+    ] as const).forEach(([x, y, col]) => {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(x, y, 1.75, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(x - 0.3, y - 0.3, 0.55, 0, Math.PI * 2); ctx.fill();
+    });
+    register(scene, "prop_flower", c);
+  }
+
+  // Ornate Vintage-Modern Bronze Streetlamp with warm glass cage
+  {
+    const [c, ctx] = makeCanvas(14, 28);
+    shadowEllipse(ctx, 8.5, 25.5, 4.5, 1.8, 0.28);
+    rrect(ctx, 4.2, 22.5, 5.6, 3.2, 1.2, "#1e293b");
+    strokeRRect(ctx, 4.2, 22.5, 5.6, 3.2, 1.2, "#020617", 0.7);
+    rrect(ctx, 5.8, 5, 2.4, 18.5, 0.9, "#334155");
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(6.1, 6, 0.7, 16);
+    // Warm curved arm + lantern cage
+    rrect(ctx, 2.5, 3, 9.2, 3.6, 1.6, "#0f172a");
+    const lampGlass = ctx.createRadialGradient(7.2, 5.8, 0.4, 7.2, 5.8, 4);
+    lampGlass.addColorStop(0, "#ffffff");
+    lampGlass.addColorStop(0.55, "#fde047");
+    lampGlass.addColorStop(1, "#f59e0b");
+    rrect(ctx, 4.2, 4.4, 6.2, 3.1, 1.2, lampGlass);
+    register(scene, "prop_lamp", c);
+  }
+
+  // Traffic Light (3 frames)
+  for (let f = 0; f < 3; f++) {
+    const [c, ctx] = makeCanvas(12, 26);
+    shadowEllipse(ctx, 6, 23, 4, 1.4, 0.22);
+    rrect(ctx, 5, 12, 2, 11, 0.8, "#475569");
+    rrect(ctx, 2.5, 2, 7, 12, 2, "#0f172a");
+    ctx.fillStyle = f === 0 ? "#ef4444" : "#450a0a";
+    ctx.beginPath();
+    ctx.arc(6, 4.5, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = f === 1 ? "#facc15" : "#422006";
+    ctx.beginPath();
+    ctx.arc(6, 8, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = f === 2 ? "#22c55e" : "#052e16";
+    ctx.beginPath();
+    ctx.arc(6, 11.5, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, `prop_traffic_${f}`, c);
+  }
+
+  // Patio Umbrella
+  {
+    const [c, ctx] = makeCanvas(22, 24);
+    shadowEllipse(ctx, 11, 21, 7.5, 2.6, 0.22);
+    rrect(ctx, 10, 10, 2, 11, 0.8, "#475569");
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.ellipse(11, 17, 5, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0ea5e9";
+    ctx.beginPath();
+    ctx.ellipse(11, 7.5, 9.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.ellipse(11, 7.5, 4, 5.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, "prop_umbrella", c);
+  }
+
+  // Modern Oiled-Teak Park Bench with cast-iron frame
+  {
+    const [c, ctx] = makeCanvas(22, 14);
+    shadowEllipse(ctx, 12.2, 12.2, 9.8, 2.1, 0.28);
+    rrect(ctx, 2, 2.6, 18, 4.2, 1.1, "#85451b");
+    strokeRRect(ctx, 2, 2.6, 18, 4.2, 1.1, "#3b1c0a", 0.75);
+    ctx.fillStyle = "rgba(255,220,175,0.28)";
+    ctx.fillRect(2.6, 3.2, 16.8, 0.9);
+    ctx.fillStyle = "#3b1c0a";
+    ctx.fillRect(2.4, 4.9, 17.2, 0.6);
+    rrect(ctx, 1.8, 7.2, 18.4, 2.8, 1, "#a85c27");
+    strokeRRect(ctx, 1.8, 7.2, 18.4, 2.8, 1, "#3b1c0a", 0.75);
+    rrect(ctx, 3.4, 8.8, 2.1, 4.2, 0.6, "#1e293b");
+    rrect(ctx, 16.5, 8.8, 2.1, 4.2, 0.6, "#1e293b");
+    register(scene, "prop_bench", c);
+  }
+
+  // Parked Bicycles (3 colors!)
+  ([
+    ["prop_bike_red", "#ef4444"],
+    ["prop_bike_blue", "#0ea5e9"],
+    ["prop_bike_mint", "#10b981"],
+  ] as const).forEach(([key, frameCol]) => {
+    const [c, ctx] = makeCanvas(20, 14);
+    shadowEllipse(ctx, 10, 11.5, 8.5, 1.8, 0.22);
+    // Wheels
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(4.5, 9, 3.2, 0, Math.PI * 2);
+    ctx.arc(15.5, 9, 3.2, 0, Math.PI * 2);
+    ctx.stroke();
+    // Spokes
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(4.5, 5.8);
+    ctx.lineTo(4.5, 12.2);
+    ctx.moveTo(15.5, 5.8);
+    ctx.lineTo(15.5, 12.2);
+    ctx.stroke();
+    // Frame
+    ctx.strokeStyle = frameCol;
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(4.5, 9);
+    ctx.lineTo(9, 4.8);
+    ctx.lineTo(14, 4.8);
+    ctx.lineTo(15.5, 9);
+    ctx.moveTo(9, 4.8);
+    ctx.lineTo(10, 9);
+    ctx.lineTo(4.5, 9);
+    ctx.stroke();
+    // Handlebar & saddle
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(13, 3.5);
+    ctx.lineTo(15.2, 3.8);
+    ctx.moveTo(7.4, 4.2);
+    ctx.lineTo(10.2, 4.2);
+    ctx.stroke();
+    register(scene, key, c);
+  });
+
+  // Outdoor Server Cabinet
+  {
+    const [c, ctx] = makeCanvas(16, 22);
+    shadowEllipse(ctx, 8, 20, 6.5, 2, 0.25);
+    rrect(ctx, 2, 2, 12, 18, 2, "#0f172a");
+    strokeRRect(ctx, 2.5, 2.5, 11, 17, 2, "#334155", 1);
+    for (let y = 5; y <= 14; y += 4.5) {
+      rrect(ctx, 3.8, y, 8.4, 3, 0.6, "#1e293b");
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(5.6, y + 1.5, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    register(scene, "prop_server", c);
+  }
+
+  // Wrought-iron plaza fence on crisp architectural concrete base (16×16 logical)
+  {
+    const [c, ctx] = makeCanvas(16, 16);
+    shadowEllipse(ctx, 8, 14.5, 8, 1.4, 0.22);
+    rrect(ctx, 0, 11, 16, 4, 0.5, "#64748b");
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, 10.6, 16, 1.2);
+    // Wrought-iron rails & pickets
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(0, 4.5, 16, 1.2);
+    ctx.fillRect(0, 9.2, 16, 1.2);
+    for (let x = 2; x <= 14; x += 3) {
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(x, 3, 1.2, 8);
+      ctx.beginPath();
+      ctx.moveTo(x + 0.6, 1.4);
+      ctx.lineTo(x + 1.8, 3.2);
+      ctx.lineTo(x - 0.6, 3.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    register(scene, "prop_fence_h", c);
+  }
+
+  // Carved concrete plaza gate pillar with brass finial
+  {
+    const [c, ctx] = makeCanvas(16, 22);
+    shadowEllipse(ctx, 8, 19.5, 6.2, 1.8, 0.25);
+    rrect(ctx, 3, 5, 10, 14, 1.4, "#94a3b8");
+    rrect(ctx, 3.6, 6, 8.8, 12, 1, "#e2e8f0");
+    rrect(ctx, 1.8, 3.2, 12.4, 3, 1, "#64748b");
+    rrect(ctx, 2.2, 2.4, 11.6, 1.4, 0.6, "#f8fafc");
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(8, 1.8, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, "prop_fence_pillar", c);
+  }
+
+  // Cozy Market / Chai Street Stalls (scalloped awnings + cast underside shadow + warm bulbs!)
+  ([
+    ["prop_stall_amber", "#b45309", "#fef3c7"],
+    ["prop_stall_blue", "#0369a1", "#e0f2fe"],
+  ] as const).forEach(([key, stripeA, stripeB]) => {
+    const [c, ctx] = makeCanvas(28, 26);
+    shadowEllipse(ctx, 15.5, 23.2, 12.8, 2.8, 0.3);
+    // Wooden counter & dark outline
+    rrect(ctx, 2.8, 13, 22.4, 10, 1.5, "#6b310c");
+    strokeRRect(ctx, 2.8, 13, 22.4, 10, 1.5, "#2b1204", 0.85);
+    rrect(ctx, 2.2, 11.8, 23.6, 2.5, 0.8, "#c2783d");
+    strokeRRect(ctx, 2.2, 11.8, 23.6, 2.5, 0.8, "#3b1c0a", 0.6);
+    // Vertical timber posts
+    rrect(ctx, 4.3, 9.5, 1.9, 11.5, 0.5, "#3b1c0a");
+    rrect(ctx, 21.8, 9.5, 1.9, 11.5, 0.5, "#3b1c0a");
+    // Tiny goods baskets on counter
+    ctx.fillStyle = "#e11d48";
+    ctx.beginPath(); ctx.arc(8.2, 10.7, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath(); ctx.arc(12, 10.7, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#22c55e";
+    ctx.beginPath(); ctx.arc(15.8, 10.7, 1.6, 0, Math.PI * 2); ctx.fill();
+    rrect(ctx, 18.8, 9, 3.2, 2.8, 0.6, "#f8fafc");
+    // Underside shadow from awning
+    ctx.fillStyle = "rgba(15, 23, 42, 0.25)";
+    ctx.fillRect(3.2, 9.6, 21.6, 1.6);
+    // Striped fabric canopy with scalloped bottom edge
+    for (let x = 2; x < 26; x += 4) {
+      rrect(ctx, x, 2.8, 2, 7.2, 0.3, stripeA);
+      ctx.beginPath(); ctx.arc(x + 1, 9.9, 1.1, 0, Math.PI); ctx.fillStyle = stripeA; ctx.fill();
+      rrect(ctx, x + 2, 2.8, 2, 7.2, 0.3, stripeB);
+      ctx.beginPath(); ctx.arc(x + 3, 9.9, 1.1, 0, Math.PI); ctx.fillStyle = stripeB; ctx.fill();
+    }
+    rrect(ctx, 1.5, 1.8, 25, 2.3, 1, stripeA);
+    strokeRRect(ctx, 1.5, 1.8, 25, 2.3, 1, "#1e1b18", 0.7);
+    // Warm string light dots under canopy
+    ctx.fillStyle = "#fef08a";
+    [6.5, 11.5, 16.5, 21.5].forEach((bx) => {
+      ctx.beginPath(); ctx.arc(bx, 10.6, 0.75, 0, Math.PI * 2); ctx.fill();
+    });
+    register(scene, key, c);
+  });
+
+  // Wooden Community Notice Board with pinned flyers
+  {
+    const [c, ctx] = makeCanvas(24, 24);
+    shadowEllipse(ctx, 12, 22, 9, 1.8, 0.22);
+    rrect(ctx, 4, 14, 2.2, 8, 0.6, "#5c3014");
+    rrect(ctx, 17.8, 14, 2.2, 8, 0.6, "#5c3014");
+    rrect(ctx, 2, 4, 20, 12, 1.6, "#78350f");
+    rrect(ctx, 3.5, 5.5, 17, 9, 0.8, "#d4a373");
+    // Colorful pinned papers
+    rrect(ctx, 5, 6.8, 4.5, 5.5, 0.4, "#fef9c3");
+    rrect(ctx, 10.6, 6.5, 4.2, 3.8, 0.4, "#e0f2fe");
+    rrect(ctx, 15.6, 7.2, 3.6, 5.2, 0.4, "#fce7f3");
+    rrect(ctx, 10.5, 11.2, 4.2, 2.6, 0.4, "#dcfce7");
+    register(scene, "prop_noticeboard", c);
+  }
+
+  // Charming Blue Vintage Postbox
+  {
+    const [c, ctx] = makeCanvas(14, 22);
+    shadowEllipse(ctx, 7, 19.5, 5, 1.6, 0.25);
+    rrect(ctx, 3.5, 6, 7, 13.5, 1.5, "#1d4ed8");
+    ctx.fillStyle = "#2563eb";
+    ctx.beginPath();
+    ctx.arc(7, 6.5, 3.8, Math.PI, 0);
+    ctx.fill();
+    rrect(ctx, 4.8, 9.2, 4.4, 1.4, 0.5, "#0f172a"); // mail slot
+    rrect(ctx, 5, 12.2, 4, 2.4, 0.4, "#dbeafe");
+    register(scene, "prop_postbox", c);
+  }
+
+  // Wooden Birdhouse on Post
+  {
+    const [c, ctx] = makeCanvas(16, 24);
+    shadowEllipse(ctx, 8, 22, 4.5, 1.4, 0.22);
+    rrect(ctx, 7, 12, 2, 10, 0.6, "#78350f");
+    rrect(ctx, 3.5, 6.5, 9, 6.8, 1, "#d9a066");
+    ctx.fillStyle = "#92400e";
+    ctx.beginPath();
+    ctx.moveTo(8, 2);
+    ctx.lineTo(14, 7.2);
+    ctx.lineTo(2, 7.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(8, 9.8, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, "prop_birdhouse", c);
+  }
+
+  // Cute Parked Mint Scooter / Vespa
+  {
+    const [c, ctx] = makeCanvas(22, 16);
+    shadowEllipse(ctx, 11, 13.5, 8.5, 1.8, 0.24);
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(5.5, 11.2, 2.6, 0, Math.PI * 2);
+    ctx.arc(16.5, 11.2, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    rrect(ctx, 3, 6.5, 10, 4.5, 2.2, "#14b8a6");
+    rrect(ctx, 12.5, 4, 3.2, 6.8, 1.2, "#2dd4bf");
+    rrect(ctx, 4.5, 5.2, 6.5, 1.8, 0.8, "#78350f"); // leather seat
+    rrect(ctx, 12.8, 3, 4.5, 1.6, 0.7, "#0f172a"); // handlebars
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.arc(16.6, 4.5, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, "prop_scooter", c);
+  }
+
+  // Authentic 16-bit Pixel Wooden Rowboat (for coastal waterfront!)
+  {
+    const [c, ctx] = makePixelCanvas(30, 14);
+    // Water ripple shadow beneath hull
+    ctx.fillStyle = "#0e4369";
+    ctx.fillRect(4, 10, 22, 2);
+    ctx.fillStyle = "#9be2ff";
+    ctx.fillRect(2, 10, 2, 1);
+    ctx.fillRect(26, 10, 2, 1);
+    // Crisp dark hull outline
+    ctx.fillStyle = "#2b1204";
+    ctx.fillRect(3, 5, 24, 5);
+    ctx.fillRect(1, 6, 2, 3);
+    ctx.fillRect(27, 6, 2, 3);
+    ctx.fillRect(5, 10, 20, 1);
+    // Warm shaded wooden hull planks
+    ctx.fillStyle = "#8a4619";
+    ctx.fillRect(4, 6, 22, 3);
+    ctx.fillStyle = "#b86b32";
+    ctx.fillRect(2, 6, 26, 2);
+    ctx.fillStyle = "#d99b66";
+    ctx.fillRect(5, 5, 20, 1);
+    // Dark inner cockpit + plank benches
+    ctx.fillStyle = "#4d230a";
+    ctx.fillRect(6, 6, 18, 2);
+    ctx.fillStyle = "#c9854a";
+    ctx.fillRect(9, 6, 3, 2);
+    ctx.fillRect(18, 6, 3, 2);
+    // Tiny angled wooden oar
+    ctx.fillStyle = "#eab68a";
+    ctx.fillRect(14, 3, 1, 5);
+    ctx.fillStyle = "#f5efe6";
+    ctx.fillRect(13, 2, 2, 1);
+    registerPixel(scene, "prop_boat", c);
+  }
+
+  // Authentic 16-bit Pixel Water Lily Pads with pink lotus blossom
+  {
+    const [c, ctx] = makePixelCanvas(16, 12);
+    ctx.fillStyle = "#0f466e";
+    ctx.fillRect(3, 7, 7, 3);
+    ctx.fillRect(10, 5, 4, 2);
+    // Main emerald pad with notch
+    ctx.fillStyle = "#166534";
+    ctx.fillRect(2, 5, 8, 4);
+    ctx.fillRect(3, 4, 6, 1);
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(3, 5, 6, 2);
+    ctx.clearRect(8, 6, 2, 1); // classic lilypad notch
+    // Smaller pad
+    ctx.fillStyle = "#15803d";
+    ctx.fillRect(10, 4, 4, 2);
+    ctx.fillStyle = "#4ade80";
+    ctx.fillRect(11, 4, 2, 1);
+    // Crisp 16-bit pink lotus pixel blossom
+    ctx.fillStyle = "#f472b6";
+    ctx.fillRect(4, 3, 3, 2);
+    ctx.fillStyle = "#fbcfe8";
+    ctx.fillRect(5, 2, 1, 2);
+    ctx.fillStyle = "#fde047";
+    ctx.fillRect(5, 4, 1, 1);
+    registerPixel(scene, "prop_lilypad", c);
+  }
+
+  // Roadside Bike Rack
+  {
+    const [c, ctx] = makeCanvas(24, 12);
+    rrect(ctx, 2, 8.5, 20, 2, 0.8, "#64748b");
+    [5, 11, 17].forEach((x) => {
+      strokeRRect(ctx, x, 3, 3, 6.5, 1.4, "#cbd5e1", 1.3);
+    });
+    register(scene, "prop_bikerack", c);
+  }
+
+  // Career/Wayfinding Billboard (42×24)
+  {
+    const [c, ctx] = makeCanvas(42, 24);
+    shadowEllipse(ctx, 21, 22, 16, 2.2, 0.22);
+    rrect(ctx, 9, 13, 2.2, 9, 0.6, "#475569");
+    rrect(ctx, 30.8, 13, 2.2, 9, 0.6, "#475569");
+    rrect(ctx, 1, 2, 40, 13, 2.2, "#0f172a");
+    rrect(ctx, 2.2, 3.2, 37.6, 10.6, 1.6, "#1e293b");
+    rrect(ctx, 2.2, 3.2, 37.6, 1.8, 0.8, "#38bdf8");
+    register(scene, "prop_billboard", c);
+  }
+
+  // Soft Drifting Cloud Shadow
+  {
+    const [c, ctx] = makeCanvas(64, 32, 1);
+    const g = ctx.createRadialGradient(32, 16, 4, 32, 16, 30);
+    g.addColorStop(0, "rgba(15, 23, 42, 0.12)");
+    g.addColorStop(1, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 32);
+    register(scene, "fx_cloud_shadow", c);
+  }
+
+  // Diagonal Golden-Hour Sunbeam Shaft (additive warm light!)
+  {
+    const [c, ctx] = makeCanvas(140, 220, 1);
+    const g = ctx.createLinearGradient(0, 0, 140, 220);
+    g.addColorStop(0, "rgba(255, 236, 179, 0.22)");
+    g.addColorStop(0.5, "rgba(255, 224, 145, 0.10)");
+    g.addColorStop(1, "rgba(255, 224, 145, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(58, 0);
+    ctx.lineTo(140, 220);
+    ctx.lineTo(58, 220);
+    ctx.closePath();
+    ctx.fill();
+    register(scene, "fx_sunbeam", c);
+  }
+
+  // Subtle Cinematic Edge Vignette (adds instant depth & polish!)
+  {
+    const [c, ctx] = makeCanvas(256, 160, 1);
+    const g = ctx.createRadialGradient(128, 80, 48, 128, 80, 152);
+    g.addColorStop(0, "rgba(10, 14, 28, 0)");
+    g.addColorStop(0.7, "rgba(10, 14, 28, 0.12)");
+    g.addColorStop(1, "rgba(8, 11, 24, 0.56)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 160);
+    register(scene, "fx_vignette", c);
+  }
+
+  // Radial Light Glow
+  {
+    const [c, ctx] = makeCanvas(24, 24, 1);
+    const grad = ctx.createRadialGradient(12, 12, 0, 12, 12, 12);
+    grad.addColorStop(0, "rgba(255,255,255,0.92)");
+    grad.addColorStop(0.5, "rgba(255,255,255,0.35)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 24, 24);
+    register(scene, "fx_glow", c);
+  }
+
+  // Quest Marker Badge
+  {
+    const [c, ctx] = makeCanvas(12, 16);
+    rrect(ctx, 1, 0.5, 10, 12, 3, "#0f172a");
+    rrect(ctx, 2, 1.5, 8, 10, 2.2, "#38bdf8");
+    rrect(ctx, 5, 3, 2, 4.8, 0.8, "#0f172a");
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(6, 9.5, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, "fx_marker", c);
+  }
+}
+
+function generatePlayerSprites(scene: Phaser.Scene) {
+  const dirs: ("down" | "up" | "left" | "right")[] = ["down", "up", "left", "right"];
+  dirs.forEach((dir) => {
+    for (let f = 0; f < 4; f++) {
+      const [c, ctx] = makeCanvas(18, 26);
+      const bob = f === 1 || f === 3 ? -0.9 : 0;
+      const stepL = f === 1 ? -1.4 : f === 3 ? 1.4 : 0;
+      const stepR = -stepL;
+
+      shadowEllipse(ctx, 9.6, 23.2, 6.6, 2.3, 0.34);
+
+      // Tailored slate-indigo denim & cream/terracotta low-top sneakers
+      rrect(ctx, 5.2, 17 + stepL, 3.0, 5.4, 1, "#273549");
+      strokeRRect(ctx, 5.2, 17 + stepL, 3.0, 5.4, 1, "#0f172a", 0.65);
+      rrect(ctx, 9.8, 17 + stepR, 3.0, 5.4, 1, "#273549");
+      strokeRRect(ctx, 9.8, 17 + stepR, 3.0, 5.4, 1, "#0f172a", 0.65);
+      rrect(ctx, 4.9, 20.8 + stepL, 3.6, 2.4, 0.9, "#faf8f5");
+      strokeRRect(ctx, 4.9, 20.8 + stepL, 3.6, 2.4, 0.9, "#1e293b", 0.65);
+      rrect(ctx, 9.5, 20.8 + stepR, 3.6, 2.4, 0.9, "#faf8f5");
+      strokeRRect(ctx, 9.5, 20.8 + stepR, 3.6, 2.4, 0.9, "#1e293b", 0.65);
+      ctx.fillStyle = "#e07a5f";
+      ctx.fillRect(5.4, 21.9 + stepL, 2.6, 0.75);
+      ctx.fillRect(10.0, 21.9 + stepR, 2.6, 0.75);
+
+      // Signature Hero Outfit: Midnight-Obsidian bomber jacket with bold Golden-Amber trim (distinct from ALL NPCs!)
+      const jacket = ctx.createLinearGradient(4, 10.5, 14, 19);
+      jacket.addColorStop(0, "#273549");
+      jacket.addColorStop(0.45, "#0f172a");
+      jacket.addColorStop(1, "#020617");
+      rrect(ctx, 3.8, 10.6 + bob, 10.4, 8.0, 2.7, jacket);
+      strokeRRect(ctx, 3.8, 10.6 + bob, 10.4, 8.0, 2.7, "#020617", 1.05);
+      // Golden-amber shoulder/rib trim & crisp cream tee
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(4.8, 11.2 + bob, 8.4, 1.0);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(4.4, 17.5 + bob, 9.2, 0.9);
+      if (dir === "down") {
+        rrect(ctx, 7.2, 11.1 + bob, 3.6, 6.8, 0.6, "#faf8f5");
+        // Subtle silver chain
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 0.65;
+        ctx.beginPath(); ctx.moveTo(7.7, 11.4 + bob); ctx.quadraticCurveTo(9, 12.6 + bob, 10.3, 11.4 + bob); ctx.stroke();
+        // Signature amber-gold jacket edges framing tee
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(6.5, 11.2 + bob, 0.75, 6.7);
+        ctx.fillRect(10.75, 11.2 + bob, 0.75, 6.7);
+      } else if (dir === "up") {
+        // Sleek signature back stripe & compact leather pack
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(6.0, 11.6 + bob, 6.0, 0.95);
+        rrect(ctx, 5.8, 12.6 + bob, 6.4, 3.6, 1.2, "#9a5425");
+        strokeRRect(ctx, 5.8, 12.6 + bob, 6.4, 3.6, 1.2, "#3b1c0a", 0.65);
+        ctx.fillStyle = "#fde68a";
+        ctx.fillRect(7.4, 13.4 + bob, 3.2, 0.75);
+      } else {
+        rrect(ctx, dir === "left" ? 4.4 : 11.6, 11.4 + bob, 2.0, 6.0, 0.6, "#faf8f5");
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(dir === "left" ? 6.4 : 10.9, 11.4 + bob, 0.7, 6.0);
+        ctx.fillStyle = "#b46936";
+        ctx.fillRect(dir === "left" ? 7.8 : 7.0, 13.4 + bob, 2.2, 3.2);
+      }
+
+      // Arms with golden-amber cuff trim & crisp dark outline
+      rrect(ctx, 2.1, 11.8 + bob - stepL * 0.6, 2.4, 5.5, 1, "#0f172a");
+      strokeRRect(ctx, 2.1, 11.8 + bob - stepL * 0.6, 2.4, 5.5, 1, "#020617", 0.78);
+      rrect(ctx, 13.5, 11.8 + bob - stepR * 0.6, 2.4, 5.5, 1, "#0f172a");
+      strokeRRect(ctx, 13.5, 11.8 + bob - stepR * 0.6, 2.4, 5.5, 1, "#020617", 0.78);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(2.4, 15.9 + bob - stepL * 0.6, 1.8, 0.75);
+      ctx.fillRect(13.8, 15.9 + bob - stepR * 0.6, 1.8, 0.75);
+      ctx.fillStyle = "#eab68a";
+      ctx.beginPath();
+      ctx.arc(3.45, 17.5 + bob - stepL * 0.6, 1.15, 0, Math.PI * 2);
+      ctx.arc(14.55, 17.5 + bob - stepR * 0.6, 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#3b1c0a";
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+
+      // Head & sculpted swept-back dark hair with crisp indie outline
+      const skin = ctx.createLinearGradient(5, 4, 13, 12);
+      skin.addColorStop(0, "#f5caa2");
+      skin.addColorStop(1, "#cf8f5a");
+      rrect(ctx, 4.7, 4.1 + bob, 8.6, 7.5, 3.2, skin);
+      strokeRRect(ctx, 4.7, 4.1 + bob, 8.6, 7.5, 3.2, "#2b160c", 0.78);
+
+      // Tapered modern fade + swept-up textured quiff (clean silhouette in all 4 directions!)
+      ctx.fillStyle = "#27272a";
+      // Close-cropped temple fade
+      if (dir === "down" || dir === "up") {
+        ctx.fillRect(4.5, 5.2 + bob, 1.0, 1.9);
+        ctx.fillRect(12.5, 5.2 + bob, 1.0, 1.9);
+      }
+
+      const hGrad = ctx.createLinearGradient(4, 0.5 + bob, 14, 6 + bob);
+      hGrad.addColorStop(0, "#27272a");
+      hGrad.addColorStop(0.55, "#111118");
+      hGrad.addColorStop(1, "#09090b");
+      ctx.fillStyle = hGrad;
+
+      if (dir === "down") {
+        ctx.beginPath();
+        ctx.moveTo(4.4, 6.0 + bob);
+        ctx.quadraticCurveTo(3.9, 3.0 + bob, 6.0, 1.8 + bob);
+        ctx.lineTo(7.4, 0.4 + bob); // lifted quiff peak
+        ctx.quadraticCurveTo(9.8, -0.2 + bob, 11.4, 1.0 + bob);
+        ctx.lineTo(13.0, 0.7 + bob); // stylish swept lock
+        ctx.quadraticCurveTo(14.5, 2.2 + bob, 13.7, 5.9 + bob);
+        ctx.lineTo(12.9, 4.6 + bob);
+        ctx.quadraticCurveTo(10.0, 3.4 + bob, 7.2, 4.4 + bob); // sharp diagonal fringe
+        ctx.lineTo(5.1, 5.8 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#52525b";
+        ctx.lineWidth = 0.85;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(6.6, 2.7 + bob);
+        ctx.quadraticCurveTo(9.4, 1.4 + bob, 12.1, 2.0 + bob);
+        ctx.stroke();
+        // Expressive lively eyes, warm cheek blush & confident smile (NO sunglasses!)
+        ctx.fillStyle = "rgba(244,114,94,0.22)";
+        ctx.beginPath();
+        ctx.ellipse(6.0, 9.2 + bob, 1.0, 0.55, 0, 0, Math.PI * 2);
+        ctx.ellipse(12.0, 9.2 + bob, 1.0, 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Brows
+        ctx.strokeStyle = "#1c1917";
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(6.0, 6.6 + bob); ctx.lineTo(7.9, 6.3 + bob);
+        ctx.moveTo(10.1, 6.3 + bob); ctx.lineTo(12.0, 6.6 + bob);
+        ctx.stroke();
+        // Eyes with white catchlights
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(7.1, 7.9 + bob, 0.9, 0, Math.PI * 2);
+        ctx.arc(10.9, 7.9 + bob, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(7.4, 7.6 + bob, 0.35, 0, Math.PI * 2);
+        ctx.arc(11.2, 7.6 + bob, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        // Warm smile
+        ctx.strokeStyle = "#6c3424";
+        ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(7.9, 9.7 + bob); ctx.quadraticCurveTo(9, 10.4 + bob, 10.1, 9.7 + bob); ctx.stroke();
+      } else if (dir === "up") {
+        // Tapered fade back view with sculpted elevated crown
+        ctx.beginPath();
+        ctx.moveTo(4.3, 6.2 + bob);
+        ctx.quadraticCurveTo(4.0, 2.6 + bob, 6.4, 1.4 + bob);
+        ctx.lineTo(8.0, 0.5 + bob);
+        ctx.quadraticCurveTo(10.4, 0.0 + bob, 12.2, 1.4 + bob);
+        ctx.quadraticCurveTo(14.3, 2.8 + bob, 13.7, 6.2 + bob);
+        ctx.closePath();
+        ctx.fill();
+        rrect(ctx, 4.7, 4.6 + bob, 8.6, 4.6, 1.6, "#18181b");
+        // Fade gradient strip near nape
+        ctx.fillStyle = "#3f3f46";
+        ctx.fillRect(5.4, 8.0 + bob, 7.2, 1.1);
+        ctx.strokeStyle = "#52525b";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(6.2, 2.8 + bob);
+        ctx.quadraticCurveTo(9.4, 1.5 + bob, 12.2, 2.8 + bob);
+        ctx.stroke();
+      } else if (dir === "left") {
+        // Sleek side-swept quiff facing left + clean side fade
+        ctx.beginPath();
+        ctx.moveTo(13.5, 6.8 + bob);
+        ctx.quadraticCurveTo(14.0, 2.8 + bob, 11.4, 1.4 + bob);
+        ctx.quadraticCurveTo(8.0, 0.2 + bob, 4.4, 1.2 + bob); // forward lifted quiff!
+        ctx.lineTo(5.6, 3.0 + bob);
+        ctx.lineTo(4.2, 4.6 + bob);
+        ctx.lineTo(8.8, 4.4 + bob);
+        ctx.lineTo(9.8, 7.2 + bob);
+        ctx.lineTo(12.2, 7.2 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#52525b";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(11.6, 2.8 + bob);
+        ctx.quadraticCurveTo(8.4, 1.6 + bob, 5.5, 2.2 + bob);
+        ctx.stroke();
+        // Expressive side eye & warm smile facing left
+        ctx.fillStyle = "rgba(244,114,94,0.2)";
+        ctx.beginPath(); ctx.ellipse(7.2, 9.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath(); ctx.arc(6.4, 7.9 + bob, 0.88, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(6.2, 7.6 + bob, 0.32, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#6c3424";
+        ctx.lineWidth = 0.65;
+        ctx.beginPath(); ctx.moveTo(5.6, 9.7 + bob); ctx.quadraticCurveTo(6.6, 10.2 + bob, 7.4, 9.7 + bob); ctx.stroke();
+      } else {
+        // Sleek side-swept quiff facing right + clean side fade
+        ctx.beginPath();
+        ctx.moveTo(4.5, 6.8 + bob);
+        ctx.quadraticCurveTo(4.0, 2.8 + bob, 6.6, 1.4 + bob);
+        ctx.quadraticCurveTo(10.0, 0.2 + bob, 13.6, 1.2 + bob); // forward lifted quiff!
+        ctx.lineTo(12.4, 3.0 + bob);
+        ctx.lineTo(13.8, 4.6 + bob);
+        ctx.lineTo(9.2, 4.4 + bob);
+        ctx.lineTo(8.2, 7.2 + bob);
+        ctx.lineTo(5.8, 7.2 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#52525b";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(6.4, 2.8 + bob);
+        ctx.quadraticCurveTo(9.6, 1.6 + bob, 12.5, 2.2 + bob);
+        ctx.stroke();
+        // Expressive side eye & warm smile facing right
+        ctx.fillStyle = "rgba(244,114,94,0.2)";
+        ctx.beginPath(); ctx.ellipse(10.8, 9.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath(); ctx.arc(11.6, 7.9 + bob, 0.88, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(11.8, 7.6 + bob, 0.32, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#6c3424";
+        ctx.lineWidth = 0.65;
+        ctx.beginPath(); ctx.moveTo(10.6, 9.7 + bob); ctx.quadraticCurveTo(11.4, 10.2 + bob, 12.4, 9.7 + bob); ctx.stroke();
+      }
+
+      register(scene, `player_${dir}_${f}`, c);
+    }
+  });
+}
+
 function generateEntityTextures(scene: Phaser.Scene) {
-  // 5 Distinct Hand-Colored Human NPCs (2 idle bob frames each!)
-  const humanSpecs: {
+  // 5 Distinct, Expressive, Stylish Human NPCs (individual outfits, accessories & real eyes!)
+  const humans: {
     key: string;
     skin: string;
     hair: string;
     hairStyle: "bob" | "short" | "bun" | "cap" | "wavy";
     top: string;
-    topAccent: string;
+    accent: string;
     pants: string;
     shoes: string;
-    accessory?: "glasses" | "headphones" | "scarf" | "apron" | "badge";
+    accessory: "tote" | "scarf" | "earring" | "varsity" | "messenger";
   }[] = [
-    {
-      key: "npc_human_0", // Corporateblazer woman
-      skin: "#eab68a",
-      hair: "#23192d",
-      hairStyle: "bob",
-      top: "#7e22ce",
-      topAccent: "#f8fafc",
-      pants: "#1e293b",
-      shoes: "#0f172a",
-      accessory: "badge",
-    },
-    {
-      key: "npc_human_1", // Friendly hoodie dev with glasses
-      skin: "#d99b6c",
-      hair: "#3b2314",
-      hairStyle: "short",
-      top: "#0284c7",
-      topAccent: "#bae6fd",
-      pants: "#334155",
-      shoes: "#f8fafc",
-      accessory: "glasses",
-    },
-    {
-      key: "npc_human_2", // Creative designer in coral jacket & scarf
-      skin: "#8d5524",
-      hair: "#111827",
-      hairStyle: "bun",
-      top: "#e11d48",
-      topAccent: "#fde047",
-      pants: "#1f2937",
-      shoes: "#f1f5f9",
-      accessory: "scarf",
-    },
-    {
-      key: "npc_human_3", // Campus student in crimson varsity jacket & cap
-      skin: "#f1c29b",
-      hair: "#271c19",
-      hairStyle: "cap",
-      top: "#dc2626",
-      topAccent: "#f8fafc",
-      pants: "#1d4ed8",
-      shoes: "#ffffff",
-    },
-    {
-      key: "npc_human_4", // Cozy barista in olive shirt & amber apron
-      skin: "#c68655",
-      hair: "#451a03",
-      hairStyle: "wavy",
-      top: "#15803d",
-      topAccent: "#f59e0b",
-      pants: "#292524",
-      shoes: "#44403c",
-      accessory: "apron",
-    },
+    { key: "npc_human_0", skin: "#eab68a", hair: "#1f161a", hairStyle: "bob", top: "#6d28d9", accent: "#fef3c7", pants: "#1e293b", shoes: "#faf8f5", accessory: "tote" },
+    { key: "npc_human_1", skin: "#d99b6c", hair: "#271c19", hairStyle: "short", top: "#b45309", accent: "#faf8f5", pants: "#1e293b", shoes: "#f8fafc", accessory: "scarf" },
+    { key: "npc_human_2", skin: "#8d5524", hair: "#111827", hairStyle: "bun", top: "#be123c", accent: "#faf8f5", pants: "#18181b", shoes: "#f8fafc", accessory: "earring" },
+    { key: "npc_human_3", skin: "#f1c29b", hair: "#1c1917", hairStyle: "cap", top: "#1d4ed8", accent: "#fef3c7", pants: "#1e293b", shoes: "#ffffff", accessory: "varsity" },
+    { key: "npc_human_4", skin: "#c68655", hair: "#292524", hairStyle: "wavy", top: "#0f766e", accent: "#fef3c7", pants: "#292524", shoes: "#f5f5f4", accessory: "messenger" },
   ];
 
-  humanSpecs.forEach((h) => {
+  humans.forEach((h) => {
     for (let f = 0; f < 2; f++) {
-      const [c, ctx] = makeCanvas(16, 22);
-      const bob = f === 1 ? -1 : 0;
-
-      // Ground shadow
-      px(ctx, 3, 19, 10, 3, "rgba(0,0,0,0.26)");
-      // Legs & shoes
-      px(ctx, 5, 16, 2, 4, h.pants);
-      px(ctx, 9, 16, 2, 4, h.pants);
-      px(ctx, 4, 19, 3, 2, h.shoes);
-      px(ctx, 9, 19, 3, 2, h.shoes);
-      // Torso & sleeves
-      px(ctx, 4, 10 + bob, 8, 6, h.top);
-      px(ctx, 2, 11 + bob, 2, 4, h.top);
-      px(ctx, 12, 11 + bob, 2, 4, h.top);
-      px(ctx, 2, 15 + bob, 2, 1, h.skin);
-      px(ctx, 12, 15 + bob, 2, 1, h.skin);
-
-      // Outfit accents
-      if (h.accessory === "apron") {
-        px(ctx, 5, 11 + bob, 6, 6, h.topAccent);
-        px(ctx, 6, 12 + bob, 4, 2, "#78350f");
+      const [c, ctx] = makeCanvas(18, 24);
+      const bob = f === 1 ? -0.9 : 0;
+      shadowEllipse(ctx, 9.6, 21.8, 6.2, 2.1, 0.32);
+      rrect(ctx, 5.4, 16, 2.7, 4.8, 0.8, h.pants);
+      strokeRRect(ctx, 5.4, 16, 2.7, 4.8, 0.8, "#020617", 0.55);
+      rrect(ctx, 9.9, 16, 2.7, 4.8, 0.8, h.pants);
+      strokeRRect(ctx, 9.9, 16, 2.7, 4.8, 0.8, "#020617", 0.55);
+      rrect(ctx, 5.0, 19.6, 3.4, 2.1, 0.8, h.shoes);
+      strokeRRect(ctx, 5.0, 19.6, 3.4, 2.1, 0.8, "#0f172a", 0.55);
+      rrect(ctx, 9.6, 19.6, 3.4, 2.1, 0.8, h.shoes);
+      strokeRRect(ctx, 9.6, 19.6, 3.4, 2.1, 0.8, "#0f172a", 0.55);
+      rrect(ctx, 4.3, 9.8 + bob, 9.4, 7.2, 2.5, h.top);
+      strokeRRect(ctx, 4.3, 9.8 + bob, 9.4, 7.2, 2.5, "#090d16", 0.78);
+      ctx.fillStyle = "rgba(255,250,240,0.2)";
+      ctx.fillRect(5.2, 10.4 + bob, 5, 0.8);
+      rrect(ctx, 7.8, 10.3 + bob, 2.4, 5.8, 0.7, h.accent);
+      // Distinct personal outfit accessories
+      const sleeveCol = h.accessory === "varsity" ? "#fef3c7" : h.top;
+      rrect(ctx, 2.6, 10.8 + bob, 2.1, 4.8, 0.9, sleeveCol);
+      strokeRRect(ctx, 2.6, 10.8 + bob, 2.1, 4.8, 0.9, "#090d16", 0.6);
+      rrect(ctx, 13.3, 10.8 + bob, 2.1, 4.8, 0.9, sleeveCol);
+      strokeRRect(ctx, 13.3, 10.8 + bob, 2.1, 4.8, 0.9, "#090d16", 0.6);
+      if (h.accessory === "tote" || h.accessory === "messenger") {
+        ctx.strokeStyle = h.accessory === "tote" ? "#d97706" : "#78350f";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(5.2, 10.5 + bob); ctx.lineTo(12.2, 16.5 + bob); ctx.stroke();
       } else if (h.accessory === "scarf") {
-        px(ctx, 4, 10 + bob, 8, 2, h.topAccent);
-        px(ctx, 9, 12 + bob, 2, 3, h.topAccent);
-      } else if (h.accessory === "badge") {
-        px(ctx, 7, 10 + bob, 2, 5, h.topAccent);
-        px(ctx, 9, 12 + bob, 2, 2, "#38bdf8");
-      } else {
-        px(ctx, 7, 10 + bob, 2, 5, h.topAccent);
+        rrect(ctx, 5.6, 9.6 + bob, 6.8, 2.2, 1, "#e0f2fe");
+        rrect(ctx, 10.2, 11.0 + bob, 1.8, 3.8, 0.7, "#bae6fd");
       }
-
-      // Head & face
-      px(ctx, 4, 3 + bob, 8, 7, h.skin);
-      px(ctx, 5, 6 + bob, 2, 2, "#0f172a");
-      px(ctx, 9, 6 + bob, 2, 2, "#0f172a");
-      px(ctx, 5, 6 + bob, 1, 1, "#ffffff");
-      px(ctx, 9, 6 + bob, 1, 1, "#ffffff");
-      px(ctx, 6, 9 + bob, 4, 1, "#7c2d12"); // warm subtle smile
-
-      if (h.accessory === "glasses") {
-        px(ctx, 4, 6 + bob, 3, 2, "rgba(15,23,42,0.22)");
-        px(ctx, 9, 6 + bob, 3, 2, "rgba(15,23,42,0.22)");
-        px(ctx, 7, 6 + bob, 2, 1, "#0f172a");
+      rrect(ctx, 4.7, 3.1 + bob, 8.6, 7.3, 3.2, h.skin);
+      strokeRRect(ctx, 4.7, 3.1 + bob, 8.6, 7.3, 3.2, "#2b160c", 0.72);
+      // Warm blush, expressive eyes with catchlights & distinct friendly smile!
+      ctx.fillStyle = "rgba(244,114,94,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(6.1, 8.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(11.9, 8.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(7.1, 7.0 + bob, 0.85, 0, Math.PI * 2);
+      ctx.arc(10.9, 7.0 + bob, 0.85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(7.35, 6.72 + bob, 0.3, 0, Math.PI * 2);
+      ctx.arc(11.15, 6.72 + bob, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#6c3424";
+      ctx.lineWidth = 0.65;
+      ctx.beginPath(); ctx.moveTo(7.9, 8.8 + bob); ctx.quadraticCurveTo(9, 9.5 + bob, 10.1, 8.8 + bob); ctx.stroke();
+      if (h.accessory === "earring") {
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.arc(4.7, 7.6 + bob, 0.75, 0, Math.PI * 2); ctx.arc(13.3, 7.6 + bob, 0.75, 0, Math.PI * 2); ctx.fill();
       }
-
-      // Distinct Hairstyles
-      if (h.hairStyle === "bob") {
-        px(ctx, 3, 2 + bob, 10, 3, h.hair);
-        px(ctx, 3, 4 + bob, 1, 6, h.hair);
-        px(ctx, 12, 4 + bob, 1, 6, h.hair);
-      } else if (h.hairStyle === "bun") {
-        px(ctx, 5, 0 + bob, 6, 3, h.hair);
-        px(ctx, 3, 2 + bob, 10, 3, h.hair);
-        px(ctx, 3, 4 + bob, 1, 3, h.hair);
-        px(ctx, 12, 4 + bob, 1, 3, h.hair);
-      } else if (h.hairStyle === "cap") {
-        px(ctx, 3, 1 + bob, 10, 3, "#1d4ed8");
-        px(ctx, 2, 3 + bob, 12, 1, "#1e3a8a"); // cap brim
-        px(ctx, 3, 4 + bob, 1, 2, h.hair);
-        px(ctx, 12, 4 + bob, 1, 2, h.hair);
-      } else if (h.hairStyle === "wavy") {
-        px(ctx, 3, 1 + bob, 10, 4, h.hair);
-        px(ctx, 3, 4 + bob, 2, 4, h.hair);
-        px(ctx, 11, 4 + bob, 2, 4, h.hair);
-      } else {
-        px(ctx, 3, 2 + bob, 10, 3, h.hair);
-        px(ctx, 3, 4 + bob, 1, 2, h.hair);
-        px(ctx, 12, 4 + bob, 1, 2, h.hair);
+      // Hair style with distinct character silhouette
+      ctx.fillStyle = h.hair;
+      if (h.hairStyle === "bun") {
+        ctx.beginPath();
+        ctx.arc(9, 1.8 + bob, 2.6, 0, Math.PI * 2);
+        ctx.fill();
       }
-
+      ctx.fillStyle = h.hairStyle === "cap" ? "#e11d48" : h.hair;
+      ctx.beginPath();
+      ctx.roundRect(4.2, 1.8 + bob, 9.6, 3.8, [3.2, 3.2, 1, 1]);
+      ctx.fill();
+      if (h.hairStyle === "cap") {
+        rrect(ctx, 3, 4.4 + bob, 12, 1.2, 0.6, "#9f1239");
+      } else if (h.hairStyle === "bob" || h.hairStyle === "wavy") {
+        rrect(ctx, 4, 4.2 + bob, 1.4, 5, 0.6, h.hair);
+        rrect(ctx, 12.6, 4.2 + bob, 1.4, 5, 0.6, h.hair);
+        if (h.hairStyle === "bob") {
+          ctx.fillStyle = "#f472b6";
+          ctx.fillRect(5.6, 4.0 + bob, 1.6, 0.8); // cute hair clip
+        }
+      }
       register(scene, `${h.key}_${f}`, c);
     }
   });
 
-  // 3 Distinct Robot NPCs (2 idle frames each!)
-  // 1. Sleek White/Cyan AI Assistant Bot
+  // 2 Sleek Robots
   for (let f = 0; f < 2; f++) {
-    const [c, ctx] = makeCanvas(16, 20);
-    const bob = f === 1 ? -1 : 0;
-    px(ctx, 3, 17, 10, 3, "rgba(0,0,0,0.25)");
-    px(ctx, 7, 1 + bob, 2, 3, "#94a3b8");
-    px(ctx, 6, 0 + bob, 4, 2, "#38bdf8");
-    px(ctx, 3, 4 + bob, 10, 8, "#f8fafc");
-    px(ctx, 4, 6 + bob, 8, 4, "#0f172a");
-    px(ctx, 5, 7 + bob, 2, 2, "#38bdf8");
-    px(ctx, 9, 7 + bob, 2, 2, "#38bdf8");
-    px(ctx, 4, 12 + bob, 8, 5, "#e2e8f0");
-    px(ctx, 6, 13 + bob, 4, 2, "#0ea5e9");
+    const [c, ctx] = makeCanvas(18, 22);
+    const bob = f === 1 ? -0.9 : 0;
+    shadowEllipse(ctx, 9, 19.5, 5.5, 2, 0.25);
+    rrect(ctx, 8, 1 + bob, 2, 3, 0.8, "#94a3b8");
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(9, 1.5 + bob, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    rrect(ctx, 3.5, 4 + bob, 11, 8.2, 3.2, "#f8fafc");
+    rrect(ctx, 4.8, 5.8 + bob, 8.4, 4.2, 1.5, "#0f172a");
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(7.1, 7.9 + bob, 1.1, 0, Math.PI * 2);
+    ctx.arc(10.9, 7.9 + bob, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    rrect(ctx, 4.8, 12.4 + bob, 8.4, 5.6, 2, "#cbd5e1");
+    rrect(ctx, 7, 13.8 + bob, 4, 2.2, 0.8, "#0ea5e9");
     register(scene, `npc_bot_classic_${f}`, c);
-    register(scene, `npc_bot_${f}`, c); // legacy alias
+    register(scene, `npc_bot_${f}`, c);
   }
-
-  // 2. Retro Pink Boxy Arcade Robot
   for (let f = 0; f < 2; f++) {
-    const [c, ctx] = makeCanvas(16, 20);
-    const bob = f === 1 ? -1 : 0;
-    px(ctx, 3, 17, 10, 3, "rgba(0,0,0,0.26)");
-    px(ctx, 7, 0 + bob, 2, 3, "#fbbf24");
-    px(ctx, 6, 0 + bob, 4, 2, "#ef4444"); // joystick knob
-    px(ctx, 2, 3 + bob, 12, 8, "#be185d");
-    px(ctx, 3, 4 + bob, 10, 6, "#ec4899");
-    px(ctx, 4, 5 + bob, 8, 4, "#090d1f");
-    px(ctx, 5, 6 + bob, 2, 2, f === 0 ? "#4ade80" : "#facc15");
-    px(ctx, 9, 6 + bob, 2, 2, f === 0 ? "#4ade80" : "#facc15");
-    px(ctx, 4, 11 + bob, 8, 6, "#312e81");
-    px(ctx, 6, 12 + bob, 4, 3, "#38bdf8");
-    px(ctx, 5, 17, 2, 2, "#64748b");
-    px(ctx, 9, 17, 2, 2, "#64748b");
+    const [c, ctx] = makeCanvas(18, 22);
+    const bob = f === 1 ? -0.9 : 0;
+    shadowEllipse(ctx, 9, 19.5, 5.5, 2, 0.25);
+    rrect(ctx, 8, 0.5 + bob, 2, 3, 0.8, "#fbbf24");
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.arc(9, 1.2 + bob, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    rrect(ctx, 3, 3.5 + bob, 12, 8.5, 2.5, "#ec4899");
+    rrect(ctx, 4.4, 5.2 + bob, 9.2, 4.8, 1.2, "#0f0720");
+    ctx.fillStyle = f === 0 ? "#4ade80" : "#fde047";
+    ctx.beginPath();
+    ctx.arc(7, 7.6 + bob, 1.1, 0, Math.PI * 2);
+    ctx.arc(11, 7.6 + bob, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    rrect(ctx, 4.5, 12.2 + bob, 9, 5.8, 2, "#312e81");
+    rrect(ctx, 7, 13.6 + bob, 4, 2.4, 0.8, "#38bdf8");
     register(scene, `npc_bot_arcade_${f}`, c);
   }
 
-  // 3. Tall Emerald-Teal Concierge Droid
+  // Living Animals: Golden Dog, Ginger Cat & White Park Birds!
   for (let f = 0; f < 2; f++) {
-    const [c, ctx] = makeCanvas(16, 22);
-    const bob = f === 1 ? -1 : 0;
-    px(ctx, 3, 19, 10, 3, "rgba(0,0,0,0.25)");
-    px(ctx, 4, 2 + bob, 8, 7, "#0f766e");
-    px(ctx, 5, 3 + bob, 6, 5, "#14b8a6");
-    px(ctx, 5, 5 + bob, 6, 2, "#0f172a");
-    px(ctx, f === 0 ? 6 : 8, 5 + bob, 2, 2, "#6ee7b7"); // scanning eye
-    px(ctx, 3, 9 + bob, 10, 7, "#115e59");
-    px(ctx, 2, 10 + bob, 1, 3, "#fbbf24"); // shoulder glow
-    px(ctx, 13, 10 + bob, 1, 3, "#fbbf24");
-    px(ctx, 6, 11 + bob, 4, 3, "#34d399");
-    px(ctx, 5, 16, 2, 4, "#334155");
-    px(ctx, 9, 16, 2, 4, "#334155");
-    register(scene, `npc_bot_tall_${f}`, c);
+    const [c, ctx] = makeCanvas(18, 14);
+    const step = f === 0 ? -0.8 : 0.8;
+    shadowEllipse(ctx, 9, 12, 6.2, 1.6, 0.22);
+    // Wagging tail
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(3.5, 6.5);
+    ctx.lineTo(1.5, f === 0 ? 3.5 : 5);
+    ctx.stroke();
+    // Body
+    rrect(ctx, 3.5, 5.2, 9.5, 5.2, 2.4, "#f59e0b");
+    rrect(ctx, 5, 8.2, 6.5, 2.2, 1, "#fef3c7");
+    // Legs
+    rrect(ctx, 4.2 + step * 0.4, 9.4, 1.6, 2.8, 0.6, "#b45309");
+    rrect(ctx, 10.6 - step * 0.4, 9.4, 1.6, 2.8, 0.6, "#b45309");
+    // Head & floppy ear
+    rrect(ctx, 10.5, 2.2, 5.6, 5.4, 2.2, "#fbbf24");
+    rrect(ctx, 10.2, 3.4, 1.8, 3.2, 0.8, "#b45309");
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(14.5, 4.2, 0.65, 0, Math.PI * 2);
+    ctx.arc(16, 5.6, 0.7, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, `animal_dog_${f}`, c);
   }
-
-  // Jira bug sprite
-  {
-    const [c, ctx] = makeCanvas(14, 12);
-    px(ctx, 2, 9, 10, 3, "rgba(0,0,0,0.22)");
-    px(ctx, 3, 3, 8, 6, "#ef4444");
-    px(ctx, 4, 2, 6, 8, "#dc2626");
-    px(ctx, 1, 3, 2, 1, "#1e293b");
-    px(ctx, 1, 7, 2, 1, "#1e293b");
-    px(ctx, 11, 3, 2, 1, "#1e293b");
-    px(ctx, 11, 7, 2, 1, "#1e293b");
-    px(ctx, 4, 4, 2, 2, "#fef08a");
-    px(ctx, 8, 4, 2, 2, "#fef08a");
-    register(scene, "sprite_bug", c);
+  for (let f = 0; f < 2; f++) {
+    const [c, ctx] = makeCanvas(16, 13);
+    shadowEllipse(ctx, 8, 11, 5.2, 1.4, 0.22);
+    // Curled tail
+    ctx.strokeStyle = "#c2410c";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(3, 7);
+    ctx.quadraticCurveTo(1, 3.5, f === 0 ? 3 : 4.2, 2.5);
+    ctx.stroke();
+    // Body
+    rrect(ctx, 3, 5.5, 8, 4.2, 2, "#fb923c");
+    rrect(ctx, 3.8, 8.8, 1.4, 2.4, 0.5, "#ea580c");
+    rrect(ctx, 9, 8.8, 1.4, 2.4, 0.5, "#ea580c");
+    // Head + pointed ears
+    rrect(ctx, 9.2, 3, 5, 4.6, 2, "#fdba74");
+    ctx.fillStyle = "#ea580c";
+    ctx.beginPath();
+    ctx.moveTo(9.8, 3.5);
+    ctx.lineTo(10.6, 1);
+    ctx.lineTo(11.6, 3.2);
+    ctx.moveTo(12.2, 3.2);
+    ctx.lineTo(13.2, 1);
+    ctx.lineTo(14, 3.5);
+    ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(12.9, 4.8, 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, `animal_cat_${f}`, c);
   }
+  for (let f = 0; f < 2; f++) {
+    const [c, ctx] = makeCanvas(12, 10);
+    shadowEllipse(ctx, 6, 8.5, 3.8, 1.2, 0.2);
+    rrect(ctx, 2.5, 3.5, 5.6, 3.4, 1.7, "#f8fafc");
+    ctx.fillStyle = f === 0 ? "#cbd5e1" : "#94a3b8";
+    ctx.beginPath();
+    ctx.ellipse(4.8, f === 0 ? 4.8 : 3.2, 2.2, 1.1, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(7.8, 3.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath();
+    ctx.moveTo(9.4, 3.2);
+    ctx.lineTo(11.2, 3.9);
+    ctx.lineTo(9.4, 4.5);
+    ctx.fill();
+    register(scene, `sprite_bird_${f}`, c);
+  }
+  register(scene, "sprite_bird", scene.textures.get("sprite_bird_0").getSourceImage() as HTMLCanvasElement);
 
-  // Sleek Metro Express car
+  // Metro Express Car
   {
-    const [c, ctx] = makeCanvas(14, 28);
-    px(ctx, 1, 1, 12, 26, "#065f46");
-    px(ctx, 2, 2, 10, 24, "#10b981");
-    px(ctx, 3, 4, 8, 5, "#d1fae5");
-    px(ctx, 3, 12, 8, 5, "#d1fae5");
-    px(ctx, 3, 20, 8, 4, "#d1fae5");
-    px(ctx, 1, 0, 12, 2, "#fde047");
+    const [c, ctx] = makeCanvas(16, 30);
+    const body = ctx.createLinearGradient(0, 0, 16, 0);
+    body.addColorStop(0, "#059669");
+    body.addColorStop(0.5, "#10b981");
+    body.addColorStop(1, "#047857");
+    rrect(ctx, 1.5, 1, 13, 28, 3, body);
+    rrect(ctx, 3.2, 4, 9.6, 5.5, 1.2, "#d1fae5");
+    rrect(ctx, 3.2, 12.2, 9.6, 5.5, 1.2, "#d1fae5");
+    rrect(ctx, 3.2, 20.4, 9.6, 4.5, 1.2, "#d1fae5");
+    rrect(ctx, 2, 0.5, 12, 2, 1, "#fde047");
     register(scene, "sprite_train", c);
   }
 
-  // 5 Distinct Hand-Colored City Vehicles (NO flat tinting!)
-  // 1. Classic Yellow Taxi Cab
-  {
-    const [c, ctx] = makeCanvas(26, 13);
-    px(ctx, 1, 10, 24, 3, "rgba(0,0,0,0.28)");
-    px(ctx, 1, 5, 24, 5, "#facc15");
-    px(ctx, 2, 4, 22, 2, "#fde047");
-    px(ctx, 6, 1, 13, 4, "#eab308");
-    px(ctx, 8, 2, 4, 3, "#1e293b");
-    px(ctx, 13, 2, 4, 3, "#1e293b");
-    px(ctx, 10, 0, 5, 2, "#fef9c3"); // TAXI roof sign
-    // Black/white checker stripe
-    for (let x = 4; x <= 20; x += 4) px(ctx, x, 7, 2, 1, "#0f172a");
-    px(ctx, 4, 9, 4, 3, "#0f172a");
-    px(ctx, 18, 9, 4, 3, "#0f172a");
-    px(ctx, 5, 10, 2, 1, "#94a3b8");
-    px(ctx, 19, 10, 2, 1, "#94a3b8");
-    px(ctx, 23, 6, 2, 2, "#fef08a");
-    px(ctx, 1, 6, 1, 2, "#ef4444");
-    register(scene, "car_taxi", c);
-  }
+  // 5 Distinct 32-Bit HD City Vehicles
+  const drawCarBase = (
+    key: string,
+    bodyTop: string,
+    bodyBot: string,
+    roofCol: string,
+    type: "taxi" | "ev" | "suv" | "van" | "sedan"
+  ) => {
+    const w = type === "van" ? 32 : type === "suv" ? 29 : 27;
+    const h = type === "van" || type === "suv" ? 15 : 13;
+    const [c, ctx] = makeCanvas(w, h);
+    shadowEllipse(ctx, w / 2 + 1.5, h - 1.5, w * 0.48, 2.8, 0.36);
 
-  // 2. Sleek Cyan Electric Coupe
-  {
-    const [c, ctx] = makeCanvas(26, 12);
-    px(ctx, 1, 9, 24, 3, "rgba(0,0,0,0.28)");
-    px(ctx, 2, 5, 22, 4, "#0284c7");
-    px(ctx, 4, 4, 18, 2, "#38bdf8");
-    px(ctx, 7, 1, 11, 4, "#0f172a"); // panoramic glass roof
-    px(ctx, 8, 2, 9, 2, "#bae6fd");
-    px(ctx, 4, 8, 4, 3, "#0f172a");
-    px(ctx, 18, 8, 4, 3, "#0f172a");
-    px(ctx, 5, 9, 2, 1, "#cbd5e1");
-    px(ctx, 19, 9, 2, 1, "#cbd5e1");
-    px(ctx, 23, 5, 2, 2, "#e0f2fe"); // LED lightbar
-    px(ctx, 1, 5, 2, 1, "#f43f5e");
-    register(scene, "car_ev", c);
-  }
+    const body = ctx.createLinearGradient(0, 4, 0, h - 2);
+    body.addColorStop(0, bodyTop);
+    body.addColorStop(0.55, bodyBot);
+    body.addColorStop(1, "#0f172a");
 
-  // 3. Coral/Ruby City SUV with Roof Rack
-  {
-    const [c, ctx] = makeCanvas(28, 14);
-    px(ctx, 1, 11, 26, 3, "rgba(0,0,0,0.28)");
-    px(ctx, 2, 5, 24, 6, "#be123c");
-    px(ctx, 2, 4, 23, 2, "#f43f5e");
-    px(ctx, 3, 1, 17, 4, "#e11d48");
-    px(ctx, 5, 2, 5, 3, "#0f172a");
-    px(ctx, 11, 2, 6, 3, "#0f172a");
-    px(ctx, 4, 0, 15, 1, "#334155"); // roof rack
-    px(ctx, 4, 9, 5, 4, "#0f172a");
-    px(ctx, 19, 9, 5, 4, "#0f172a");
-    px(ctx, 5, 10, 3, 2, "#94a3b8");
-    px(ctx, 20, 10, 3, 2, "#94a3b8");
-    px(ctx, 25, 6, 2, 2, "#fef08a");
-    px(ctx, 1, 6, 2, 2, "#ef4444");
-    register(scene, "car_suv", c);
-  }
+    if (type === "van") {
+      rrect(ctx, 1.5, 2, 22, 10, 2.5, body);
+      strokeRRect(ctx, 1.5, 2, 22, 10, 2.5, "#090d16", 0.8);
+      rrect(ctx, 22, 5, 8.5, 7, 2, "#cbd5e1");
+      strokeRRect(ctx, 22, 5, 8.5, 7, 2, "#090d16", 0.75);
+      rrect(ctx, 21.5, 3, 6, 4.5, 1.2, "#0f172a");
+      ctx.fillStyle = "rgba(186,230,253,0.45)";
+      ctx.fillRect(22.2, 3.5, 2.4, 3);
+      rrect(ctx, 2, 7.2, 20, 1.8, 0.5, "#10b981");
+      rrect(ctx, 11, 0.5, 3.2, 2, 0.8, "#f59e0b");
+    } else if (type === "suv") {
+      rrect(ctx, 1.5, 4.8, w - 3, 7.2, 2.4, body);
+      strokeRRect(ctx, 1.5, 4.8, w - 3, 7.2, 2.4, "#090d16", 0.8);
+      rrect(ctx, 3.5, 1.5, 18, 5, 2, roofCol);
+      strokeRRect(ctx, 3.5, 1.5, 18, 5, 2, "#090d16", 0.75);
+      rrect(ctx, 5.5, 2.2, 6, 3.1, 0.8, "#0f172a");
+      rrect(ctx, 12.8, 2.2, 6.2, 3.1, 0.8, "#0f172a");
+      ctx.fillStyle = "rgba(186,230,253,0.42)";
+      ctx.fillRect(6.2, 2.6, 2, 2.1);
+      ctx.fillRect(13.5, 2.6, 2.2, 2.1);
+      rrect(ctx, 4.5, 0.6, 15.5, 1.1, 0.5, "#1e293b");
+    } else {
+      rrect(ctx, 1.2, 4.4, w - 2.4, 6.2, 2.4, body);
+      strokeRRect(ctx, 1.2, 4.4, w - 2.4, 6.2, 2.4, "#090d16", 0.8);
+      rrect(ctx, 6, 1.1, 14, 4.5, 2.2, roofCol);
+      strokeRRect(ctx, 6, 1.1, 14, 4.5, 2.2, "#090d16", 0.75);
+      rrect(ctx, 7.6, 1.9, 4.8, 2.8, 0.8, type === "ev" ? "#38bdf8" : "#0f172a");
+      rrect(ctx, 13.4, 1.9, 4.8, 2.8, 0.8, type === "ev" ? "#38bdf8" : "#0f172a");
+      ctx.fillStyle = "rgba(255,255,255,0.4)";
+      ctx.fillRect(8.1, 2.2, 1.8, 2);
+      ctx.fillRect(13.9, 2.2, 1.8, 2);
+      if (type === "taxi") {
+        rrect(ctx, 10.5, 0.1, 5.2, 1.8, 0.6, "#fef9c3");
+        for (let x = 4; x <= 21; x += 4) ctx.fillStyle = "#0f172a", ctx.fillRect(x, 7.2, 2, 1.2);
+      }
+    }
+    // Crisp specular body highlight crease
+    ctx.fillStyle = "rgba(255,252,240,0.34)";
+    ctx.fillRect(3, 5.4, w - 6, 0.85);
 
-  // 4. White/Emerald Delivery Van
-  {
-    const [c, ctx] = makeCanvas(30, 14);
-    px(ctx, 1, 11, 28, 3, "rgba(0,0,0,0.28)");
-    px(ctx, 2, 2, 20, 9, "#f8fafc"); // tall cargo body
-    px(ctx, 2, 7, 20, 2, "#10b981"); // emerald stripe
-    px(ctx, 22, 5, 6, 6, "#e2e8f0"); // cab
-    px(ctx, 21, 3, 5, 4, "#1e293b"); // windshield
-    px(ctx, 10, 0, 3, 2, "#f59e0b"); // roof beacon
-    px(ctx, 5, 10, 4, 3, "#0f172a");
-    px(ctx, 21, 10, 4, 3, "#0f172a");
-    px(ctx, 6, 11, 2, 1, "#cbd5e1");
-    px(ctx, 22, 11, 2, 1, "#cbd5e1");
-    px(ctx, 27, 7, 2, 2, "#fef08a");
-    px(ctx, 1, 7, 1, 2, "#ef4444");
-    register(scene, "car_van", c);
-  }
+    // Wheels with alloy rims
+    [5.5, w - 7].forEach((wx) => {
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(wx, h - 3.2, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.arc(wx, h - 3.2, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    });
 
-  // 5. Sleek Slate Executive Sedan
-  {
-    const [c, ctx] = makeCanvas(26, 12);
-    px(ctx, 1, 9, 24, 3, "rgba(0,0,0,0.28)");
-    px(ctx, 1, 5, 24, 4, "#334155");
-    px(ctx, 2, 4, 22, 2, "#64748b");
-    px(ctx, 6, 1, 13, 4, "#475569");
-    px(ctx, 8, 2, 4, 3, "#0f172a");
-    px(ctx, 13, 2, 4, 3, "#0f172a");
-    px(ctx, 3, 7, 20, 1, "#94a3b8"); // subtle chrome trim
-    px(ctx, 4, 8, 4, 3, "#0f172a");
-    px(ctx, 18, 8, 4, 3, "#0f172a");
-    px(ctx, 5, 9, 2, 1, "#e2e8f0");
-    px(ctx, 19, 9, 2, 1, "#e2e8f0");
-    px(ctx, 23, 5, 2, 2, "#fef08a");
-    px(ctx, 1, 5, 1, 2, "#ef4444");
-    register(scene, "car_sedan", c);
-    register(scene, "sprite_car", c); // legacy alias
-  }
+    // Headlight & taillight
+    rrect(ctx, w - 2.8, 6.2, 2, 2, 0.6, "#fef08a");
+    rrect(ctx, 1, 6.2, 1.4, 2, 0.5, "#ef4444");
 
-  {
-    const [c, ctx] = makeCanvas(16, 16);
-    const grad = ctx.createRadialGradient(8, 8, 0, 8, 8, 8);
-    grad.addColorStop(0, "rgba(255,255,255,0.95)");
-    grad.addColorStop(0.5, "rgba(255,255,255,0.42)");
-    grad.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 16, 16);
-    register(scene, "fx_glow", c);
-  }
+    register(scene, key, c);
+  };
 
-  {
-    const [c, ctx] = makeCanvas(10, 8);
-    px(ctx, 2, 3, 5, 3, "#f8fafc");
-    px(ctx, 6, 2, 2, 2, "#ffffff");
-    px(ctx, 8, 3, 2, 1, "#f97316");
-    px(ctx, 3, 6, 1, 2, "#b45309");
-    px(ctx, 5, 6, 1, 2, "#b45309");
-    register(scene, "sprite_bird", c);
-  }
-
-  {
-    const [c, ctx] = makeCanvas(10, 14);
-    px(ctx, 1, 0, 8, 12, "#0f172a");
-    px(ctx, 2, 1, 6, 10, "#38bdf8");
-    px(ctx, 4, 2, 2, 5, "#0f172a");
-    px(ctx, 4, 8, 2, 2, "#0f172a");
-    px(ctx, 3, 12, 4, 2, "#0f172a");
-    register(scene, "fx_marker", c);
-  }
+  drawCarBase("car_taxi", "#fde047", "#ca8a04", "#eab308", "taxi");
+  drawCarBase("car_ev", "#38bdf8", "#0369a1", "#0f172a", "ev");
+  drawCarBase("car_suv", "#fb7185", "#9f1239", "#e11d48", "suv");
+  drawCarBase("car_van", "#f8fafc", "#cbd5e1", "#e2e8f0", "van");
+  drawCarBase("car_sedan", "#64748b", "#1e293b", "#475569", "sedan");
+  // Legacy alias
+  register(scene, "sprite_car", scene.textures.get("car_sedan").getSourceImage() as HTMLCanvasElement);
 }

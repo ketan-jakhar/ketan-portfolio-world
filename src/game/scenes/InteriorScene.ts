@@ -1,10 +1,16 @@
 import * as Phaser from "phaser";
-import { INTERIORS, type InteriorBlueprint } from "@/data/interiors";
+import { INTERIORS, type InteriorBlueprint, type InteriorFloorData } from "@/data/interiors";
 import { TILE_SIZE, type NpcDefinition, type ZoneId } from "@/data/portfolio";
 import { eventBus, type InteractablePayload, type ThemeMode } from "@/game/events";
 import { retroAudio } from "@/game/systems/audio";
 import { findPath, type GridPoint } from "@/game/systems/pathfinding";
-import { getNpcSpriteBase } from "@/game/systems/textures";
+import {
+  ensureInteriorTextures,
+  getNpcSpriteBase,
+  HD_DISPLAY_INV,
+  releaseInteriorTextures,
+} from "@/game/systems/textures";
+import { formatActionPrompt, isCompactOrTouch } from "@/lib/input";
 
 const ROOM_SPEED = 116;
 
@@ -23,8 +29,13 @@ function makeLabelStyle(bg = "rgba(15, 23, 42, 0.92)", color = "#f8fafc", size =
 export class InteriorScene extends Phaser.Scene {
   private blueprint!: InteriorBlueprint;
   private zoneId: ZoneId = "work";
+  private floor: 1 | 2 = 1;
+  private activeFloor!: InteriorFloorData;
+  private isSwitchingFloor = false;
   private solidGrid: boolean[][] = [];
   private player!: Phaser.GameObjects.Sprite;
+  private heroRing!: Phaser.GameObjects.Ellipse;
+  private heroArrow!: Phaser.GameObjects.Triangle;
   private playerX = 0;
   private playerY = 0;
   private facing: "down" | "up" | "left" | "right" = "up";
@@ -53,6 +64,8 @@ export class InteriorScene extends Phaser.Scene {
   private exitPrompt!: Phaser.GameObjects.Text;
   private lastInteractKey = "";
   private themeOverlay!: Phaser.GameObjects.Rectangle;
+  private vignetteOverlay!: Phaser.GameObjects.Image;
+  private isTouch = false;
   private motes: { rect: Phaser.GameObjects.Rectangle; vx: number; vy: number }[] = [];
   private ledDots: Phaser.GameObjects.Rectangle[] = [];
   private unsubs: (() => void)[] = [];
@@ -61,9 +74,21 @@ export class InteriorScene extends Phaser.Scene {
     super("InteriorScene");
   }
 
-  init(data: { zoneId?: ZoneId }) {
+  init(data: { zoneId?: ZoneId; floor?: 1 | 2 }) {
     this.zoneId = data.zoneId ?? "work";
     this.blueprint = INTERIORS[this.zoneId] ?? INTERIORS.hub;
+    this.floor = data.floor === 2 && this.blueprint.upperFloor ? 2 : 1;
+    this.activeFloor =
+      this.floor === 2 && this.blueprint.upperFloor
+        ? this.blueprint.upperFloor
+        : {
+            title: this.blueprint.title,
+            subtitle: this.blueprint.subtitle,
+            stations: this.blueprint.stations,
+            decor: this.blueprint.decor,
+            npcs: this.blueprint.npcs,
+          };
+    this.isSwitchingFloor = false;
     this.movePath = [];
     this.pendingInteractAfterWalk = null;
     this.joystickVec = { x: 0, y: 0 };
@@ -79,8 +104,13 @@ export class InteriorScene extends Phaser.Scene {
     this.npcSprites = [];
     this.motes = [];
     this.ledDots = [];
+    this.isTouch = isCompactOrTouch();
+
+    // Lazy on-demand texture loading for interior props!
+    ensureInteriorTextures(this);
 
     const bp = this.blueprint;
+    const fl = this.activeFloor;
     const roomW = bp.cols * TILE_SIZE;
     const roomH = bp.rows * TILE_SIZE;
 
@@ -94,7 +124,9 @@ export class InteriorScene extends Phaser.Scene {
         return false;
       })
     );
-    this.solidGrid[bp.exitTile.y][bp.exitTile.x] = false;
+    if (this.floor === 1) {
+      this.solidGrid[bp.exitTile.y][bp.exitTile.x] = false;
+    }
 
     // 1. Distinct Theme-Specific Floor Rendering!
     this.renderThemedFloor(bp, roomW, roomH);
@@ -103,10 +135,10 @@ export class InteriorScene extends Phaser.Scene {
     this.renderWalls(bp, roomW, roomH);
 
     // 3. Cozy Decor Props & Blinking Server Racks
-    bp.decor.forEach((d) => {
+    fl.decor.forEach((d) => {
       const px = d.tileX * TILE_SIZE + TILE_SIZE / 2;
       const py = d.tileY * TILE_SIZE + TILE_SIZE;
-      const sprite = this.add.image(px, py, `int_${d.prop}`);
+      const sprite = this.add.image(px, py, `int_${d.prop}`).setScale(HD_DISPLAY_INV);
       sprite.setOrigin(0.5, 0.88);
       sprite.setDepth(py);
       if (d.solid) this.solidGrid[d.tileY][d.tileX] = true;
@@ -116,8 +148,8 @@ export class InteriorScene extends Phaser.Scene {
       }
     });
 
-    // 4. Interactive Stations (Desks, Terminals, Cabinets, Trophies, Chai Bar)
-    bp.stations.forEach((st) => {
+    // 4. Interactive Stations (Desks, Terminals, Cabinets, Trophies, Chai Bar, Stairs!)
+    fl.stations.forEach((st) => {
       const sx = st.tileX * TILE_SIZE + TILE_SIZE / 2;
       const sy = st.tileY * TILE_SIZE + TILE_SIZE / 2;
       const accentInt = Phaser.Display.Color.HexStringToColor(st.color).color;
@@ -125,7 +157,7 @@ export class InteriorScene extends Phaser.Scene {
       this.add
         .image(sx, sy + 2, "fx_glow")
         .setTint(accentInt)
-        .setScale(3.1)
+        .setScale(2.1)
         .setAlpha(0.28)
         .setBlendMode(Phaser.BlendModes.ADD)
         .setDepth(1.8);
@@ -134,7 +166,7 @@ export class InteriorScene extends Phaser.Scene {
         .setStrokeStyle(1.5, accentInt, 0.9)
         .setDepth(2);
 
-      const sprite = this.add.image(sx, sy + 6, `int_${st.prop}`);
+      const sprite = this.add.image(sx, sy + 6, `int_${st.prop}`).setScale(HD_DISPLAY_INV);
       sprite.setOrigin(0.5, 0.85);
       sprite.setDepth(sy + 4);
       this.solidGrid[st.tileY][st.tileX] = true;
@@ -153,7 +185,19 @@ export class InteriorScene extends Phaser.Scene {
       nameTag.setOrigin(0.5, 1);
       nameTag.setDepth(900);
 
-      const prompt = this.add.text(sx, sy - 31, "Press E", makeLabelStyle(st.color, "#0f172a", "7.5px"));
+      const prompt = this.add.text(
+        sx,
+        sy - 31,
+        formatActionPrompt(
+          st.prop === "stairs_up"
+            ? "Press E · Floor 2"
+            : st.prop === "stairs_down"
+            ? "Press E · Floor 1"
+            : "Press E",
+          this.isTouch
+        ),
+        makeLabelStyle(st.color, "#0f172a", "7.5px")
+      );
       prompt.setOrigin(0.5, 1);
       prompt.setVisible(false);
       prompt.setDepth(920);
@@ -168,15 +212,19 @@ export class InteriorScene extends Phaser.Scene {
       this.stationPrompts.set(st.id, prompt);
     });
 
-    // 5. Friendly Interactive Indoor NPCs (mix of Humans & distinct Robots!)
-    bp.npcs.forEach((def) => {
+    // 5. Friendly Interactive Indoor NPCs
+    fl.npcs.forEach((def) => {
       const nx = def.tileX * TILE_SIZE + TILE_SIZE / 2;
       const ny = def.tileY * TILE_SIZE + TILE_SIZE;
       const spriteBase = getNpcSpriteBase(def.id);
-      const sprite = this.add.sprite(nx, ny, `${spriteBase}_0`);
+      const sprite = this.add.sprite(nx, ny, `${spriteBase}_0`).setScale(HD_DISPLAY_INV);
       sprite.setOrigin(0.5, 0.9);
       sprite.setDepth(ny);
       this.npcSprites.push({ sprite, spriteBase });
+      // Treat indoor NPCs as real solid bodies
+      if (def.tileY >= 0 && def.tileY < bp.rows && def.tileX >= 0 && def.tileX < bp.cols) {
+        this.solidGrid[def.tileY][def.tileX] = true;
+      }
 
       const tag = this.add.text(
         nx,
@@ -190,7 +238,7 @@ export class InteriorScene extends Phaser.Scene {
       const prompt = this.add.text(
         nx,
         ny - 35,
-        "Press E · Talk",
+        this.isTouch ? "Tap · Talk" : "Press E · Talk",
         makeLabelStyle(def.accent, "#0f172a", "7px")
       );
       prompt.setOrigin(0.5, 1);
@@ -216,30 +264,33 @@ export class InteriorScene extends Phaser.Scene {
       });
     });
 
-    // 6. Glowing South Exit Mat + Wayfinding Runner
+    // 6. Glowing South Exit Mat (only on Ground Floor; Floor 2 exits via Stairs to F1!)
     const ex = bp.exitTile.x * TILE_SIZE + TILE_SIZE / 2;
     const ey = bp.exitTile.y * TILE_SIZE + TILE_SIZE / 2;
-    this.add
-      .rectangle(ex, ey, TILE_SIZE * 2.1, TILE_SIZE * 0.95, 0x10b981, 0.45)
-      .setStrokeStyle(1.5, 0x6ee7b7, 0.95)
-      .setDepth(2);
-    this.add
-      .text(ex, ey + 11, "EXIT TO CITY", makeLabelStyle("#059669", "#ffffff", "7px"))
-      .setOrigin(0.5, 0)
-      .setDepth(900);
+    if (this.floor === 1) {
+      this.add
+        .rectangle(ex, ey, TILE_SIZE * 2.1, TILE_SIZE * 0.95, 0x10b981, 0.45)
+        .setStrokeStyle(1.5, 0x6ee7b7, 0.95)
+        .setDepth(2);
+      this.add
+        .text(ex, ey + 11, "EXIT TO MAP", makeLabelStyle("#059669", "#ffffff", "7px"))
+        .setOrigin(0.5, 0)
+        .setDepth(900);
+    }
 
     this.exitPrompt = this.add.text(
       ex,
       ey - 16,
-      "Press E · Exit",
+      this.isTouch ? "Tap · Exit" : "Press E · Exit",
       makeLabelStyle("#10b981", "#052e16", "7.5px")
     );
     this.exitPrompt.setOrigin(0.5, 1);
     this.exitPrompt.setVisible(false);
     this.exitPrompt.setDepth(920);
 
-    // 7. Ambient Dust Motes / Neon Sparkles
-    for (let i = 0; i < 14; i++) {
+    // 7. Ambient Dust Motes / Neon Sparkles (capped lower on mobile for low memory!)
+    const moteCount = typeof window !== "undefined" && window.innerWidth < 768 ? 6 : 12;
+    for (let i = 0; i < moteCount; i++) {
       const m = this.add.rectangle(
         TILE_SIZE * 2 + Math.random() * (roomW - TILE_SIZE * 4),
         TILE_SIZE * 2.5 + Math.random() * (roomH - TILE_SIZE * 4),
@@ -262,19 +313,41 @@ export class InteriorScene extends Phaser.Scene {
     this.pathMarker.setVisible(false);
     this.pathMarker.setDepth(5);
 
-    this.playerX = bp.spawnTile.x * TILE_SIZE + TILE_SIZE / 2;
-    this.playerY = bp.spawnTile.y * TILE_SIZE + TILE_SIZE / 2;
+    const stairSpawn =
+      this.floor === 2
+        ? fl.stations.find((s) => s.prop === "stairs_down")
+        : null;
+    this.playerX = (stairSpawn ? stairSpawn.tileX : bp.spawnTile.x) * TILE_SIZE + TILE_SIZE / 2;
+    this.playerY = (stairSpawn ? stairSpawn.tileY + 1.15 : bp.spawnTile.y) * TILE_SIZE + TILE_SIZE / 2;
     this.facing = "up";
-    this.player = this.add.sprite(this.playerX, this.playerY, "player_up_0");
+    this.player = this.add.sprite(this.playerX, this.playerY, "player_up_0").setScale(HD_DISPLAY_INV * 1.14);
     this.player.setOrigin(0.5, 0.85);
     this.player.setDepth(this.playerY);
+    this.heroRing = this.add.ellipse(this.playerX, this.playerY + 1, 20, 9, 0x38bdf8, 0.16);
+    this.heroRing.setStrokeStyle(1.4, 0x0ea5e9, 0.88);
+    this.heroRing.setDepth(this.playerY - 2);
+    this.heroArrow = this.add.triangle(this.playerX, this.playerY - 31, 0, 0, 7, 0, 3.5, 5, 0xfbbf24, 0.95);
+    this.heroArrow.setStrokeStyle(1, 0x0f172a, 0.9);
+    this.heroArrow.setDepth(925);
 
     this.updateCameraZoom();
     this.cameras.main.fadeIn(180, 12, 16, 28);
 
-    this.themeOverlay = this.add.rectangle(0, 0, 4000, 4000, 0x090d1f, 0);
+    this.themeOverlay = this.add.rectangle(0, 0, 4000, 4000, 0x0b1026, 0);
     this.themeOverlay.setScrollFactor(0);
     this.themeOverlay.setDepth(9999);
+
+    if (this.textures.exists("fx_vignette")) {
+      this.vignetteOverlay = this.add.image(
+        this.scale.width / 2,
+        this.scale.height / 2,
+        "fx_vignette"
+      );
+      this.vignetteOverlay.setScrollFactor(0);
+      this.vignetteOverlay.setDepth(9998);
+      this.vignetteOverlay.setDisplaySize(this.scale.width * 1.15, this.scale.height * 1.15);
+      this.vignetteOverlay.setAlpha(0.35);
+    }
     const initialTheme: ThemeMode =
       typeof document !== "undefined" && document.documentElement.dataset.theme === "dark"
         ? "dark"
@@ -292,6 +365,10 @@ export class InteriorScene extends Phaser.Scene {
       this.unsubs = [];
       this.tweens.killAll();
       this.scale.off("resize", this.updateCameraZoom, this);
+      // Unload interior GPU textures ONLY when actually leaving the building!
+      if (!this.isSwitchingFloor) {
+        releaseInteriorTextures(this);
+      }
     });
   }
 
@@ -411,22 +488,22 @@ export class InteriorScene extends Phaser.Scene {
       });
     }
 
-    // Thematic wall artwork
+    // Thematic wall artwork (scaled 0.5 for 2x HD!)
     if (bp.theme === "office" || bp.theme === "cyber" || bp.theme === "gallery") {
-      this.add.image(roomW * 0.28, TILE_SIZE + 1, "int_whiteboard").setOrigin(0.5).setDepth(2.5);
-      this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_whiteboard").setOrigin(0.5).setDepth(2.5);
+      this.add.image(roomW * 0.28, TILE_SIZE + 1, "int_whiteboard").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
+      this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_whiteboard").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
     } else if (bp.theme !== "arcade") {
-      this.add.image(roomW * 0.28, TILE_SIZE + 1, "int_plaque").setOrigin(0.5).setDepth(2.5);
-      this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_plaque").setOrigin(0.5).setDepth(2.5);
+      this.add.image(roomW * 0.28, TILE_SIZE + 1, "int_plaque").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
+      this.add.image(roomW * 0.72, TILE_SIZE + 1, "int_plaque").setScale(HD_DISPLAY_INV).setOrigin(0.5).setDepth(2.5);
     }
 
-    // Room Header Banner cleanly centered on north wall (zero overlap with station labels!)
+    // Room Header Banner cleanly centered on north wall showing exact floor!
     this.add
-      .text(roomW / 2, TILE_SIZE - 1, bp.title.toUpperCase(), makeLabelStyle("rgba(15,23,42,0.92)", "#ffffff", "9px"))
+      .text(roomW / 2, TILE_SIZE - 1, this.activeFloor.title.toUpperCase(), makeLabelStyle("rgba(15,23,42,0.92)", "#ffffff", "9px"))
       .setOrigin(0.5)
       .setDepth(500);
     this.add
-      .text(roomW / 2, TILE_SIZE * 2 + 8, bp.subtitle, makeLabelStyle("rgba(15,23,42,0.68)", "#e2e8f0", "5.8px"))
+      .text(roomW / 2, TILE_SIZE * 2 + 8, this.activeFloor.subtitle, makeLabelStyle("rgba(15,23,42,0.68)", "#e2e8f0", "5.8px"))
       .setOrigin(0.5)
       .setDepth(4);
   }
@@ -470,10 +547,10 @@ export class InteriorScene extends Phaser.Scene {
       this.pendingInteractAfterWalk = null;
       let goal: GridPoint = { x: tx, y: ty };
 
-      const clickedStation = this.blueprint.stations.find(
+      const clickedStation = this.activeFloor.stations.find(
         (s) => Math.hypot(s.tileX - tx, s.tileY - ty) <= 1.3
       );
-      const clickedNpc = this.blueprint.npcs.find(
+      const clickedNpc = this.activeFloor.npcs.find(
         (n) => Math.hypot(n.tileX - tx, n.tileY - ty) <= 1.3
       );
 
@@ -493,7 +570,10 @@ export class InteriorScene extends Phaser.Scene {
           label: `Talk to ${clickedNpc.name}`,
           npc: clickedNpc,
         };
-      } else if (Math.hypot(this.blueprint.exitTile.x - tx, this.blueprint.exitTile.y - ty) <= 1.4) {
+      } else if (
+        this.floor === 1 &&
+        Math.hypot(this.blueprint.exitTile.x - tx, this.blueprint.exitTile.y - ty) <= 1.4
+      ) {
         goal = { ...this.blueprint.exitTile };
         this.pendingInteractAfterWalk = { kind: "exit", id: "exit", label: "Exit to Map" };
       }
@@ -541,17 +621,24 @@ export class InteriorScene extends Phaser.Scene {
 
   private applyTheme(theme: ThemeMode) {
     if (theme === "light") {
-      this.themeOverlay.setFillStyle(0xffffff, 0);
-      this.cameras.main.setBackgroundColor("#1e293b");
+      this.themeOverlay.setFillStyle(0xffd699, 0.045);
+      if (this.vignetteOverlay) this.vignetteOverlay.setAlpha(0.34);
+      this.cameras.main.setBackgroundColor("#182032");
     } else {
-      this.themeOverlay.setFillStyle(0x090d1f, 0.24);
-      this.cameras.main.setBackgroundColor("#020617");
+      this.themeOverlay.setFillStyle(0x0b1026, 0.28);
+      if (this.vignetteOverlay) this.vignetteOverlay.setAlpha(0.58);
+      this.cameras.main.setBackgroundColor("#050814");
     }
   }
 
   private updateCameraZoom() {
     const w = this.scale.width;
     const h = this.scale.height;
+    this.isTouch = isCompactOrTouch();
+    if (this.vignetteOverlay) {
+      this.vignetteOverlay.setPosition(w / 2, h / 2);
+      this.vignetteOverlay.setDisplaySize(w * 1.15, h * 1.15);
+    }
     const roomW = this.blueprint.cols * TILE_SIZE;
     const roomH = this.blueprint.rows * TILE_SIZE;
     const isDesktopHud = w >= 768 && h >= 540;
@@ -585,37 +672,58 @@ export class InteriorScene extends Phaser.Scene {
   }
 
   private canOccupy(wx: number, wy: number): boolean {
-    const r = 4.2;
-    return [
-      [wx - r, wy - 2],
-      [wx + r, wy - 2],
+    const r = 5.0;
+    const checks = [
+      [wx, wy - 2],
+      [wx - r, wy - 5],
+      [wx + r, wy - 5],
       [wx - r, wy + 2],
       [wx + r, wy + 2],
-    ].every(([x, y]) => this.isWalkable(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE)));
+    ];
+    return checks.every(([x, y]) =>
+      this.isWalkable(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE))
+    );
   }
 
   private findNearest(): InteractablePayload | null {
     const ptx = this.playerX / TILE_SIZE;
     const pty = this.playerY / TILE_SIZE;
 
-    for (const st of this.blueprint.stations) {
+    for (const st of this.activeFloor.stations) {
       if (Math.hypot(st.tileX + 0.5 - ptx, st.tileY + 0.5 - pty) < 2.1) {
-        return { kind: "station", id: st.id, label: st.prompt, station: st };
+        return {
+          kind: "station",
+          id: st.id,
+          label: formatActionPrompt(st.prompt, this.isTouch),
+          station: st,
+        };
       }
     }
 
-    for (const n of this.blueprint.npcs) {
+    for (const n of this.activeFloor.npcs) {
       if (Math.hypot(n.tileX + 0.5 - ptx, n.tileY + 0.5 - pty) < 1.9) {
         return { kind: "npc", id: n.id, label: `Talk to ${n.name}`, npc: n as NpcDefinition };
       }
     }
 
-    const ex = this.blueprint.exitTile.x + 0.5;
-    const ey = this.blueprint.exitTile.y + 0.5;
-    if (Math.hypot(ex - ptx, ey - pty) < 1.65) {
-      return { kind: "exit", id: "exit", label: "Exit to Map" };
+    if (this.floor === 1) {
+      const ex = this.blueprint.exitTile.x + 0.5;
+      const ey = this.blueprint.exitTile.y + 0.5;
+      if (Math.hypot(ex - ptx, ey - pty) < 1.65) {
+        return { kind: "exit", id: "exit", label: "Exit to Map" };
+      }
     }
     return null;
+  }
+
+  private switchFloor(targetFloor: 1 | 2) {
+    if (this.isSwitchingFloor) return;
+    this.isSwitchingFloor = true;
+    retroAudio.warp();
+    this.cameras.main.fadeOut(130, 12, 16, 28);
+    this.time.delayedCall(130, () => {
+      this.scene.restart({ zoneId: this.zoneId, floor: targetFloor });
+    });
   }
 
   private tryInteract() {
@@ -624,6 +732,10 @@ export class InteriorScene extends Phaser.Scene {
     if (!near) return;
     if (near.kind === "exit") {
       this.exitToCity();
+      return;
+    }
+    if (near.station?.action.kind === "floor") {
+      this.switchFloor(near.station.action.targetFloor);
       return;
     }
     retroAudio.interact();
@@ -706,6 +818,10 @@ export class InteriorScene extends Phaser.Scene {
               this.exitToCity();
               return;
             }
+            if (p.station?.action.kind === "floor") {
+              this.switchFloor(p.station.action.targetFloor);
+              return;
+            }
             retroAudio.interact();
             if (p.station?.action.kind === "chai") {
               retroAudio.chai();
@@ -735,6 +851,9 @@ export class InteriorScene extends Phaser.Scene {
 
       this.player.setPosition(this.playerX, this.playerY);
       this.player.setDepth(this.playerY);
+      this.heroRing.setPosition(this.playerX, this.playerY + 1);
+      this.heroRing.setDepth(this.playerY - 2);
+      this.heroArrow.setPosition(this.playerX, this.playerY - 31 + Math.sin(this.time.now * 0.006) * 1.6);
 
       if (Math.abs(vx) > Math.abs(vy)) this.facing = vx > 0 ? "right" : "left";
       else this.facing = vy > 0 ? "down" : "up";
@@ -762,7 +881,7 @@ export class InteriorScene extends Phaser.Scene {
     this.npcPrompts.forEach((txt, id) => {
       txt.setVisible(near?.kind === "npc" && near.id === id);
     });
-    this.exitPrompt.setVisible(near?.kind === "exit");
+    this.exitPrompt.setVisible(this.floor === 1 && near?.kind === "exit");
 
     const nearKey = near ? `${near.kind}:${near.id}` : "";
     if (nearKey !== this.lastInteractKey) {
