@@ -12,16 +12,17 @@ const CAPABILITIES = ["Backend & APIs", "AI & Automation", "Product & UI"];
 export default function LoadingScreen() {
   const ready = useGameStore((s) => s.gameReady);
   const [minElapsed, setMinElapsed] = useState(false);
+  const [skipped, setSkipped] = useState(false);
   const [mounted, setMounted] = useState(true);
   const [avatarUrl, setAvatarUrl] = useState("");
 
   useEffect(() => {
     setAvatarUrl(generateAvatarDataUrl());
-    const t = window.setTimeout(() => setMinElapsed(true), 850);
+    const t = window.setTimeout(() => setMinElapsed(true), 5000);
     return () => window.clearTimeout(t);
   }, []);
 
-  const hiding = ready && minElapsed;
+  const hiding = ready && (minElapsed || skipped);
 
   useEffect(() => {
     if (!hiding) return;
@@ -88,9 +89,18 @@ export default function LoadingScreen() {
           <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden relative">
             <div className="h-full w-2/5 rounded-full bg-gradient-to-r from-sky-500 via-emerald-400 to-amber-400 animate-shimmer" />
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            {hiding ? "Ready" : "Loading interactive portfolio…"}
-          </p>
+          <div className="flex items-center justify-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <span>{hiding ? "Ready" : "Loading interactive portfolio…"}</span>
+            {ready && !hiding && (
+              <button
+                type="button"
+                onClick={() => setSkipped(true)}
+                className="text-sky-600 dark:text-sky-400 hover:underline font-medium cursor-pointer"
+              >
+                Skip
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Direct Mobile-First Escape Links */}

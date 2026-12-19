@@ -40,6 +40,9 @@ interface LifeActor {
   insideTimer: number;
   randomOrder?: boolean;
   scale: number;
+  facing: "down" | "up" | "left" | "right";
+  animTimer: number;
+  frame: number;
 }
 
 interface CarEntity {
@@ -108,6 +111,9 @@ export class WorldScene extends Phaser.Scene {
   private walkers: WalkerEntity[] = [];
   private lifeActors: LifeActor[] = [];
   private leashGraphics: Phaser.GameObjects.Graphics | null = null;
+  private parkBall: Phaser.GameObjects.Arc | null = null;
+  private parkBallShadow: Phaser.GameObjects.Ellipse | null = null;
+  private ballPhase = 0;
   private chatAdults: { sprite: Phaser.GameObjects.Sprite; bubble: Phaser.GameObjects.Text }[] = [];
   private chatTimer = 0;
   private chatSpeaker = 0;
@@ -164,6 +170,9 @@ export class WorldScene extends Phaser.Scene {
     this.walkers = [];
     this.lifeActors = [];
     this.leashGraphics = null;
+    this.parkBall = null;
+    this.parkBallShadow = null;
+    this.ballPhase = 0;
     this.chatAdults = [];
     this.chatTimer = 0;
     this.fountainSprite = null;
@@ -308,6 +317,55 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
+
+    // Crisp outer curbs + SINGLE center dashed golden line = 2 WIDE 24px lanes on every road!
+    const roadG = this.add.graphics().setDepth(0.6);
+    const isAsphalt = (r: number, c: number) => {
+      if (r < 0 || r >= this.mapData.rows || c < 0 || c >= this.mapData.cols) return false;
+      const t = this.mapData.tiles[r][c];
+      return t === "road_h" || t === "road_v" || t === "intersection" || t === "crosswalk_h" || t === "crosswalk_v";
+    };
+    for (let r = 0; r < this.mapData.rows; r++) {
+      for (let c = 0; c < this.mapData.cols; c++) {
+        if (!isAsphalt(r, c)) continue;
+        const x0 = c * TILE_SIZE;
+        const y0 = r * TILE_SIZE;
+        if (!isAsphalt(r - 1, c)) {
+          roadG.fillStyle(0x94a3b8, 1).fillRect(x0, y0, TILE_SIZE, 1.4);
+          roadG.fillStyle(0x0f172a, 0.4).fillRect(x0, y0 + 1.4, TILE_SIZE, 0.9);
+        }
+        if (!isAsphalt(r + 1, c)) {
+          roadG.fillStyle(0x94a3b8, 1).fillRect(x0, y0 + TILE_SIZE - 1.4, TILE_SIZE, 1.4);
+        }
+        if (!isAsphalt(r, c - 1)) {
+          roadG.fillStyle(0x94a3b8, 1).fillRect(x0, y0, 1.4, TILE_SIZE);
+          roadG.fillStyle(0x0f172a, 0.4).fillRect(x0 + 1.4, y0, 0.9, TILE_SIZE);
+        }
+        if (!isAsphalt(r, c + 1)) {
+          roadG.fillStyle(0x94a3b8, 1).fillRect(x0 + TILE_SIZE - 1.4, y0, 1.4, TILE_SIZE);
+        }
+      }
+    }
+    // Single center yellow dashed divider along North (15.5) & South (32.5) boulevards
+    [15, 32].forEach((midRow) => {
+      const cy = (midRow + 0.5) * TILE_SIZE - 0.8;
+      for (let c = 0; c < this.mapData.cols; c++) {
+        if (this.mapData.tiles[midRow][c] !== "road_h") continue;
+        const x0 = c * TILE_SIZE;
+        roadG.fillStyle(0xf59e0b, 0.95).fillRect(x0 + 2, cy, 5.5, 1.6);
+        roadG.fillStyle(0xf59e0b, 0.95).fillRect(x0 + 10, cy, 5, 1.6);
+      }
+    });
+    // Single center yellow dashed divider along West (21.5) & East (42.5) avenues
+    [21, 42].forEach((midCol) => {
+      const cx = (midCol + 0.5) * TILE_SIZE - 0.8;
+      for (let r = 0; r < this.mapData.rows; r++) {
+        if (this.mapData.tiles[r][midCol] !== "road_v") continue;
+        const y0 = r * TILE_SIZE;
+        roadG.fillStyle(0xf59e0b, 0.95).fillRect(cx, y0 + 2, 1.6, 5.5);
+        roadG.fillStyle(0xf59e0b, 0.95).fillRect(cx, y0 + 10, 1.6, 5);
+      }
+    });
   }
 
   private buildStructuresAndProps() {
@@ -495,8 +553,8 @@ export class WorldScene extends Phaser.Scene {
 
       // Register real-life solid pixel footprints for wide opaque props (parked cars, market stalls, benches!)
       if (p.kind.startsWith("parked_")) {
-        const hw = p.kind === "parked_van" ? 15.5 : p.kind === "parked_suv" ? 14 : 13;
-        this.solidBoxes.push({ cx: px, cy: py - 5, hw, hh: 6.5 });
+        const hw = p.kind === "parked_van" ? 25 : p.kind === "parked_suv" ? 23 : 21.5;
+        this.solidBoxes.push({ cx: px, cy: py - 8, hw, hh: 9.5 });
       } else if (p.kind === "stall_amber" || p.kind === "stall_blue") {
         this.solidBoxes.push({ cx: px, cy: py - 6, hw: 12.5, hh: 7.5 });
       } else if (p.kind === "bench") {
@@ -642,6 +700,9 @@ export class WorldScene extends Phaser.Scene {
         insideTimer: 0,
         randomOrder,
         scale,
+        facing: "down",
+        animTimer: 0,
+        frame: 0,
       };
       this.lifeActors.push(actor);
       return actor;
@@ -671,17 +732,16 @@ export class WorldScene extends Phaser.Scene {
       2
     );
 
-    // 2. Two adults chatting near SE park bench (alternating tiny conversation pips!)
-    const chatPos: [number, number, string, boolean][] = [
-      [34.3, 26.8, "npc_human_0", false],
-      [35.4, 26.8, "npc_human_4", true],
+    // 2. Two adults chatting near SE park bench (facing each other in true side profile!)
+    const chatPos: [number, number, string, "right" | "left"][] = [
+      [34.3, 26.8, "npc_human_0", "right"],
+      [35.4, 26.8, "npc_human_4", "left"],
     ];
-    chatPos.forEach(([tx, ty, base, flip], i) => {
+    chatPos.forEach(([tx, ty, base, dir], i) => {
       const sp = this.add
-        .sprite(tx * TILE_SIZE, ty * TILE_SIZE, `${base}_0`)
+        .sprite(tx * TILE_SIZE, ty * TILE_SIZE, `${base}_${dir}_0`)
         .setScale(HD_DISPLAY_INV)
-        .setOrigin(0.5, 0.85)
-        .setFlipX(flip);
+        .setOrigin(0.5, 0.85);
       sp.setDepth(sp.y);
       const bubble = this.add
         .text(tx * TILE_SIZE, ty * TILE_SIZE - 26, i === 0 ? "•••" : "!", {
@@ -699,17 +759,23 @@ export class WorldScene extends Phaser.Scene {
       this.chatAdults.push({ sprite: sp, bubble });
     });
 
-    // 3. Person walking their golden dog on a real subtle leash along the south park edge!
+    // Playful red-white ball bounced & passed between the 2 children in Central Park!
+    this.parkBallShadow = this.add.ellipse(28.5 * TILE_SIZE, 21.2 * TILE_SIZE, 6.5, 2.8, 0x0f172a, 0.25).setDepth(3);
+    this.parkBall = this.add
+      .circle(28.5 * TILE_SIZE, 21 * TILE_SIZE, 3.2, 0xef4444, 1)
+      .setStrokeStyle(1.1, 0xffffff, 0.95)
+      .setDepth(902);
+
+    // 3. Person walking their golden dog on a leash along the FOOTPATH OUTSIDE Central Park!
     this.leashGraphics = this.add.graphics().setDepth(4);
     makeActor(
       "dog_owner",
       "npc_human_1",
       [
-        { x: 28, y: 27, pause: true },
-        { x: 30, y: 27 },
-        { x: 33, y: 27, pause: true },
-        { x: 35, y: 27 },
-        { x: 31, y: 28, pause: true },
+        { x: 40, y: 19.6, pause: true },
+        { x: 40, y: 23.0 },
+        { x: 40, y: 27.2, pause: true },
+        { x: 40, y: 22.8 },
       ],
       20,
       HD_DISPLAY_INV,
@@ -719,8 +785,8 @@ export class WorldScene extends Phaser.Scene {
     makeActor(
       "dog",
       "animal_dog",
-      [{ x: 27.3, y: 27.1 }],
-      30,
+      [{ x: 40, y: 20.3 }],
+      32,
       HD_DISPLAY_INV,
       false,
       0
@@ -800,13 +866,13 @@ export class WorldScene extends Phaser.Scene {
       this.trainCars.push(car);
     }
 
-    // Lively varied city vehicles on North (15.5) & South (31.5) boulevards!
+    // Lively varied city vehicles centered in 3-tile North (14..16) & South (31..33) boulevards!
     const carSpecs: { row: number; x: number; speed: number; dir: 1 | -1; texture: string; halfW: number }[] = [
-      { row: 15.6, x: 10, speed: 56, dir: 1, texture: "car_taxi", halfW: 13 },
-      { row: 16.4, x: 46, speed: 50, dir: -1, texture: "car_ev", halfW: 13 },
-      { row: 15.6, x: 36, speed: 44, dir: 1, texture: "car_van", halfW: 15 },
-      { row: 31.6, x: 24, speed: 52, dir: 1, texture: "car_suv", halfW: 14 },
-      { row: 32.4, x: 52, speed: 58, dir: -1, texture: "car_sedan", halfW: 13 },
+      { row: 14.8, x: 10, speed: 56, dir: 1, texture: "car_taxi", halfW: 22 },
+      { row: 16.2, x: 46, speed: 50, dir: -1, texture: "car_ev", halfW: 22 },
+      { row: 14.8, x: 36, speed: 44, dir: 1, texture: "car_van", halfW: 26 },
+      { row: 31.8, x: 24, speed: 52, dir: 1, texture: "car_suv", halfW: 24 },
+      { row: 33.2, x: 52, speed: 58, dir: -1, texture: "car_sedan", halfW: 22 },
     ];
     carSpecs.forEach((spec) => {
       const s = this.add.sprite(spec.x * TILE_SIZE, spec.row * TILE_SIZE, spec.texture).setScale(HD_DISPLAY_INV);
@@ -1122,7 +1188,7 @@ export class WorldScene extends Phaser.Scene {
     for (const car of this.cars) {
       const dxNew = Math.abs(wx - car.sprite.x);
       const dyNew = Math.abs(wy - car.sprite.y);
-      if (dxNew < car.halfW + 2.5 && dyNew < 6.8) {
+      if (dxNew < car.halfW + 3 && dyNew < 9.5) {
         const dxCur = Math.abs(this.playerX - car.sprite.x);
         const dyCur = Math.abs(this.playerY - car.sprite.y);
         const curDist = Math.hypot(dxCur, dyCur);
@@ -1523,15 +1589,46 @@ export class WorldScene extends Phaser.Scene {
       } else {
         a.sprite.x += (dx / dist) * a.speed * dt;
         a.sprite.y += (dy / dist) * a.speed * dt;
-        a.sprite.setFlipX(dx < -0.5);
+        if (a.spriteBase.startsWith("npc_human_")) {
+          if (Math.abs(dx) > Math.abs(dy)) a.facing = dx >= 0 ? "right" : "left";
+          else a.facing = dy >= 0 ? "down" : "up";
+          a.animTimer += dt;
+          if (a.animTimer > 0.24) {
+            a.animTimer = 0;
+            a.frame = 1 - a.frame;
+          }
+          a.sprite.setFlipX(false);
+          a.sprite.setTexture(`${a.spriteBase}_${a.facing}_${a.frame}`);
+        } else {
+          a.sprite.setFlipX(dx < -0.5);
+        }
         a.sprite.setDepth(a.sprite.y);
       }
     }
 
-    // Golden dog follows its owner on a subtle leash!
+    // Animated ball bouncing between the 2 children playing in Central Park!
+    if (this.parkBall && this.parkBallShadow) {
+      const kids = this.lifeActors.filter((a) => a.role === "kid");
+      if (kids.length >= 2) {
+        this.ballPhase += dt * 1.45;
+        const t = (Math.sin(this.ballPhase) + 1) / 2;
+        const bx = Phaser.Math.Linear(kids[0].sprite.x, kids[1].sprite.x, t);
+        const byGround = Phaser.Math.Linear(kids[0].sprite.y - 1, kids[1].sprite.y - 1, t);
+        const arc = Math.sin(t * Math.PI) * 14;
+        this.parkBall.setPosition(bx, byGround - arc - 2);
+        this.parkBall.setDepth(byGround + 4);
+        this.parkBallShadow.setPosition(bx, byGround + 1);
+        const sc = 1 - arc / 34;
+        this.parkBallShadow.setScale(sc, sc);
+      }
+    }
+
+    // Golden dog follows its owner along the outside footpath on a subtle leash!
     if (dogOwner && dogActor && this.leashGraphics) {
-      const leadX = dogOwner.sprite.x + (dogOwner.sprite.flipX ? 11 : -11);
-      const leadY = dogOwner.sprite.y + 1;
+      const ownerHeadingY =
+        dogOwner.waypoints[dogOwner.wpIdx]?.y * TILE_SIZE + TILE_SIZE / 2 - dogOwner.sprite.y;
+      const leadX = dogOwner.sprite.x + 0.5;
+      const leadY = dogOwner.sprite.y + (ownerHeadingY >= 0 ? 11 : -11);
       const dx = leadX - dogActor.sprite.x;
       const dy = leadY - dogActor.sprite.y;
       const d = Math.hypot(dx, dy);
@@ -1566,14 +1663,14 @@ export class WorldScene extends Phaser.Scene {
       const dxAhead = (this.playerX - cx) * car.dir;
       const dyLane = Math.abs(this.playerY - cy);
 
-      const playerBlocking = dxAhead > 8 && dxAhead < 48 && dyLane < 14;
-      const playerTooClose = Math.abs(this.playerX - cx) < 20 && dyLane < 10;
+      const playerBlocking = dxAhead > car.halfW * 0.5 && dxAhead < car.halfW + 34 && dyLane < 14;
+      const playerTooClose = Math.abs(this.playerX - cx) < car.halfW + 6 && dyLane < 11;
 
       const carAhead = this.cars.some((other) => {
         if (other === car || other.dir !== car.dir) return false;
         if (Math.abs(other.sprite.y - cy) > 8) return false;
         const ahead = (other.sprite.x - cx) * car.dir;
-        return ahead > 0 && ahead < 44;
+        return ahead > 0 && ahead < car.halfW + other.halfW + 18;
       });
 
       const shouldStop = playerBlocking || playerTooClose || carAhead;

@@ -567,7 +567,7 @@ export default function ModalManager() {
 
   if (modal.type === "arcade") {
     return (
-      <ModalFrame title="MINI GAMES ARCADE" subtitle="Play classic Snake, Brick Breaker & Memory Match" accent="#f472b6" onClose={closeModal} wide>
+      <ModalFrame title="MINI GAMES ARCADE" subtitle="Play Snake, Memory Match, Space Shooter, Flapper & Platformer" accent="#f472b6" onClose={closeModal} wide>
         <MiniGamesHub initialTab={modal.tab} />
       </ModalFrame>
     );
@@ -773,7 +773,7 @@ export default function ModalManager() {
     { label: "Hobbies & Fun Facts", desc: "Heritage, gaming, chai & life", icon: Heart, href: "/hobbies", action: () => openModal({ type: "hobbies" }), color: "#f97316" },
     { label: "Contact & Hire", desc: "Email, WhatsApp, form & links", icon: Mail, href: "/contact", action: () => openModal({ type: "contact" }), color: "#10b981" },
     { label: "Full Résumé (CV)", desc: "Printable scannable CV", icon: FileText, action: () => openModal({ type: "cv" }), color: "#22c55e" },
-    { label: "Mini Games Arcade", desc: "Snake, Brick Breaker & Memory Match", icon: Gamepad2, action: () => openModal({ type: "arcade" }), color: "#f472b6" },
+    { label: "Mini Games Arcade", desc: "5 classic arcade & Phaser mini-games", icon: Gamepad2, action: () => openModal({ type: "arcade" }), color: "#f472b6" },
     { label: "Fast Travel Map", desc: "Jump to any of 8 buildings", icon: Compass, action: () => openModal({ type: "map" }), color: "#a78bfa" },
   ];
 

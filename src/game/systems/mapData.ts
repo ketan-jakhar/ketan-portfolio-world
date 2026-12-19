@@ -134,7 +134,7 @@ export function buildWorldMap(): WorldMapData {
   setSolidRect(52, 43, 10, 2, true);
 
   // =========================================================================
-  // GRAND CENTRAL FOUNTAIN PLAZA (exact heart of the city!)
+  // CENTRAL PARK (exact heart of the city!)
   // =========================================================================
   fillRect(23, 17, 18, 14, "sidewalk");
   fillRect(25, 19, 14, 10, "plaza");
@@ -144,19 +144,15 @@ export function buildWorldMap(): WorldMapData {
   fillRect(23, 22, 2, 4, "plaza");
   fillRect(39, 22, 2, 4, "plaza");
 
-  // Ornamental mosaic accent border framing the Central Fountain Plaza
-  for (let c = 25; c <= 38; c++) {
-    if (c < 30 || c > 33) {
-      tiles[19][c] = "plaza_mosaic";
-      tiles[28][c] = "plaza_mosaic";
-    }
-  }
-  for (let r = 20; r <= 27; r++) {
-    if (r < 22 || r > 25) {
-      tiles[r][25] = "plaza_mosaic";
-      tiles[r][38] = "plaza_mosaic";
-    }
-  }
+  // Lush open corner garden lawn beds inside Central Park (blue-circle mosaic blocks removed!)
+  [
+    [26, 19], [27, 19], [28, 19], [26, 20],
+    [35, 19], [36, 19], [37, 19], [37, 20],
+    [26, 27], [26, 28], [27, 28], [28, 28],
+    [35, 28], [36, 28], [37, 28], [37, 27],
+  ].forEach(([c, r]) => {
+    tiles[r][c] = "grass";
+  });
 
   const fountain: FountainPlacement = {
     tileX: 29,
@@ -191,15 +187,15 @@ export function buildWorldMap(): WorldMapData {
   // SURROUNDING COHESIVE SIDEWALK BLOCKS (clustered closely around center!)
   // =========================================================================
   // North Block: WORK + SKILLS + PROJECTS
-  fillRect(5, 4, 50, 11, "sidewalk");
+  fillRect(5, 4, 50, 10, "sidewalk");
   // West Block: EDUCATION Quad
-  fillRect(5, 17, 16, 14, "sidewalk");
-  fillRect(6, 19, 14, 9, "plaza");
+  fillRect(5, 17, 15, 14, "sidewalk");
+  fillRect(6, 19, 13, 9, "plaza");
   // East Block: ARCADE Hall
-  fillRect(43, 17, 14, 14, "sidewalk");
+  fillRect(44, 17, 13, 14, "sidewalk");
   // South Block: ABOUT ME + CONTACT + HOBBIES (facing the fountain!)
-  fillRect(6, 33, 50, 10, "sidewalk");
-  fillRect(24, 33, 15, 3, "plaza");
+  fillRect(6, 34, 50, 9, "sidewalk");
+  fillRect(24, 34, 15, 2, "plaza");
 
   // Decorative park pond & wooden footbridge on far South-West edge
   fillRect(2, 34, 4, 6, "water");
@@ -207,25 +203,25 @@ export function buildWorldMap(): WorldMapData {
   fillRect(2, 36, 5, 2, "bridge");
   setSolidRect(2, 36, 5, 2, false);
 
-  // Ring Avenue Network framing the Central Fountain Square
-  fillRect(3, 15, 54, 2, "road_h"); // North Boulevard
-  fillRect(3, 31, 54, 2, "road_h"); // South Boulevard
-  fillRect(21, 17, 2, 14, "road_v"); // West Avenue
-  fillRect(41, 17, 2, 14, "road_v"); // East Avenue
+  // Ring Avenue Network (3 tiles / 48px wide to match realistic vehicle scale!)
+  fillRect(3, 14, 54, 3, "road_h"); // North Boulevard
+  fillRect(3, 31, 54, 3, "road_h"); // South Boulevard
+  fillRect(20, 17, 3, 14, "road_v"); // West Avenue
+  fillRect(41, 17, 3, 14, "road_v"); // East Avenue
 
-  // Clean intersections
-  [[21, 15], [41, 15], [21, 31], [41, 31]].forEach(([x, y]) =>
-    fillRect(x, y, 2, 2, "intersection")
+  // Clean 3x3 intersections
+  [[20, 14], [41, 14], [20, 31], [41, 31]].forEach(([x, y]) =>
+    fillRect(x, y, 3, 3, "intersection")
   );
-  // Crosswalks linking every surrounding block directly to the Central Fountain Plaza!
-  fillRect(30, 15, 3, 2, "crosswalk_v");
-  fillRect(30, 31, 3, 2, "crosswalk_v");
-  fillRect(21, 22, 2, 3, "crosswalk_h");
-  fillRect(41, 22, 2, 3, "crosswalk_h");
-  fillRect(11, 15, 2, 2, "crosswalk_v");
-  fillRect(48, 15, 2, 2, "crosswalk_v");
-  fillRect(12, 31, 2, 2, "crosswalk_v");
-  fillRect(48, 31, 2, 2, "crosswalk_v");
+  // Crosswalks linking every surrounding block directly to Central Park!
+  fillRect(30, 14, 3, 3, "crosswalk_v");
+  fillRect(30, 31, 3, 3, "crosswalk_v");
+  fillRect(20, 22, 3, 3, "crosswalk_h");
+  fillRect(41, 22, 3, 3, "crosswalk_h");
+  fillRect(11, 14, 2, 3, "crosswalk_v");
+  fillRect(48, 14, 2, 3, "crosswalk_v");
+  fillRect(12, 31, 2, 3, "crosswalk_v");
+  fillRect(48, 31, 2, 3, "crosswalk_v");
 
   // Express Metro Rail along East edge
   const railTrackX = 59;
@@ -401,16 +397,16 @@ export function buildWorldMap(): WorldMapData {
     if (p.solid) setSolidRect(p.tileX, p.tileY, 1, 1, true);
   };
 
-  // Traffic lights at the 4 central ring intersections
+  // Traffic lights at the 4 central ring intersections (clear of 3-tile roads & noticeboards)
   [
-    [20, 14], [23, 14], [40, 14], [43, 14],
-    [20, 30], [23, 30], [40, 30], [43, 30],
+    [19, 13], [24, 13], [40, 13], [44, 13],
+    [19, 30], [23, 30], [40, 30], [44, 30],
   ].forEach(([x, y]) => addProp({ kind: "traffic", tileX: x, tileY: y, solid: true }));
 
   // Benches arranged naturally inside Central Park & side plazas
   [
     [28, 19], [35, 19], [27, 27], [36, 27],
-    [16, 27], [46, 27], [22, 34], [40, 34],
+    [16, 27], [46, 27], [22, 35], [40, 35],
   ].forEach(([x, y]) => addProp({ kind: "bench", tileX: x, tileY: y, solid: true }));
 
   // Cafe patio umbrellas near Hobbies & Contact terrace
@@ -444,12 +440,12 @@ export function buildWorldMap(): WorldMapData {
     [26, 35], [36, 35],
   ].forEach(([x, y]) => addProp({ kind: "flower", tileX: x, tileY: y, solid: true }));
 
-  // Cohesive Streetlamps (shifted cleanly clear of park fence corners!)
+  // Cohesive Streetlamps (shifted cleanly clear of 3-tile roads, parked cars & park fence corners!)
   const lanternCoords = [
-    [6, 14], [15, 14], [26, 14], [36, 14], [45, 14], [53, 14],
+    [6, 13], [15, 13], [26, 13], [36, 13], [45, 13], [54, 13],
     [23, 18], [40, 18], [23, 29], [40, 29],
     [8, 30], [17, 30], [46, 30], [54, 30],
-    [24, 33], [38, 33], [17, 33], [44, 33],
+    [23, 34], [38, 34], [17, 34], [44, 34],
   ];
   const lanternTiles: { x: number; y: number }[] = [];
   lanternCoords.forEach(([x, y]) => {
@@ -531,14 +527,16 @@ export function buildWorldMap(): WorldMapData {
     flipX = false
   ) => {
     addProp({ kind, tileX, tileY, solid: true, flipX });
+    if (tileX - 1 >= 0) solidGrid[tileY][tileX - 1] = true;
+    if (tileX + 1 < MAP_COLS) solidGrid[tileY][tileX + 1] = true;
     parkedCarCount++;
   };
   addParkedCar("parked_sedan", 8, 13);
-  addParkedCar("parked_ev", 24, 13, true);
+  addParkedCar("parked_ev", 28, 13, true);
   addParkedCar("parked_suv", 52, 13);
-  addParkedCar("parked_taxi", 11, 33, true);
-  addParkedCar("parked_van", 36, 33);
-  addParkedCar("parked_ev", 51, 33, true);
+  addParkedCar("parked_taxi", 11, 34, true);
+  addParkedCar("parked_van", 36, 34);
+  addParkedCar("parked_ev", 51, 34, true);
 
   // Strict perimeter plaza ring loop for wandering NPCs & animals (never crosses the fountain!)
   const wanderNodes = [
@@ -562,7 +560,7 @@ export function buildWorldMap(): WorldMapData {
     fountain,
     lanternTiles,
     railTrackX,
-    carRoadYs: [15.5, 31.5],
+    carRoadYs: [15.5, 32.5],
     wanderNodes,
     parkedCarCount,
   };

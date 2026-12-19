@@ -20,7 +20,9 @@ import {
   Zap,
 } from "lucide-react";
 
-export type GameTab = "snake" | "bricks" | "match";
+import PhaserArcadeGames from "@/components/modals/demos/PhaserArcadeGames";
+
+export type GameTab = "snake" | "match" | "shooter" | "flapper" | "platformer";
 
 function getHighScore(key: string): number {
   if (typeof window === "undefined") return 0;
@@ -699,8 +701,10 @@ export default function MiniGamesHub({ initialTab = "snake" }: { initialTab?: Ga
 
   const tabs: { id: GameTab; label: string; color: string }[] = [
     { id: "snake", label: "Snake", color: "#34d399" },
-    { id: "bricks", label: "Brick Breaker", color: "#38bdf8" },
     { id: "match", label: "Memory Match", color: "#f472b6" },
+    { id: "shooter", label: "Space Shooter", color: "#5df0ff" },
+    { id: "flapper", label: "Flapper", color: "#c084fc" },
+    { id: "platformer", label: "Platformer", color: "#fb923c" },
   ];
 
   return (
@@ -725,8 +729,10 @@ export default function MiniGamesHub({ initialTab = "snake" }: { initialTab?: Ga
       </div>
 
       {tab === "snake" && <SnakeGame />}
-      {tab === "bricks" && <BrickBreakerGame />}
       {tab === "match" && <MemoryMatchGame />}
+      {tab === "shooter" && <PhaserArcadeGames game="shooter" />}
+      {tab === "flapper" && <PhaserArcadeGames game="flapper" />}
+      {tab === "platformer" && <PhaserArcadeGames game="platformer" />}
     </div>
   );
 }

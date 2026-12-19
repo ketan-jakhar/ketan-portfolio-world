@@ -20,7 +20,7 @@ export type ActiveModal =
   | { type: "project"; projectId: string }
   | { type: "rag" }
   | { type: "cqrs" }
-  | { type: "arcade"; tab?: "snake" | "bricks" | "match" }
+  | { type: "arcade"; tab?: "snake" | "match" | "shooter" | "flapper" | "platformer" }
   | { type: "cv" }
   | { type: "map" }
   | { type: "stats" }

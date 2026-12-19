@@ -20,7 +20,7 @@ export default function MiniRadar({ compact = false }: { compact?: boolean }) {
   const blocks = [
     { x: 5, y: 4, w: 50, h: 11, color: "bg-slate-400/30 dark:bg-slate-500/20" }, // North block
     { x: 5, y: 17, w: 16, h: 14, color: "bg-slate-400/30 dark:bg-slate-500/20" }, // West block
-    { x: 23, y: 17, w: 18, h: 14, color: "bg-amber-200/45 dark:bg-slate-400/20" }, // Central fountain plaza
+    { x: 23, y: 17, w: 18, h: 14, color: "bg-emerald-300/35 dark:bg-emerald-900/30" }, // Central Park
     { x: 43, y: 17, w: 14, h: 14, color: "bg-slate-400/30 dark:bg-slate-500/20" }, // East block
     { x: 6, y: 33, w: 50, h: 10, color: "bg-slate-400/30 dark:bg-slate-500/20" }, // South block
   ];
@@ -74,7 +74,7 @@ export default function MiniRadar({ compact = false }: { compact?: boolean }) {
             left: toPctX(32),
             top: toPctY(24),
           }}
-          title="Central Fountain Plaza"
+          title="Central Park"
           className="absolute -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-sky-400 border-2 border-white shadow-[0_0_8px_rgba(56,189,248,0.8)]"
         />
 
@@ -132,7 +132,7 @@ export default function MiniRadar({ compact = false }: { compact?: boolean }) {
 
       {/* Footer Strip */}
       <div className="mt-1 px-0.5 flex items-center justify-between text-[7.5px] font-pixel opacity-85">
-        <span>{currentInteriorId ? `IN: ${currentInteriorId.toUpperCase()}` : "FOUNTAIN PLAZA"}</span>
+        <span>{currentInteriorId ? `IN: ${currentInteriorId.toUpperCase()}` : "CENTRAL PARK"}</span>
         <span className="text-amber-700 dark:text-amber-300">TAP TO WARP</span>
       </div>
     </div>

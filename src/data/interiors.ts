@@ -10,7 +10,7 @@ export type StationAction =
   | { kind: "all_projects" }
   | { kind: "rag" }
   | { kind: "cqrs" }
-  | { kind: "arcade"; tab?: "snake" | "bricks" | "match" }
+  | { kind: "arcade"; tab?: "snake" | "match" | "shooter" | "flapper" | "platformer" }
   | { kind: "about" }
   | { kind: "education" }
   | { kind: "hobbies" }
@@ -27,12 +27,14 @@ export interface InteriorStation {
   tileX: number;
   tileY: number;
   color: string;
-  prop: "desk" | "screen" | "trophy" | "bar" | "shelf" | "stairs_up" | "stairs_down" | "arcade_cab";
+  prop: "desk" | "screen" | "trophy" | "bar" | "shelf" | "stairs_up" | "stairs_down" | "arcade_cab" | "elevator";
+  logoKey?: string;
+  dateLabel?: string;
   action: StationAction;
 }
 
 export interface InteriorDecor {
-  prop: "plant" | "sofa" | "shelf" | "desk" | "server" | "table" | "meeting_table" | "lamp_floor" | "cabinet" | "arcade_cab";
+  prop: "plant" | "sofa" | "shelf" | "desk" | "server" | "table" | "meeting_table" | "lamp_floor" | "cabinet" | "arcade_cab" | "reception";
   tileX: number;
   tileY: number;
   solid?: boolean;
@@ -142,8 +144,8 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
   },
   work: {
     id: "work",
-    title: "Work · Floor 1",
-    subtitle: "Recent teams · Walk up the stairs for earlier work",
+    title: "Work HQ · Floor 1",
+    subtitle: "Reception, all 5 companies & elevator to Floor 2",
     theme: "office",
     accent: "#a78bfa",
     cols: 28,
@@ -156,75 +158,61 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     exitTile: { x: 14, y: 15 },
     spawnTile: { x: 14, y: 13 },
     stations: [
-      { id: "work-sephora", label: "SEPHORA (NOW)", prompt: "Press E · Sephora AI", tileX: 6, tileY: 6, color: "#f472b6", prop: "desk", action: { kind: "experience", key: "sephora" } },
-      { id: "work-dashclicks", label: "DASHCLICKS", prompt: "Press E · DashClicks (Prev)", tileX: 14, tileY: 6, color: "#a78bfa", prop: "desk", action: { kind: "experience", key: "dashclicks" } },
-      { id: "work-rplan", label: "RESOURCEPLAN", prompt: "Press E · ResourcePlan", tileX: 22, tileY: 6, color: "#fb923c", prop: "desk", action: { kind: "experience", key: "resourceplan" } },
-      { id: "work-up", label: "STAIRS · F2", prompt: "Press E · Earlier Roles (F2)", tileX: 23, tileY: 12, color: "#34d399", prop: "stairs_up", action: { kind: "floor", targetFloor: 2 } },
+      { id: "work-sephora", label: "SEPHORA", dateLabel: "Nov 2025 – Present", logoKey: "int_logo_sephora", prompt: "Press E · Sephora", tileX: 6, tileY: 5, color: "#f472b6", prop: "desk", action: { kind: "experience", key: "sephora" } },
+      { id: "work-dashclicks", label: "DASHCLICKS", dateLabel: "Jan 2025 – Oct 2025", logoKey: "int_logo_dashclicks", prompt: "Press E · DashClicks", tileX: 14, tileY: 5, color: "#a78bfa", prop: "desk", action: { kind: "experience", key: "dashclicks" } },
+      { id: "work-rplan", label: "RESOURCEPLAN", dateLabel: "Feb 2024 – Dec 2024", logoKey: "int_logo_resourceplan", prompt: "Press E · ResourcePlan", tileX: 22, tileY: 5, color: "#fb923c", prop: "desk", action: { kind: "experience", key: "resourceplan" } },
+      { id: "work-zelta", label: "ZELTALABS", dateLabel: "Dec 2022 – Feb 2024", logoKey: "int_logo_zeltalabs", prompt: "Press E · ZeltaLabs (UnTrade)", tileX: 7, tileY: 10, color: "#34d399", prop: "desk", action: { kind: "experience", key: "zeltalabs" } },
+      { id: "work-demons", label: "DEMONS", dateLabel: "Nov 2021 – Nov 2022", logoKey: "int_logo_demons", prompt: "Press E · DeMons", tileX: 16, tileY: 10, color: "#2dd4bf", prop: "desk", action: { kind: "experience", key: "demons" } },
+      { id: "work-up", label: "ELEVATOR · F2", prompt: "Press E · Floor 2", tileX: 24, tileY: 10, color: "#34d399", prop: "elevator", action: { kind: "floor", targetFloor: 2 } },
     ],
     decor: [
+      { prop: "reception", tileX: 10, tileY: 13, solid: true },
       { prop: "server", tileX: 2, tileY: 3, solid: true },
       { prop: "server", tileX: 25, tileY: 3, solid: true },
-      { prop: "cabinet", tileX: 3, tileY: 8, solid: true },
-      { prop: "lamp_floor", tileX: 4, tileY: 12, solid: true },
-      { prop: "meeting_table", tileX: 19, tileY: 10, solid: true },
+      { prop: "cabinet", tileX: 2, tileY: 9, solid: true },
+      { prop: "lamp_floor", tileX: 3, tileY: 13, solid: true },
+      { prop: "lamp_floor", tileX: 22, tileY: 13, solid: true },
+      { prop: "sofa", tileX: 18, tileY: 13, solid: true },
       { prop: "plant", tileX: 2, tileY: 14, solid: true },
-      { prop: "sofa", tileX: 8, tileY: 12, solid: true },
-      { prop: "sofa", tileX: 11, tileY: 12, solid: true },
-      { prop: "table", tileX: 9, tileY: 10, solid: true },
-      { prop: "plant", tileX: 9, tileY: 3, solid: true },
+      { prop: "plant", tileX: 25, tileY: 14, solid: true },
+      { prop: "plant", tileX: 10, tileY: 3, solid: true },
       { prop: "plant", tileX: 18, tileY: 3, solid: true },
     ],
     npcs: [
       {
-        id: "work-eng-lead",
-        name: "Lead",
-        role: "Work · Floor 1",
-        tileX: 14,
-        tileY: 10,
+        id: "work-receptionist",
+        name: "Receptionist",
+        role: "Work HQ · Reception",
+        tileX: 10,
+        tileY: 12,
         color: "#f472b6",
-        accent: "#38bdf8",
-        greeting: "Recent roles are on this floor.",
+        accent: "#fbbf24",
+        greeting: "Welcome to Work HQ!",
         lines: [
-          "Check any desk for Sephora, DashClicks, or ResourcePlan. Earlier roles are up the stairs.",
+          "All 5 companies are right here on Floor 1 — visit any desk for details, or take the elevator to Floor 2.",
         ],
         linkedZoneId: "work",
       },
     ],
     upperFloor: {
-      title: "Work · Floor 2",
-      subtitle: "Earlier backend work (2021–2024)",
+      title: "Work HQ · Floor 2",
+      subtitle: "Reserved space — TBD",
       stations: [
-        { id: "work-zelta", label: "ZELTALABS", prompt: "Press E · ZeltaLabs (UnTrade)", tileX: 9, tileY: 6, color: "#34d399", prop: "desk", action: { kind: "experience", key: "zeltalabs" } },
-        { id: "work-demons", label: "DEMONS", prompt: "Press E · DeMons Web3", tileX: 19, tileY: 6, color: "#2dd4bf", prop: "desk", action: { kind: "experience", key: "demons" } },
-        { id: "work-down", label: "STAIRS · F1", prompt: "Press E · Latest Roles (F1)", tileX: 5, tileY: 12, color: "#38bdf8", prop: "stairs_down", action: { kind: "floor", targetFloor: 1 } },
+        { id: "work-down", label: "ELEVATOR · F1", prompt: "Press E · Floor 1", tileX: 24, tileY: 10, color: "#38bdf8", prop: "elevator", action: { kind: "floor", targetFloor: 1 } },
       ],
       decor: [
-        { prop: "server", tileX: 2, tileY: 3, solid: true },
-        { prop: "server", tileX: 25, tileY: 3, solid: true },
-        { prop: "cabinet", tileX: 3, tileY: 8, solid: true },
-        { prop: "lamp_floor", tileX: 4, tileY: 10, solid: true },
-        { prop: "lamp_floor", tileX: 24, tileY: 12, solid: true },
-        { prop: "meeting_table", tileX: 20, tileY: 10, solid: true },
+        { prop: "cabinet", tileX: 3, tileY: 4, solid: true },
+        { prop: "lamp_floor", tileX: 4, tileY: 9, solid: true },
+        { prop: "lamp_floor", tileX: 20, tileY: 9, solid: true },
+        { prop: "sofa", tileX: 9, tileY: 10, solid: true },
+        { prop: "table", tileX: 12, tileY: 10, solid: true },
+        { prop: "sofa", tileX: 15, tileY: 10, solid: true },
+        { prop: "plant", tileX: 2, tileY: 3, solid: true },
+        { prop: "plant", tileX: 25, tileY: 3, solid: true },
+        { prop: "plant", tileX: 2, tileY: 14, solid: true },
         { prop: "plant", tileX: 25, tileY: 14, solid: true },
-        { prop: "sofa", tileX: 11, tileY: 12, solid: true },
-        { prop: "sofa", tileX: 14, tileY: 12, solid: true },
       ],
-      npcs: [
-        {
-          id: "work-qa-agent",
-          name: "Archive Bot",
-          role: "Work HQ · F2",
-          tileX: 14,
-          tileY: 7,
-          color: "#a78bfa",
-          accent: "#fbbf24",
-          greeting: "Earlier engineering roles.",
-          lines: [
-            "Desks here cover ZeltaLabs (UnTrade) and DeMons.",
-          ],
-          linkedZoneId: "work",
-        },
-      ],
+      npcs: [],
     },
   },
   skills: {
@@ -375,7 +363,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
   arcade: {
     id: "arcade",
     title: "Arcade",
-    subtitle: "Snake, Brick Breaker, and Memory Match",
+    subtitle: "Snake, Memory Match, Space Shooter, Flapper & Platformer",
     theme: "arcade",
     accent: "#ec4899",
     cols: 26,
@@ -388,16 +376,16 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     exitTile: { x: 13, y: 14 },
     spawnTile: { x: 13, y: 12 },
     stations: [
-      { id: "arc-snake", label: "SNAKE", prompt: "Press E · Play Snake", tileX: 6, tileY: 5, color: "#34d399", prop: "arcade_cab", action: { kind: "arcade", tab: "snake" } },
-      { id: "arc-bricks", label: "BRICK BREAKER", prompt: "Press E · Play Brick Breaker", tileX: 13, tileY: 5, color: "#38bdf8", prop: "arcade_cab", action: { kind: "arcade", tab: "bricks" } },
-      { id: "arc-match", label: "MEMORY MATCH", prompt: "Press E · Play Memory Match", tileX: 20, tileY: 5, color: "#f472b6", prop: "arcade_cab", action: { kind: "arcade", tab: "match" } },
+      { id: "arc-snake", label: "SNAKE", prompt: "Press E · Play Snake", tileX: 4, tileY: 5, color: "#34d399", prop: "arcade_cab", action: { kind: "arcade", tab: "snake" } },
+      { id: "arc-match", label: "MEMORY MATCH", prompt: "Press E · Play Memory Match", tileX: 9, tileY: 5, color: "#f472b6", prop: "arcade_cab", action: { kind: "arcade", tab: "match" } },
+      { id: "arc-shooter", label: "SPACE SHOOTER", prompt: "Press E · Play Space Shooter", tileX: 13, tileY: 5, color: "#5df0ff", prop: "arcade_cab", action: { kind: "arcade", tab: "shooter" } },
+      { id: "arc-flapper", label: "FLAPPER", prompt: "Press E · Play Flapper", tileX: 17, tileY: 5, color: "#c084fc", prop: "arcade_cab", action: { kind: "arcade", tab: "flapper" } },
+      { id: "arc-platformer", label: "PLATFORMER", prompt: "Press E · Play Platformer", tileX: 22, tileY: 5, color: "#fb923c", prop: "arcade_cab", action: { kind: "arcade", tab: "platformer" } },
       { id: "arc-all", label: "ALL GAMES", prompt: "Press E · Open Arcade", tileX: 13, tileY: 10, color: "#fbbf24", prop: "trophy", action: { kind: "arcade" } },
     ],
     decor: [
-      { prop: "arcade_cab", tileX: 3, tileY: 5, solid: true },
-      { prop: "arcade_cab", tileX: 23, tileY: 5, solid: true },
       { prop: "table", tileX: 5, tileY: 9, solid: true },
-      { prop: "table", tileX: 20, tileY: 9, solid: true },
+      { prop: "table", tileX: 17, tileY: 9, solid: true },
       { prop: "sofa", tileX: 4, tileY: 11, solid: true },
       { prop: "sofa", tileX: 7, tileY: 11, solid: true },
       { prop: "sofa", tileX: 18, tileY: 11, solid: true },
@@ -416,7 +404,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
         accent: "#34d399",
         greeting: "Free play — no coins needed!",
         lines: [
-          "Enjoy 3 classic games: Snake, Brick Breaker, and Memory Match. Your best scores save automatically in your browser!",
+          "Try 5 classic games: Snake, Memory Match, Space Shooter, Flapper, and Platformer. Best scores save automatically!",
         ],
         linkedZoneId: "arcade",
       },

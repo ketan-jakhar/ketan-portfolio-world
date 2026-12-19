@@ -542,7 +542,7 @@ export const ZONES: ZoneDefinition[] = [
     spawnTile: { x: 12, y: 12 },
     promptLabel: "Enter Work",
     headlineMetric: "5 roles",
-    toastLine: "Recent teams downstairs, earlier work upstairs.",
+    toastLine: "All 5 roles inside · Reception & elevator.",
   },
   {
     id: "skills",
@@ -593,7 +593,7 @@ export const ZONES: ZoneDefinition[] = [
     spawnTile: { x: 50, y: 27 },
     promptLabel: "Enter Arcade",
     headlineMetric: "Games",
-    toastLine: "Three quick classic games inside.",
+    toastLine: "Five classic arcade games inside.",
   },
   {
     id: "education",
@@ -658,106 +658,8 @@ export const ZONE_MAP: Record<ZoneId, ZoneDefinition> = ZONES.reduce(
   {} as Record<ZoneId, ZoneDefinition>
 );
 
-export const NPCS: NpcDefinition[] = [
-  {
-    id: "work-guide",
-    name: "Reception",
-    role: "Work",
-    tileX: 15,
-    tileY: 12,
-    color: "#a78bfa",
-    accent: "#f8fafc",
-    greeting: "Hey! Work history is right inside.",
-    lines: [
-      "Recent roles are on the ground floor. Walk up the stairs inside to see earlier work.",
-    ],
-    linkedZoneId: "work",
-  },
-  {
-    id: "skills-guide",
-    name: "Lab Desk",
-    role: "Skills",
-    tileX: 34,
-    tileY: 12,
-    color: "#38bdf8",
-    accent: "#34d399",
-    greeting: "Tools & languages live in here.",
-    lines: [
-      "Step inside to browse the stack by category.",
-    ],
-    linkedZoneId: "skills",
-  },
-  {
-    id: "projects-guide",
-    name: "Gallery",
-    role: "Projects",
-    tileX: 46,
-    tileY: 12,
-    color: "#f472b6",
-    accent: "#fbbf24",
-    greeting: "A few builds worth looking at.",
-    lines: [
-      "Walk inside to check out summaries and GitHub links.",
-    ],
-    linkedZoneId: "projects",
-  },
-  {
-    id: "arcade-host",
-    name: "Arcade",
-    role: "Games",
-    tileX: 47,
-    tileY: 27,
-    color: "#ec4899",
-    accent: "#38bdf8",
-    greeting: "Want a quick break?",
-    lines: [
-      "Snake, Brick Breaker, and Memory Match are inside.",
-    ],
-    linkedZoneId: "arcade",
-  },
-  {
-    id: "campus-guide",
-    name: "Campus",
-    role: "Education",
-    tileX: 15,
-    tileY: 27,
-    color: "#ef4444",
-    accent: "#fbbf24",
-    greeting: "LNMIIT, 2019–2023.",
-    lines: [
-      "Step in for degree details and Ketan's first role during college.",
-    ],
-    linkedZoneId: "education",
-  },
-  {
-    id: "hobbies-host",
-    name: "Cafe Host",
-    role: "Hobbies",
-    tileX: 47,
-    tileY: 34,
-    color: "#fb923c",
-    accent: "#fde047",
-    greeting: "Come on in.",
-    lines: [
-      "Grab a quick chai or read a bit about life outside work.",
-    ],
-    linkedZoneId: "hobbies",
-  },
-  {
-    id: "chai-master",
-    name: "Front Desk",
-    role: "Contact",
-    tileX: 34,
-    tileY: 34,
-    color: "#10b981",
-    accent: "#fbbf24",
-    greeting: "Want to get in touch?",
-    lines: [
-      "The contact form, email, phone, and résumé download are right inside.",
-    ],
-    linkedZoneId: "contact",
-  },
-];
+// Static avatars standing outside buildings removed — hosts/receptionists live inside their buildings.
+export const NPCS: NpcDefinition[] = [];
 
 export const RAG_PRESETS: RagPreset[] = [
   {

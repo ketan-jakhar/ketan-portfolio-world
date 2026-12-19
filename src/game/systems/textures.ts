@@ -400,6 +400,13 @@ const INTERIOR_TEXTURE_KEYS = [
   "int_cabinet",
   "int_clock",
   "int_arcade_cab",
+  "int_elevator",
+  "int_reception",
+  "int_logo_sephora",
+  "int_logo_dashclicks",
+  "int_logo_resourceplan",
+  "int_logo_zeltalabs",
+  "int_logo_demons",
 ];
 
 /** Generate lightweight outdoor world textures once (shared across the city). */
@@ -775,6 +782,235 @@ export function ensureInteriorTextures(scene: Phaser.Scene) {
     ctx.fillStyle = "#fb923c"; ctx.fillRect(9.5, 21.8, 1, 1.2);
     register(scene, "int_arcade_cab", c);
   }
+
+  // Brushed Steel Double-Door Elevator (with lit floor indicator & brass call panel)
+  {
+    const [c, ctx] = makeCanvas(28, 32);
+    shadowEllipse(ctx, 14, 29.5, 13, 2.2, 0.28);
+    // Recessed dark frame surround
+    rrect(ctx, 1.5, 1.5, 25, 28, 2, "#1e293b");
+    strokeRRect(ctx, 1.5, 1.5, 25, 28, 2, "#94a3b8", 0.9);
+    // Top digital floor indicator display
+    rrect(ctx, 7.5, 3, 13, 4.2, 0.9, "#020617");
+    ctx.fillStyle = "#34d399";
+    ctx.beginPath();
+    ctx.moveTo(11.5, 4.1);
+    ctx.lineTo(13.6, 6.2);
+    ctx.lineTo(9.4, 6.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.moveTo(16.6, 6.2);
+    ctx.lineTo(18.7, 4.1);
+    ctx.lineTo(14.5, 4.1);
+    ctx.closePath();
+    ctx.fill();
+    // Brushed steel sliding doors
+    const steel = ctx.createLinearGradient(4, 8, 24, 28);
+    steel.addColorStop(0, "#cbd5e1");
+    steel.addColorStop(0.45, "#94a3b8");
+    steel.addColorStop(1, "#475569");
+    rrect(ctx, 3.8, 8.2, 9.8, 20.5, 0.8, steel);
+    rrect(ctx, 14.4, 8.2, 9.8, 20.5, 0.8, steel);
+    ctx.fillStyle = "rgba(255,255,255,0.3)";
+    ctx.fillRect(4.8, 9, 2.2, 18.8);
+    ctx.fillRect(15.4, 9, 2.2, 18.8);
+    // Center seam
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(13.6, 8.2, 0.8, 20.5);
+    // Brass call button panel on right trim
+    rrect(ctx, 24.4, 15.8, 2.1, 4.6, 0.5, "#0f172a");
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.arc(25.45, 17.3, 0.65, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(25.45, 19.1, 0.65, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, "int_elevator", c);
+  }
+
+  // Executive Walnut & Marble Reception Desk (with monitor, lamp & plant)
+  {
+    const [c, ctx] = makeCanvas(46, 24);
+    shadowEllipse(ctx, 23, 21.2, 21, 3.2, 0.28);
+    // Curved walnut front panel
+    const wood = ctx.createLinearGradient(0, 7, 0, 20);
+    wood.addColorStop(0, "#7c4a21");
+    wood.addColorStop(1, "#451a03");
+    rrect(ctx, 2, 7.5, 42, 12.5, 3, wood);
+    strokeRRect(ctx, 2, 7.5, 42, 12.5, 3, "#1f0c02", 0.9);
+    // Subtle gold brass front accent strip
+    rrect(ctx, 4.5, 14.5, 37, 1.1, 0.5, "#fbbf24");
+    // Crisp white marble counter top
+    const marble = ctx.createLinearGradient(2, 4, 44, 10);
+    marble.addColorStop(0, "#f8fafc");
+    marble.addColorStop(1, "#cbd5e1");
+    rrect(ctx, 1.5, 4.8, 43, 4.8, 2, marble);
+    strokeRRect(ctx, 1.5, 4.8, 43, 4.8, 2, "#475569", 0.75);
+    // Desk monitor, sign-in pad & tiny floral vase
+    rrect(ctx, 17, 1.2, 9.5, 6.2, 0.9, "#0f172a");
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(18, 2, 7.5, 4.4);
+    rrect(ctx, 29, 5.8, 6.5, 2.5, 0.5, "#fef9c3");
+    rrect(ctx, 7, 3.2, 3.4, 3.8, 1, "#f472b6");
+    ctx.fillStyle = "#22c55e";
+    ctx.beginPath();
+    ctx.arc(8.7, 2.5, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    register(scene, "int_reception", c);
+  }
+
+  // Crisp Procedural Company Logo Badges (22x22 HD vector marks — zero external CDN!)
+  const makeLogo = (key: string, draw: (ctx: CanvasRenderingContext2D) => void) => {
+    const [c, ctx] = makeCanvas(22, 22);
+    rrect(ctx, 0.8, 0.8, 20.4, 20.4, 5, "#0f172a");
+    strokeRRect(ctx, 0.8, 0.8, 20.4, 20.4, 5, "rgba(248,250,252,0.45)", 0.9);
+    draw(ctx);
+    register(scene, key, c);
+  };
+
+  makeLogo("int_logo_sephora", (ctx) => {
+    rrect(ctx, 1.5, 1.5, 19, 19, 4.5, "#09090b");
+    // Iconic Sephora monochrome flame / S-stripe emblem
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(3, 3, 2.6, 16);
+    ctx.fillRect(16.4, 3, 2.6, 16);
+    ctx.beginPath();
+    ctx.moveTo(11.6, 4.2);
+    ctx.bezierCurveTo(6.8, 7.6, 15.2, 12.6, 10.4, 17.8);
+    ctx.bezierCurveTo(14.8, 13.8, 7.8, 9.4, 11.6, 4.2);
+    ctx.fill();
+  });
+
+  makeLogo("int_logo_dashclicks", (ctx) => {
+    // Official DashClicks pink-to-purple mark with white D-arc & 3 dash nodes
+    const g = ctx.createLinearGradient(0, 0, 22, 22);
+    g.addColorStop(0, "#ec63cc");
+    g.addColorStop(1, "#8b24f6");
+    rrect(ctx, 1, 1, 20, 20, 4.8, g);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.65;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(11.3, 11, 6.7, -Math.PI * 0.72, Math.PI * 0.72);
+    ctx.stroke();
+    // 3 staggered horizontal signal dashes with node circles
+    const rows: [number, number, number][] = [
+      [7.8, 4.0, 9.4],
+      [11.0, 3.4, 13.0],
+      [14.2, 4.4, 9.4],
+    ];
+    ctx.fillStyle = "#ffffff";
+    rows.forEach(([ry, x0, x1]) => {
+      ctx.fillRect(x0, ry - 0.7, x1 - x0, 1.4);
+      ctx.beginPath();
+      ctx.arc(x1, ry, 1.45, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  });
+
+  makeLogo("int_logo_resourceplan", (ctx) => {
+    // Official ResourcePlan white badge with black lowercase "r" nested in royal-blue "P" ribbon
+    rrect(ctx, 1, 1, 20, 20, 4.8, "#ffffff");
+    // Electric-blue outer "P" curve
+    ctx.strokeStyle = "#0a73e8";
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(6.8, 5.2);
+    ctx.lineTo(12.2, 5.2);
+    ctx.bezierCurveTo(17.8, 5.2, 17.8, 12.6, 12.2, 12.6);
+    ctx.lineTo(10.5, 12.6);
+    ctx.lineTo(10.5, 17.0);
+    ctx.stroke();
+    // Sharp black inner lowercase "r"
+    ctx.strokeStyle = "#0a0a0a";
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(6.8, 16.9);
+    ctx.lineTo(6.8, 9.6);
+    ctx.moveTo(6.8, 12.2);
+    ctx.quadraticCurveTo(7.4, 8.9, 11.4, 8.9);
+    ctx.stroke();
+  });
+
+  makeLogo("int_logo_zeltalabs", (ctx) => {
+    // Official ZeltaLabs rounded hexagon mark with mosaic pixel "LT" emblem
+    const g = ctx.createLinearGradient(0, 22, 22, 0);
+    g.addColorStop(0, "#022c99");
+    g.addColorStop(0.55, "#1e1b4b");
+    g.addColorStop(1, "#7f0c18");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(11, 1.1);
+    ctx.lineTo(19.9, 6.1);
+    ctx.lineTo(19.9, 15.9);
+    ctx.lineTo(11, 20.9);
+    ctx.lineTo(2.1, 15.9);
+    ctx.lineTo(2.1, 6.1);
+    ctx.closePath();
+    ctx.fill();
+    const s = 2.05;
+    const ox = 4.9;
+    const oy = 7.9;
+    // Mosaic "L" (flipped 7-block + base) matching zeltalabs.com/favicon.ico
+    const blocks: [number, number, string][] = [
+      [0, 0, "#fbbf24"],
+      [1, 0, "#fb7185"],
+      [1, 1, "#4f46e5"],
+      [1, 2, "#38bdf8"],
+      [2, 2, "#22d3ee"],
+      // Mosaic "T"
+      [3.3, 0, "#c084fc"],
+      [4.3, 0, "#818cf8"],
+      [5.3, 0, "#38bdf8"],
+      [4.3, 1, "#fbbf24"],
+      [4.3, 2, "#fb7185"],
+    ];
+    blocks.forEach(([bx, by, col]) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(ox + bx * s, oy + by * s, s, s);
+    });
+  });
+
+  makeLogo("int_logo_demons", (ctx) => {
+    // Official DeMons (DMZ) black badge with cyan -> orange -> pink crown-eye emblem
+    rrect(ctx, 1, 1, 20, 20, 4.8, "#000000");
+    const g = ctx.createLinearGradient(3, 12, 19, 10);
+    g.addColorStop(0, "#2dd4bf");
+    g.addColorStop(0.5, "#f97316");
+    g.addColorStop(1, "#ec4899");
+    ctx.fillStyle = g;
+    // 3-point crown above the eye
+    ctx.beginPath();
+    ctx.moveTo(6.9, 9.6);
+    ctx.lineTo(5.6, 5.2);
+    ctx.lineTo(8.8, 7.3);
+    ctx.lineTo(11, 3.0);
+    ctx.lineTo(13.2, 7.3);
+    ctx.lineTo(16.4, 5.2);
+    ctx.lineTo(15.1, 9.6);
+    ctx.quadraticCurveTo(11, 8.2, 6.9, 9.6);
+    ctx.closePath();
+    ctx.fill();
+    // Stylized almond eye
+    ctx.beginPath();
+    ctx.moveTo(3.4, 14.2);
+    ctx.quadraticCurveTo(11, 7.8, 18.6, 14.2);
+    ctx.quadraticCurveTo(11, 20.4, 3.4, 14.2);
+    ctx.closePath();
+    ctx.fill();
+    // Black circular pupil cutout
+    ctx.fillStyle = "#000000";
+    ctx.beginPath();
+    ctx.arc(11, 14.1, 2.75, 0, Math.PI * 2);
+    ctx.fill();
+  });
 }
 
 /** Release interior-only GPU textures when returning outdoors to keep memory low. */
@@ -900,50 +1136,24 @@ function generateTerrainTiles(scene: Phaser.Scene) {
     register(scene, `tile_plaza_${i}`, c);
   }
 
-  // Deep textured charcoal-indigo asphalt roads with fine aggregate & subtle wear
+  // Deep textured seamless charcoal-indigo asphalt roads (curbs & single center divider drawn in WorldScene!)
   {
     const [c, ctx] = makeCanvas(16, 16);
-    const g = ctx.createLinearGradient(0, 0, 0, 16);
-    g.addColorStop(0, "#2b3342");
-    g.addColorStop(0.5, "#232a37");
-    g.addColorStop(1, "#1e2430");
-    ctx.fillStyle = g;
+    ctx.fillStyle = "#232a37";
     ctx.fillRect(0, 0, 16, 16);
     drawGrain(ctx, 16, 16, 141, 24, 0.05, 0.12);
     // Subtle dark tire-track wear
-    ctx.fillStyle = "rgba(10,14,22,0.22)";
-    ctx.fillRect(0, 4.5, 16, 3.2);
-    ctx.fillRect(0, 10, 16, 2.8);
-    // Beveled stone curb top edge
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillRect(0, 0, 16, 1.1);
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.fillRect(0, 0, 16, 0.4);
-    ctx.fillStyle = "rgba(15,23,42,0.45)";
-    ctx.fillRect(0, 1.1, 16, 0.9);
-    // Warm golden lane dash
-    rrect(ctx, 1.8, 14.5, 5.2, 1.25, 0.4, "#f59e0b");
-    rrect(ctx, 9.8, 14.5, 5.2, 1.25, 0.4, "#f59e0b");
+    ctx.fillStyle = "rgba(10,14,22,0.16)";
+    ctx.fillRect(0, 5, 16, 6);
     register(scene, "tile_road_h", c);
   }
   {
     const [c, ctx] = makeCanvas(16, 16);
-    const g = ctx.createLinearGradient(0, 0, 16, 0);
-    g.addColorStop(0, "#2b3342");
-    g.addColorStop(0.5, "#232a37");
-    g.addColorStop(1, "#1e2430");
-    ctx.fillStyle = g;
+    ctx.fillStyle = "#232a37";
     ctx.fillRect(0, 0, 16, 16);
     drawGrain(ctx, 16, 16, 159, 24, 0.05, 0.12);
-    ctx.fillStyle = "rgba(10,14,22,0.22)";
-    ctx.fillRect(4.5, 0, 3.2, 16);
-    ctx.fillRect(10, 0, 2.8, 16);
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillRect(0, 0, 1.1, 16);
-    ctx.fillStyle = "rgba(15,23,42,0.45)";
-    ctx.fillRect(1.1, 0, 0.9, 16);
-    rrect(ctx, 14.5, 1.8, 1.25, 5.2, 0.4, "#f59e0b");
-    rrect(ctx, 14.5, 9.8, 1.25, 5.2, 0.4, "#f59e0b");
+    ctx.fillStyle = "rgba(10,14,22,0.16)";
+    ctx.fillRect(5, 0, 6, 16);
     register(scene, "tile_road_v", c);
   }
   {
@@ -2618,85 +2828,166 @@ function generateEntityTextures(scene: Phaser.Scene) {
   ];
 
   humans.forEach((h) => {
-    for (let f = 0; f < 2; f++) {
-      const [c, ctx] = makeCanvas(18, 24);
-      const bob = f === 1 ? -0.9 : 0;
-      shadowEllipse(ctx, 9.6, 21.8, 6.2, 2.1, 0.32);
-      rrect(ctx, 5.4, 16, 2.7, 4.8, 0.8, h.pants);
-      strokeRRect(ctx, 5.4, 16, 2.7, 4.8, 0.8, "#020617", 0.55);
-      rrect(ctx, 9.9, 16, 2.7, 4.8, 0.8, h.pants);
-      strokeRRect(ctx, 9.9, 16, 2.7, 4.8, 0.8, "#020617", 0.55);
-      rrect(ctx, 5.0, 19.6, 3.4, 2.1, 0.8, h.shoes);
-      strokeRRect(ctx, 5.0, 19.6, 3.4, 2.1, 0.8, "#0f172a", 0.55);
-      rrect(ctx, 9.6, 19.6, 3.4, 2.1, 0.8, h.shoes);
-      strokeRRect(ctx, 9.6, 19.6, 3.4, 2.1, 0.8, "#0f172a", 0.55);
-      rrect(ctx, 4.3, 9.8 + bob, 9.4, 7.2, 2.5, h.top);
-      strokeRRect(ctx, 4.3, 9.8 + bob, 9.4, 7.2, 2.5, "#090d16", 0.78);
-      ctx.fillStyle = "rgba(255,250,240,0.2)";
-      ctx.fillRect(5.2, 10.4 + bob, 5, 0.8);
-      rrect(ctx, 7.8, 10.3 + bob, 2.4, 5.8, 0.7, h.accent);
-      // Distinct personal outfit accessories
-      const sleeveCol = h.accessory === "varsity" ? "#fef3c7" : h.top;
-      rrect(ctx, 2.6, 10.8 + bob, 2.1, 4.8, 0.9, sleeveCol);
-      strokeRRect(ctx, 2.6, 10.8 + bob, 2.1, 4.8, 0.9, "#090d16", 0.6);
-      rrect(ctx, 13.3, 10.8 + bob, 2.1, 4.8, 0.9, sleeveCol);
-      strokeRRect(ctx, 13.3, 10.8 + bob, 2.1, 4.8, 0.9, "#090d16", 0.6);
-      if (h.accessory === "tote" || h.accessory === "messenger") {
-        ctx.strokeStyle = h.accessory === "tote" ? "#d97706" : "#78350f";
-        ctx.lineWidth = 1.1;
-        ctx.beginPath(); ctx.moveTo(5.2, 10.5 + bob); ctx.lineTo(12.2, 16.5 + bob); ctx.stroke();
-      } else if (h.accessory === "scarf") {
-        rrect(ctx, 5.6, 9.6 + bob, 6.8, 2.2, 1, "#e0f2fe");
-        rrect(ctx, 10.2, 11.0 + bob, 1.8, 3.8, 0.7, "#bae6fd");
-      }
-      rrect(ctx, 4.7, 3.1 + bob, 8.6, 7.3, 3.2, h.skin);
-      strokeRRect(ctx, 4.7, 3.1 + bob, 8.6, 7.3, 3.2, "#2b160c", 0.72);
-      // Warm blush, expressive eyes with catchlights & distinct friendly smile!
-      ctx.fillStyle = "rgba(244,114,94,0.22)";
-      ctx.beginPath();
-      ctx.ellipse(6.1, 8.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2);
-      ctx.ellipse(11.9, 8.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(7.1, 7.0 + bob, 0.85, 0, Math.PI * 2);
-      ctx.arc(10.9, 7.0 + bob, 0.85, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(7.35, 6.72 + bob, 0.3, 0, Math.PI * 2);
-      ctx.arc(11.15, 6.72 + bob, 0.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#6c3424";
-      ctx.lineWidth = 0.65;
-      ctx.beginPath(); ctx.moveTo(7.9, 8.8 + bob); ctx.quadraticCurveTo(9, 9.5 + bob, 10.1, 8.8 + bob); ctx.stroke();
-      if (h.accessory === "earring") {
-        ctx.fillStyle = "#fbbf24";
-        ctx.beginPath(); ctx.arc(4.7, 7.6 + bob, 0.75, 0, Math.PI * 2); ctx.arc(13.3, 7.6 + bob, 0.75, 0, Math.PI * 2); ctx.fill();
-      }
-      // Hair style with distinct character silhouette
-      ctx.fillStyle = h.hair;
-      if (h.hairStyle === "bun") {
-        ctx.beginPath();
-        ctx.arc(9, 1.8 + bob, 2.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = h.hairStyle === "cap" ? "#e11d48" : h.hair;
-      ctx.beginPath();
-      ctx.roundRect(4.2, 1.8 + bob, 9.6, 3.8, [3.2, 3.2, 1, 1]);
-      ctx.fill();
-      if (h.hairStyle === "cap") {
-        rrect(ctx, 3, 4.4 + bob, 12, 1.2, 0.6, "#9f1239");
-      } else if (h.hairStyle === "bob" || h.hairStyle === "wavy") {
-        rrect(ctx, 4, 4.2 + bob, 1.4, 5, 0.6, h.hair);
-        rrect(ctx, 12.6, 4.2 + bob, 1.4, 5, 0.6, h.hair);
-        if (h.hairStyle === "bob") {
-          ctx.fillStyle = "#f472b6";
-          ctx.fillRect(5.6, 4.0 + bob, 1.6, 0.8); // cute hair clip
+    const dirs: ("down" | "up" | "left" | "right")[] = ["down", "up", "right", "left"];
+    dirs.forEach((dir) => {
+      for (let f = 0; f < 2; f++) {
+        const [c, ctx] = makeCanvas(18, 24);
+        const bob = f === 1 ? -0.9 : 0;
+        const step = f === 1 ? 1.15 : -1.15;
+
+        if (dir === "left") {
+          ctx.translate(18, 0);
+          ctx.scale(-1, 1);
+        }
+
+        shadowEllipse(ctx, 9.6, 21.8, 6.2, 2.1, 0.32);
+
+        if (dir === "down" || dir === "up") {
+          const leftLegY = 16 + (f === 1 ? -0.6 : 0.4);
+          const rightLegY = 16 + (f === 1 ? 0.4 : -0.6);
+          rrect(ctx, 5.4, leftLegY, 2.7, 4.8, 0.8, h.pants);
+          strokeRRect(ctx, 5.4, leftLegY, 2.7, 4.8, 0.8, "#020617", 0.55);
+          rrect(ctx, 9.9, rightLegY, 2.7, 4.8, 0.8, h.pants);
+          strokeRRect(ctx, 9.9, rightLegY, 2.7, 4.8, 0.8, "#020617", 0.55);
+          rrect(ctx, 5.0, leftLegY + 3.6, 3.4, 2.1, 0.8, h.shoes);
+          strokeRRect(ctx, 5.0, leftLegY + 3.6, 3.4, 2.1, 0.8, "#0f172a", 0.55);
+          rrect(ctx, 9.6, rightLegY + 3.6, 3.4, 2.1, 0.8, h.shoes);
+          strokeRRect(ctx, 9.6, rightLegY + 3.6, 3.4, 2.1, 0.8, "#0f172a", 0.55);
+          rrect(ctx, 4.3, 9.8 + bob, 9.4, 7.2, 2.5, h.top);
+          strokeRRect(ctx, 4.3, 9.8 + bob, 9.4, 7.2, 2.5, "#090d16", 0.78);
+          ctx.fillStyle = "rgba(255,250,240,0.2)";
+          ctx.fillRect(5.2, 10.4 + bob, 5, 0.8);
+          if (dir === "down") {
+            rrect(ctx, 7.8, 10.3 + bob, 2.4, 5.8, 0.7, h.accent);
+          }
+          const sleeveCol = h.accessory === "varsity" ? "#fef3c7" : h.top;
+          rrect(ctx, 2.6, 10.8 + bob + (dir === "down" ? step * 0.5 : -step * 0.5), 2.1, 4.8, 0.9, sleeveCol);
+          strokeRRect(ctx, 2.6, 10.8 + bob + (dir === "down" ? step * 0.5 : -step * 0.5), 2.1, 4.8, 0.9, "#090d16", 0.6);
+          rrect(ctx, 13.3, 10.8 + bob - (dir === "down" ? step * 0.5 : -step * 0.5), 2.1, 4.8, 0.9, sleeveCol);
+          strokeRRect(ctx, 13.3, 10.8 + bob - (dir === "down" ? step * 0.5 : -step * 0.5), 2.1, 4.8, 0.9, "#090d16", 0.6);
+          if (h.accessory === "tote" || h.accessory === "messenger") {
+            ctx.strokeStyle = h.accessory === "tote" ? "#d97706" : "#78350f";
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(5.2, 10.5 + bob); ctx.lineTo(12.2, 16.5 + bob); ctx.stroke();
+            if (dir === "up") rrect(ctx, 10.4, 13.8 + bob, 3.2, 3.2, 0.8, h.accessory === "tote" ? "#d97706" : "#78350f");
+          } else if (h.accessory === "scarf") {
+            rrect(ctx, 5.6, 9.6 + bob, 6.8, 2.2, 1, "#e0f2fe");
+            if (dir === "down") rrect(ctx, 10.2, 11.0 + bob, 1.8, 3.8, 0.7, "#bae6fd");
+          }
+          rrect(ctx, 4.7, 3.1 + bob, 8.6, 7.3, 3.2, h.skin);
+          strokeRRect(ctx, 4.7, 3.1 + bob, 8.6, 7.3, 3.2, "#2b160c", 0.72);
+          if (dir === "down") {
+            ctx.fillStyle = "rgba(244,114,94,0.22)";
+            ctx.beginPath();
+            ctx.ellipse(6.1, 8.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(11.9, 8.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.arc(7.1, 7.0 + bob, 0.85, 0, Math.PI * 2);
+            ctx.arc(10.9, 7.0 + bob, 0.85, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(7.35, 6.72 + bob, 0.3, 0, Math.PI * 2);
+            ctx.arc(11.15, 6.72 + bob, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#6c3424";
+            ctx.lineWidth = 0.65;
+            ctx.beginPath(); ctx.moveTo(7.9, 8.8 + bob); ctx.quadraticCurveTo(9, 9.5 + bob, 10.1, 8.8 + bob); ctx.stroke();
+            if (h.accessory === "earring") {
+              ctx.fillStyle = "#fbbf24";
+              ctx.beginPath(); ctx.arc(4.7, 7.6 + bob, 0.75, 0, Math.PI * 2); ctx.arc(13.3, 7.6 + bob, 0.75, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = h.hair;
+            if (h.hairStyle === "bun") {
+              ctx.beginPath();
+              ctx.arc(9, 1.8 + bob, 2.6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = h.hairStyle === "cap" ? "#e11d48" : h.hair;
+            ctx.beginPath();
+            ctx.roundRect(4.2, 1.8 + bob, 9.6, 3.8, [3.2, 3.2, 1, 1]);
+            ctx.fill();
+            if (h.hairStyle === "cap") {
+              rrect(ctx, 3, 4.4 + bob, 12, 1.2, 0.6, "#9f1239");
+            } else if (h.hairStyle === "bob" || h.hairStyle === "wavy") {
+              rrect(ctx, 4, 4.2 + bob, 1.4, 5, 0.6, h.hair);
+              rrect(ctx, 12.6, 4.2 + bob, 1.4, 5, 0.6, h.hair);
+              if (h.hairStyle === "bob") {
+                ctx.fillStyle = "#f472b6";
+                ctx.fillRect(5.6, 4.0 + bob, 1.6, 0.8);
+              }
+            }
+          } else {
+            // Back of head (`up`) — full hair/cap coverage, zero face features
+            ctx.fillStyle = h.hairStyle === "cap" ? "#e11d48" : h.hair;
+            ctx.beginPath();
+            ctx.roundRect(4.2, 1.9 + bob, 9.6, h.hairStyle === "bob" || h.hairStyle === "wavy" ? 7.6 : 6.4, [3.4, 3.4, 2, 2]);
+            ctx.fill();
+            if (h.hairStyle === "bun") {
+              ctx.fillStyle = h.hair;
+              ctx.beginPath();
+              ctx.arc(9, 3.0 + bob, 2.5, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (h.hairStyle === "cap") {
+              rrect(ctx, 6.2, 6.4 + bob, 5.6, 1.5, 0.7, "#9f1239");
+            }
+          }
+        } else {
+          // Clean side profile (`right`, mirrored for `left`) with arm/leg walk stride!
+          rrect(ctx, 7.6 - step, 16, 2.8, 4.8, 0.8, h.pants);
+          strokeRRect(ctx, 7.6 - step, 16, 2.8, 4.8, 0.8, "#020617", 0.55);
+          rrect(ctx, 7.4 - step, 19.6, 3.9, 2.1, 0.8, h.shoes);
+          strokeRRect(ctx, 7.4 - step, 19.6, 3.9, 2.1, 0.8, "#0f172a", 0.55);
+          rrect(ctx, 7.6 + step, 16, 2.8, 4.8, 0.8, h.pants);
+          strokeRRect(ctx, 7.6 + step, 16, 2.8, 4.8, 0.8, "#020617", 0.55);
+          rrect(ctx, 7.4 + step, 19.6, 3.9, 2.1, 0.8, h.shoes);
+          strokeRRect(ctx, 7.4 + step, 19.6, 3.9, 2.1, 0.8, "#0f172a", 0.55);
+
+          // Side torso
+          rrect(ctx, 5.4, 9.8 + bob, 7.2, 7.2, 2.4, h.top);
+          strokeRRect(ctx, 5.4, 9.8 + bob, 7.2, 7.2, 2.4, "#090d16", 0.78);
+          if (h.accessory === "scarf") rrect(ctx, 5.6, 9.5 + bob, 6.8, 2.0, 0.9, "#e0f2fe");
+          // Swinging side arm
+          const sleeveCol = h.accessory === "varsity" ? "#fef3c7" : h.top;
+          rrect(ctx, 7.6 - step * 0.9, 10.8 + bob, 2.4, 4.8, 0.9, sleeveCol);
+          strokeRRect(ctx, 7.6 - step * 0.9, 10.8 + bob, 2.4, 4.8, 0.9, "#090d16", 0.6);
+
+          // Side head & eye looking right
+          rrect(ctx, 5.2, 3.1 + bob, 7.8, 7.3, 3.0, h.skin);
+          strokeRRect(ctx, 5.2, 3.1 + bob, 7.8, 7.3, 3.0, "#2b160c", 0.72);
+          ctx.fillStyle = "rgba(244,114,94,0.22)";
+          ctx.beginPath(); ctx.ellipse(10.8, 8.1 + bob, 0.85, 0.45, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath(); ctx.arc(10.9, 6.9 + bob, 0.82, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(11.15, 6.65 + bob, 0.28, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#6c3424";
+          ctx.lineWidth = 0.6;
+          ctx.beginPath(); ctx.moveTo(10.8, 8.8 + bob); ctx.lineTo(12.2, 8.6 + bob); ctx.stroke();
+
+          // Side hair / cap brim
+          ctx.fillStyle = h.hairStyle === "cap" ? "#e11d48" : h.hair;
+          ctx.beginPath();
+          ctx.roundRect(4.5, 1.8 + bob, 8.8, 3.8, [3.2, 3.2, 1, 1]);
+          ctx.fill();
+          if (h.hairStyle === "cap") {
+            rrect(ctx, 8.8, 4.4 + bob, 6.0, 1.2, 0.6, "#9f1239");
+          } else if (h.hairStyle === "bun") {
+            ctx.fillStyle = h.hair;
+            ctx.beginPath(); ctx.arc(4.8, 4.2 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
+          } else if (h.hairStyle === "bob" || h.hairStyle === "wavy") {
+            rrect(ctx, 4.5, 4.2 + bob, 3.0, 5.2, 0.8, h.hair);
+          }
+        }
+
+        register(scene, `${h.key}_${dir}_${f}`, c);
+        if (dir === "down") {
+          register(scene, `${h.key}_${f}`, c);
         }
       }
-      register(scene, `${h.key}_${f}`, c);
-    }
+    });
   });
 
   // 2 Sleek Robots
@@ -2839,7 +3130,7 @@ function generateEntityTextures(scene: Phaser.Scene) {
     register(scene, "sprite_train", c);
   }
 
-  // 5 Distinct 32-Bit HD City Vehicles
+  // 5 Distinct 32-Bit HD City Vehicles (realistic scale vs 18x26–21x29 avatars)
   const drawCarBase = (
     key: string,
     bodyTop: string,
@@ -2847,71 +3138,111 @@ function generateEntityTextures(scene: Phaser.Scene) {
     roofCol: string,
     type: "taxi" | "ev" | "suv" | "van" | "sedan"
   ) => {
-    const w = type === "van" ? 32 : type === "suv" ? 29 : 27;
-    const h = type === "van" || type === "suv" ? 15 : 13;
+    const w = type === "van" ? 54 : type === "suv" ? 49 : 46;
+    const h = type === "van" ? 25 : type === "suv" ? 24 : 22;
     const [c, ctx] = makeCanvas(w, h);
-    shadowEllipse(ctx, w / 2 + 1.5, h - 1.5, w * 0.48, 2.8, 0.36);
+    shadowEllipse(ctx, w / 2 + 1.5, h - 2.2, w * 0.47, 3.8, 0.34);
 
-    const body = ctx.createLinearGradient(0, 4, 0, h - 2);
+    const body = ctx.createLinearGradient(0, 7, 0, h - 3);
     body.addColorStop(0, bodyTop);
-    body.addColorStop(0.55, bodyBot);
+    body.addColorStop(0.58, bodyBot);
     body.addColorStop(1, "#0f172a");
 
     if (type === "van") {
-      rrect(ctx, 1.5, 2, 22, 10, 2.5, body);
-      strokeRRect(ctx, 1.5, 2, 22, 10, 2.5, "#090d16", 0.8);
-      rrect(ctx, 22, 5, 8.5, 7, 2, "#cbd5e1");
-      strokeRRect(ctx, 22, 5, 8.5, 7, 2, "#090d16", 0.75);
-      rrect(ctx, 21.5, 3, 6, 4.5, 1.2, "#0f172a");
-      ctx.fillStyle = "rgba(186,230,253,0.45)";
-      ctx.fillRect(22.2, 3.5, 2.4, 3);
-      rrect(ctx, 2, 7.2, 20, 1.8, 0.5, "#10b981");
-      rrect(ctx, 11, 0.5, 3.2, 2, 0.8, "#f59e0b");
+      // Delivery / Camper Van (54x25)
+      rrect(ctx, 2, 3.5, 37, 16.5, 3.4, body);
+      strokeRRect(ctx, 2, 3.5, 37, 16.5, 3.4, "#090d16", 1);
+      rrect(ctx, 37, 8.5, 14.5, 11.5, 3, "#cbd5e1");
+      strokeRRect(ctx, 37, 8.5, 14.5, 11.5, 3, "#090d16", 0.95);
+      // Cab windshield & side window
+      rrect(ctx, 37.5, 5, 10, 7.2, 1.8, "#0f172a");
+      ctx.fillStyle = "rgba(186,230,253,0.48)";
+      ctx.fillRect(39, 5.8, 4.2, 5.2);
+      // Accent stripe & roof beacon
+      rrect(ctx, 3.5, 12.2, 34, 2.6, 0.8, "#10b981");
+      rrect(ctx, 18.5, 1.2, 5.5, 2.5, 1, "#f59e0b");
+      // Cargo door seam
+      ctx.strokeStyle = "rgba(15,23,42,0.35)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(21, 4.5);
+      ctx.lineTo(21, 19.5);
+      ctx.stroke();
     } else if (type === "suv") {
-      rrect(ctx, 1.5, 4.8, w - 3, 7.2, 2.4, body);
-      strokeRRect(ctx, 1.5, 4.8, w - 3, 7.2, 2.4, "#090d16", 0.8);
-      rrect(ctx, 3.5, 1.5, 18, 5, 2, roofCol);
-      strokeRRect(ctx, 3.5, 1.5, 18, 5, 2, "#090d16", 0.75);
-      rrect(ctx, 5.5, 2.2, 6, 3.1, 0.8, "#0f172a");
-      rrect(ctx, 12.8, 2.2, 6.2, 3.1, 0.8, "#0f172a");
-      ctx.fillStyle = "rgba(186,230,253,0.42)";
-      ctx.fillRect(6.2, 2.6, 2, 2.1);
-      ctx.fillRect(13.5, 2.6, 2.2, 2.1);
-      rrect(ctx, 4.5, 0.6, 15.5, 1.1, 0.5, "#1e293b");
+      // Full-size SUV (49x24)
+      rrect(ctx, 2.2, 8.5, w - 4.4, 11.2, 3.2, body);
+      strokeRRect(ctx, 2.2, 8.5, w - 4.4, 11.2, 3.2, "#090d16", 1);
+      rrect(ctx, 6.2, 2.8, 30.5, 8.2, 2.8, roofCol);
+      strokeRRect(ctx, 6.2, 2.8, 30.5, 8.2, 2.8, "#090d16", 0.95);
+      // Rear & front cabin windows
+      rrect(ctx, 9, 4.0, 10.5, 5.2, 1.2, "#0f172a");
+      rrect(ctx, 21.5, 4.0, 11.5, 5.2, 1.2, "#0f172a");
+      ctx.fillStyle = "rgba(186,230,253,0.45)";
+      ctx.fillRect(10.2, 4.6, 3.6, 3.6);
+      ctx.fillRect(22.8, 4.6, 4.2, 3.6);
+      // Roof rack rails
+      rrect(ctx, 8, 1.2, 26, 1.6, 0.7, "#1e293b");
+      // Door seam & side mirror
+      ctx.strokeStyle = "rgba(15,23,42,0.4)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(21, 9.2);
+      ctx.lineTo(21, 19.2);
+      ctx.stroke();
+      rrect(ctx, 32.5, 8.2, 2.2, 1.6, 0.6, "#1e293b");
     } else {
-      rrect(ctx, 1.2, 4.4, w - 2.4, 6.2, 2.4, body);
-      strokeRRect(ctx, 1.2, 4.4, w - 2.4, 6.2, 2.4, "#090d16", 0.8);
-      rrect(ctx, 6, 1.1, 14, 4.5, 2.2, roofCol);
-      strokeRRect(ctx, 6, 1.1, 14, 4.5, 2.2, "#090d16", 0.75);
-      rrect(ctx, 7.6, 1.9, 4.8, 2.8, 0.8, type === "ev" ? "#38bdf8" : "#0f172a");
-      rrect(ctx, 13.4, 1.9, 4.8, 2.8, 0.8, type === "ev" ? "#38bdf8" : "#0f172a");
-      ctx.fillStyle = "rgba(255,255,255,0.4)";
-      ctx.fillRect(8.1, 2.2, 1.8, 2);
-      ctx.fillRect(13.9, 2.2, 1.8, 2);
+      // City Sedan / Taxi / EV (46x22)
+      rrect(ctx, 2, 7.6, w - 4, 10.2, 3.2, body);
+      strokeRRect(ctx, 2, 7.6, w - 4, 10.2, 3.2, "#090d16", 1);
+      rrect(ctx, 10, 2.0, 24, 7.6, 3.0, roofCol);
+      strokeRRect(ctx, 10, 2.0, 24, 7.6, 3.0, "#090d16", 0.95);
+      // Cabin glass
+      const glassCol = type === "ev" ? "#38bdf8" : "#0f172a";
+      rrect(ctx, 12.6, 3.2, 8.2, 4.8, 1.2, glassCol);
+      rrect(ctx, 22.6, 3.2, 8.6, 4.8, 1.2, glassCol);
+      ctx.fillStyle = "rgba(255,255,255,0.42)";
+      ctx.fillRect(13.6, 3.7, 3.0, 3.4);
+      ctx.fillRect(23.6, 3.7, 3.2, 3.4);
+      // Door seam & side mirror
+      ctx.strokeStyle = "rgba(15,23,42,0.38)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(22, 8.2);
+      ctx.lineTo(22, 17.2);
+      ctx.stroke();
+      rrect(ctx, 30.2, 7.4, 2.1, 1.5, 0.5, "#1e293b");
       if (type === "taxi") {
-        rrect(ctx, 10.5, 0.1, 5.2, 1.8, 0.6, "#fef9c3");
-        for (let x = 4; x <= 21; x += 4) ctx.fillStyle = "#0f172a", ctx.fillRect(x, 7.2, 2, 1.2);
+        rrect(ctx, 17.8, 0.3, 8.5, 2.4, 0.8, "#fef9c3");
+        strokeRRect(ctx, 17.8, 0.3, 8.5, 2.4, 0.8, "#ca8a04", 0.6);
+        for (let x = 7; x <= 36; x += 5) {
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(x, 12.2, 2.8, 1.8);
+        }
       }
     }
     // Crisp specular body highlight crease
     ctx.fillStyle = "rgba(255,252,240,0.34)";
-    ctx.fillRect(3, 5.4, w - 6, 0.85);
+    ctx.fillRect(4.5, 9.2, w - 9, 1.1);
 
-    // Wheels with alloy rims
-    [5.5, w - 7].forEach((wx) => {
+    // Wheels with dark tire + alloy rims
+    [9.5, w - 10.5].forEach((wx) => {
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
-      ctx.arc(wx, h - 3.2, 2.6, 0, Math.PI * 2);
+      ctx.arc(wx, h - 4.4, 4.1, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#cbd5e1";
       ctx.beginPath();
-      ctx.arc(wx, h - 3.2, 1.1, 0, Math.PI * 2);
+      ctx.arc(wx, h - 4.4, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#475569";
+      ctx.beginPath();
+      ctx.arc(wx, h - 4.4, 0.7, 0, Math.PI * 2);
       ctx.fill();
     });
 
     // Headlight & taillight
-    rrect(ctx, w - 2.8, 6.2, 2, 2, 0.6, "#fef08a");
-    rrect(ctx, 1, 6.2, 1.4, 2, 0.5, "#ef4444");
+    rrect(ctx, w - 4.2, 10.4, 2.8, 3.0, 0.8, "#fef08a");
+    rrect(ctx, 1.4, 10.4, 2.2, 3.0, 0.7, "#ef4444");
 
     register(scene, key, c);
   };
