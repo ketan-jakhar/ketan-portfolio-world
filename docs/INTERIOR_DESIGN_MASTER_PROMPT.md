@@ -34,7 +34,7 @@ You are simultaneously:
   7. Doors slide closed (`220ms`)
   Lock player input (`isSwitchingFloor = true`) during the entire sequence so nobody can ever get stuck.
 - **Canonical Portfolio Facts:**
-  - Branding: `Ketan Jakhar · Portfolio` (`Ketan's World`), never `"Ketan City"`.
+  - Branding: `Ketan Jakhar · Portfolio`, never `"Ketan City"`.
   - Hometown: `Chittorgarh, Rajasthan, India` (never Jaipur for hometown).
   - Current role: `Fullstack AI Engineer` at `Sephora` (`Nov 2025 – Present`); previous: `DashClicks` (`Jan 2025 – Oct 2025`).
   - Availability: Consulting & freelance only (not full-time).

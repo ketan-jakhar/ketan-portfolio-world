@@ -41,7 +41,7 @@ Always run `npm run typecheck && npm test && npm run build` after code changes.
 2. **Texture lifecycle:** Never destroy live world textures when returning from `InteriorScene`. `releaseInteriorTextures()` must run only after `InteriorScene` leaves the active render pass.
 3. **Solid collision & prop footprints:** Wide props (like parked cars or conference tables) span multiple tiles — mark adjacent tiles in `solidGrid` and `solidBoxes` cleanly, and avoid placing two solid props on the same tile (enforced by `src/__tests__/portfolio.test.ts`).
 4. **Canonical profile & copy rules:**
-   - Brand as `Ketan Jakhar · Portfolio` (`PROFILE.worldName`: `Ketan's World`), **never** `"Ketan City"`.
+   - Brand as `Ketan Jakhar · Portfolio`, **never** `"Ketan City"`.
    - Hometown is `Chittorgarh, Rajasthan, India` — **never** mention `"Jaipur"` (enforced by unit tests).
    - Current role: `Fullstack AI Engineer` at `Sephora`; previous: `DashClicks`; availability: consulting and freelance only (not full-time).
    - Keep copy concise, plain, and human — avoid repetitive buzzwords or inflated metric banners.

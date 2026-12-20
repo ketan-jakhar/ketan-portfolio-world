@@ -5,6 +5,8 @@ import { eventBus } from "@/game/events";
 import { retroAudio } from "@/game/systems/audio";
 import { useGameStore } from "@/store/useGameStore";
 import { ZONE_MAP, type ZoneId } from "@/data/portfolio";
+import type * as Phaser from "phaser";
+import { protectEditableKeyboard } from "@/lib/input";
 
 export default function GameCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -16,7 +18,10 @@ export default function GameCanvas() {
     useGameStore.getState().hydrateTheme();
 
     let destroyed = false;
-    let gameInstance: { destroy: (removeCanvas: boolean) => void; loop?: { sleep: () => void; wake: () => void } } | null = null;
+    let gameInstance: Phaser.Game | null = null;
+    const unprotectKeyboard = protectEditableKeyboard(() => {
+      gameInstance?.scene.getScenes(false).forEach((scene) => scene.input.keyboard?.resetKeys());
+    });
 
     retroAudio.bindMuteGetter(() => useGameStore.getState().muted);
 
@@ -109,6 +114,7 @@ export default function GameCanvas() {
 
     return () => {
       destroyed = true;
+      unprotectKeyboard();
       document.removeEventListener("visibilitychange", onVisibility);
       unsubs.forEach((u) => u());
       if (gameInstance) {

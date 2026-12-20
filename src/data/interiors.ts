@@ -1,4 +1,4 @@
-import type { NpcDefinition, ZoneId } from "@/data/portfolio";
+import { EXPERIENCE, type NpcDefinition, type ZoneId } from "@/data/portfolio";
 
 export type InteriorId = Exclude<ZoneId, "hub">;
 
@@ -86,7 +86,9 @@ export interface InteriorDecor {
     | "cinema_screen"
     | "cafe_counter"
     | "school_board"
-    | "book_table";
+    | "book_table"
+    | "library_shelf"
+    | "library_low_shelf";
   tileX: number;
   tileY: number;
   solid?: boolean;
@@ -207,11 +209,11 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     spawnTile: { x: 14, y: 14 },
     stations: [
       // All 5 companies arranged systematically BEHIND the centered reception section!
-      { id: "work-sephora", label: "SEPHORA", dateLabel: "Nov 2025 – Present", logoKey: "int_logo_sephora", prompt: "Press E · Sephora", tileX: 6, tileY: 5, color: "#f472b6", prop: "desk", action: { kind: "experience", key: "sephora" } },
-      { id: "work-dashclicks", label: "DASHCLICKS", dateLabel: "Jan 2025 – Oct 2025", logoKey: "int_logo_dashclicks", prompt: "Press E · DashClicks", tileX: 14, tileY: 5, color: "#a78bfa", prop: "desk", action: { kind: "experience", key: "dashclicks" } },
-      { id: "work-rplan", label: "RESOURCEPLAN", dateLabel: "Feb 2024 – Dec 2024", logoKey: "int_logo_resourceplan", prompt: "Press E · ResourcePlan", tileX: 22, tileY: 5, color: "#fb923c", prop: "desk", action: { kind: "experience", key: "resourceplan" } },
-      { id: "work-zelta", label: "ZELTALABS", dateLabel: "Dec 2022 – Feb 2024", logoKey: "int_logo_zeltalabs", prompt: "Press E · ZeltaLabs (UnTrade)", tileX: 10, tileY: 8, color: "#34d399", prop: "desk", action: { kind: "experience", key: "zeltalabs" } },
-      { id: "work-demons", label: "DEMONS", dateLabel: "Nov 2021 – Nov 2022", logoKey: "int_logo_demons", prompt: "Press E · DeMons", tileX: 18, tileY: 8, color: "#2dd4bf", prop: "desk", action: { kind: "experience", key: "demons" } },
+      { id: "work-sephora", label: "SEPHORA", dateLabel: EXPERIENCE.sephora.period, logoKey: "int_logo_sephora", prompt: "Press E · Sephora", tileX: 6, tileY: 5, color: "#f472b6", prop: "desk", action: { kind: "experience", key: "sephora" } },
+      { id: "work-dashclicks", label: "DASHCLICKS", dateLabel: EXPERIENCE.dashclicks.period, logoKey: "int_logo_dashclicks", prompt: "Press E · DashClicks", tileX: 14, tileY: 5, color: "#a78bfa", prop: "desk", action: { kind: "experience", key: "dashclicks" } },
+      { id: "work-rplan", label: "RESOURCEPLAN", dateLabel: EXPERIENCE.resourceplan.period, logoKey: "int_logo_resourceplan", prompt: "Press E · ResourcePlan", tileX: 22, tileY: 5, color: "#fb923c", prop: "desk", action: { kind: "experience", key: "resourceplan" } },
+      { id: "work-zelta", label: "ZELTALABS", dateLabel: EXPERIENCE.zeltalabs.period, logoKey: "int_logo_zeltalabs", prompt: "Press E · ZeltaLabs (UnTrade)", tileX: 10, tileY: 8, color: "#34d399", prop: "desk", action: { kind: "experience", key: "zeltalabs" } },
+      { id: "work-demons", label: "DEMONS", dateLabel: EXPERIENCE.demons.period, logoKey: "int_logo_demons", prompt: "Press E · DeMons", tileX: 18, tileY: 8, color: "#2dd4bf", prop: "desk", action: { kind: "experience", key: "demons" } },
       // Elevator right beside the centered reception zone!
       { id: "work-up", label: "ELEVATOR · F2", prompt: "Press E · Floor 2 Office", tileX: 24, tileY: 12, color: "#34d399", prop: "elevator", action: { kind: "floor", targetFloor: 2 } },
     ],
@@ -573,9 +575,9 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     exitTile: { x: 13, y: 14 },
     spawnTile: { x: 13, y: 12 },
     stations: [
-      { id: "edu-10", label: "HIND ZINC SCHOOL", dateLabel: "Class 10 · Chittorgarh", prompt: "Press E · Education Timeline", tileX: 5, tileY: 6, color: "#fbbf24", prop: "school_board", action: { kind: "education" } },
-      { id: "edu-12", label: "SHIV JYOTI SCHOOL", dateLabel: "Class 12 · Kota", prompt: "Press E · Education Timeline", tileX: 13, tileY: 6, color: "#f97316", prop: "school_board", action: { kind: "education" } },
-      { id: "edu-btech", label: "LNMIIT JAIPUR", dateLabel: "B.Tech CCE · 2019–2023", prompt: "Press E · Degree Info", tileX: 20, tileY: 6, color: "#ef4444", prop: "trophy", action: { kind: "education" } },
+      { id: "edu-class10", label: "HIND ZINC", dateLabel: "Class 10 · Chittorgarh", prompt: "Press E · School Info", tileX: 5, tileY: 6, color: "#ef4444", prop: "school_board", action: { kind: "education" } },
+      { id: "edu-class12", label: "SHIV JYOTI", dateLabel: "Class 12 · Kota", prompt: "Press E · School Info", tileX: 12, tileY: 6, color: "#ef4444", prop: "school_board", action: { kind: "education" } },
+      { id: "edu-btech", label: "LNMIIT", dateLabel: "Computer & Communication Engineering · 2019–2023", prompt: "Press E · Degree Info", tileX: 20, tileY: 6, color: "#ef4444", prop: "trophy", action: { kind: "education" } },
       { id: "edu-up", label: "ELEVATOR · LIBRARY", prompt: "Press E · Floor 2 Library", tileX: 22, tileY: 11, color: "#fbbf24", prop: "elevator", action: { kind: "floor", targetFloor: 2 } },
     ],
     decor: [
@@ -597,7 +599,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
         tileY: 10,
         color: "#ef4444",
         accent: "#fbbf24",
-        greeting: "Hind Zinc → Shiv Jyoti → LNMIIT.",
+        greeting: "Explore the LNMIIT degree details here.",
         lines: ["Take the elevator on the right to visit the quiet Library on Floor 2."],
         linkedZoneId: "education",
       },
@@ -609,65 +611,44 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
         { id: "edu-down", label: "ELEVATOR · F1", prompt: "Press E · Campus Hall (F1)", tileX: 22, tileY: 11, color: "#38bdf8", prop: "elevator", action: { kind: "floor", targetFloor: 1 } },
       ],
       decor: [
-        { prop: "shelf", tileX: 2, tileY: 2, solid: true },
-        { prop: "shelf", tileX: 5, tileY: 2, solid: true },
-        { prop: "shelf", tileX: 20, tileY: 2, solid: true },
-        { prop: "shelf", tileX: 23, tileY: 2, solid: true },
-        { prop: "book_table", tileX: 7, tileY: 6, solid: true },
-        { prop: "book_table", tileX: 16, tileY: 6, solid: true },
-        { prop: "book_table", tileX: 7, tileY: 11, solid: true },
-        { prop: "book_table", tileX: 16, tileY: 11, solid: true },
-        { prop: "lamp_floor", tileX: 2, tileY: 8, solid: true },
-        { prop: "lamp_floor", tileX: 23, tileY: 7, solid: true },
-        { prop: "plant", tileX: 2, tileY: 13, solid: true },
+        ...[3, 6, 9, 17, 20, 23].map(tileX => ({ prop: "library_shelf" as const, tileX, tileY: 3, solid: true })),
+        { prop: "desk", tileX: 13, tileY: 4, solid: true },
+        { prop: "library_low_shelf", tileX: 2, tileY: 8, solid: true },
+        { prop: "library_low_shelf", tileX: 23, tileY: 8, solid: true },
+        ...[7, 11].flatMap(tileY => [6, 18].map(tileX => ({
+          prop: "book_table" as const, tileX, tileY, solid: true
+        }))),
+        { prop: "lamp_floor", tileX: 2, tileY: 12, solid: true },
+        { prop: "plant", tileX: 23, tileY: 13, solid: true },
       ],
       npcs: [
         {
-          id: "lib-reader-1",
-          name: "Reader",
-          role: "Library",
-          tileX: 4,
-          tileY: 6,
-          color: "#0ea5e9",
-          accent: "#fbbf24",
-          facing: "right",
-          greeting: "Shh… good reading spot.",
-          lines: ["Working through system design notes."],
+          id: "lib-librarian", name: "Librarian", role: "Library desk",
+          tileX: 13, tileY: 3, color: "#0f766e", accent: "#fbbf24",
+          greeting: "Welcome to the reading hall.",
+          lines: ["The shelves hold our reference collection. Please keep the study aisles clear."],
           linkedZoneId: "education",
         },
-        {
-          id: "lib-reader-2",
-          name: "Student",
-          role: "Library",
-          tileX: 19,
-          tileY: 6,
-          color: "#10b981",
-          accent: "#fef08a",
-          facing: "left",
-          greeting: "Quiet afternoon in here.",
-          lines: ["The shelves along the north wall have everything."],
+        ...[
+          ["Asha", 5, 6], ["Dev", 7, 6], ["Mira", 17, 6], ["Ravi", 19, 6],
+          ["Neha", 5, 10], ["Kabir", 7, 10], ["Ira", 17, 10], ["Arjun", 19, 10],
+          ["Zoya", 6, 8], ["Vihaan", 18, 8], ["Tara", 6, 12], ["Aryan", 18, 12],
+        ].map(([name, x, y], index): NpcDefinition => ({
+          id: `lib-student-${index + 1}`, name: String(name), role: "Student",
+          tileX: Number(x), tileY: Number(y), color: "#0ea5e9", accent: "#fbbf24",
+          seated: true,
+          facing: index < 8 ? "down" : "up",
+          greeting: "I'm in the middle of a study session.",
+          lines: ["The reading hall is a great place to work through notes."],
           linkedZoneId: "education",
-        },
-        {
-          id: "lib-reader-3",
-          name: "Researcher",
-          role: "Library",
-          tileX: 4,
-          tileY: 11,
-          color: "#a78bfa",
-          accent: "#f472b6",
-          facing: "right",
-          greeting: "Just finishing a chapter.",
-          lines: ["Take the elevator anytime to return to Floor 1."],
-          linkedZoneId: "education",
-        },
+        })),
       ],
     },
   },
   hobbies: {
     id: "hobbies",
     title: "Hobbies Lounge",
-    subtitle: "Music, cricket, chai, mountains, PlayStation & anime/sci-fi",
+    subtitle: "Music, cricket, chai, travel, PlayStation, movies & anime",
     theme: "lounge",
     accent: "#f97316",
     cols: 26,
@@ -681,12 +662,12 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     spawnTile: { x: 13, y: 12 },
     stations: [
       // Systematic 6-zone Sports, Music & Culture Lounge!
-      { id: "hob-music", label: "MUSIC", dateLabel: "Hip-Hop · Rock · Indie", prompt: "Press E · Hobbies", tileX: 5, tileY: 5, color: "#f43f5e", prop: "vinyl_turntable", action: { kind: "hobbies" } },
+      { id: "hob-music", label: "MUSIC", dateLabel: "J. Cole · Pink Floyd · Green Day · Aditya Rikhari", prompt: "Press E · Hobbies", tileX: 5, tileY: 5, color: "#f43f5e", prop: "vinyl_turntable", action: { kind: "hobbies" } },
       { id: "hob-chai", label: "MASALA CHAI", dateLabel: "Speed boost!", prompt: "Press E · Grab Chai", tileX: 13, tileY: 5, color: "#fbbf24", prop: "bar", action: { kind: "chai" } },
       { id: "hob-cricket", label: "CRICKET ZONE", dateLabel: "Player & fan", prompt: "Press E · Hobbies", tileX: 21, tileY: 5, color: "#22c55e", prop: "cricket_corner", action: { kind: "hobbies" } },
-      { id: "hob-travel", label: "MOUNTAINS", dateLabel: "Travel & peaks", prompt: "Press E · Hobbies", tileX: 5, tileY: 10, color: "#38bdf8", prop: "mountain_poster", action: { kind: "hobbies" } },
+      { id: "hob-travel", label: "TRAVEL", dateLabel: "Mountain trips", prompt: "Press E · Hobbies", tileX: 5, tileY: 10, color: "#38bdf8", prop: "mountain_poster", action: { kind: "hobbies" } },
       { id: "hob-ps", label: "PLAYSTATION", dateLabel: "Console gaming", prompt: "Press E · Play Arcade", tileX: 13, tileY: 9, color: "#60a5fa", prop: "ps_station", action: { kind: "arcade" } },
-      { id: "hob-movies", label: "ANIME & SCI-FI", dateLabel: "Movies zone", prompt: "Press E · Fun Facts", tileX: 21, tileY: 10, color: "#ec4899", prop: "cinema_screen", action: { kind: "funfacts" } },
+      { id: "hob-movies", label: "MOVIES & ANIME", dateLabel: "Project X · One Piece", prompt: "Press E · Hobbies", tileX: 21, tileY: 10, color: "#ec4899", prop: "cinema_screen", action: { kind: "hobbies" } },
     ],
     decor: [
       { prop: "sofa", tileX: 13, tileY: 11, solid: true },
@@ -705,7 +686,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
         color: "#fbbf24",
         accent: "#fb923c",
         greeting: "Help yourself to chai!",
-        lines: ["Music, cricket, mountains, PlayStation, and anime/sci-fi each have their own corner."],
+        lines: ["The music corner ranges from J. Cole to Pink Floyd, Green Day and Aditya Rikhari. The cinema corner features One Piece and Project X."],
         linkedZoneId: "hobbies",
       },
     ],
@@ -773,21 +754,23 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       },
       {
         id: "cafe-worker-1",
-        name: "Dev",
+        name: "Guest",
+        seated: true,
         role: "Window Table",
         tileX: 5,
         tileY: 11,
         color: "#38bdf8",
         accent: "#fef08a",
         facing: "up",
-        greeting: "Great Wi-Fi here.",
-        lines: ["Good spot to ship a side project."],
+        greeting: "Lovely spot by the window.",
+        lines: ["I'm taking a coffee break."],
         linkedZoneId: "contact",
       },
       {
         id: "cafe-worker-2",
-        name: "Designer",
-        role: "Creative Table",
+        name: "Patron",
+        seated: true,
+        role: "Window Table",
         tileX: 9,
         tileY: 11,
         color: "#d97706",
@@ -799,32 +782,35 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
       },
       {
         id: "cafe-guest-1",
+        seated: true,
         name: "Friend A",
         role: "Catch-Up Table",
         tileX: 16,
-        tileY: 11,
+        tileY: 9,
         color: "#e11d48",
         accent: "#fef08a",
-        facing: "right",
+        facing: "down",
         greeting: "Have you tried the chai?",
         lines: ["Best cup in town — and check out the Hobbies Lounge too."],
         linkedZoneId: "contact",
       },
       {
         id: "cafe-guest-2",
+        seated: true,
         name: "Friend B",
         role: "Catch-Up Table",
         tileX: 18,
-        tileY: 11,
+        tileY: 9,
         color: "#be123c",
         accent: "#fbbf24",
-        facing: "left",
+        facing: "down",
         greeting: "Second cup already!",
         lines: ["Ketan's CV is pinned right behind us on the kiosk."],
         linkedZoneId: "contact",
       },
       {
         id: "cafe-reader",
+        seated: true,
         name: "Reader",
         role: "Quiet Corner",
         tileX: 21,

@@ -9,10 +9,10 @@ export default function HobbiesSection() {
     <div className="space-y-5">
       <div>
         <h2 className="text-lg sm:text-xl font-bold gta-title">
-          Hobbies &amp; notes
+          Off the clock
         </h2>
         <p className="text-xs gta-muted mt-0.5">
-          A little about life outside work.
+          The music, stories, games and places I return to outside engineering.
         </p>
       </div>
 
@@ -49,10 +49,10 @@ export default function HobbiesSection() {
           <Gamepad2 className="w-6 h-6 text-pink-600 dark:text-pink-400 shrink-0" />
           <div>
             <h3 className="text-sm font-semibold text-pink-700 dark:text-pink-300">
-              Take a short break
+              The arcade
             </h3>
             <p className="text-xs opacity-85">
-              Snake, Brick Breaker, and Memory Match.
+              Try a round of Snake, Memory Match, Space Shooter, Flapper or Platformer.
             </p>
           </div>
         </div>
@@ -68,7 +68,7 @@ export default function HobbiesSection() {
       <div className="rounded-xl border border-sky-500/35 bg-sky-500/5 p-4 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-sky-700 dark:text-sky-300">
           <Sparkles className="w-4 h-4" />
-          Quick facts
+          At a glance
         </div>
         <div className="flex flex-wrap gap-2">
           {PROFILE.funFacts.map((fact, idx) => (

@@ -9,6 +9,7 @@ import { useGameStore } from "@/store/useGameStore";
 const NAV_LINKS = [
   { href: "/about", label: "About" },
   { href: "/projects", label: "Projects" },
+  { href: "/skills", label: "Skills" },
   { href: "/hobbies", label: "Hobbies" },
   { href: "/contact", label: "Contact" },
 ];
@@ -81,9 +82,9 @@ export default function PageShell({
 
       <footer className="max-w-5xl mx-auto px-4 py-6 border-t border-amber-700/15 dark:border-slate-800 text-xs gta-muted flex flex-wrap items-center justify-between gap-2">
         <span>
-          {PROFILE.name} · {PROFILE.hometown} · {PROFILE.worldName}
+          {PROFILE.name} · {PROFILE.hometown} · Made with ❤️
         </span>
-        <Link href="/?view=cv" className="text-amber-700 dark:text-amber-300 hover:underline font-medium">
+        <Link href="/resume" className="text-amber-700 dark:text-amber-300 hover:underline font-medium">
           View Printable CV →
         </Link>
       </footer>

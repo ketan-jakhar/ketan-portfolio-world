@@ -374,11 +374,13 @@ export class InteriorScene extends Phaser.Scene {
       const spriteBase = getNpcSpriteBase(def.id);
       const facing = def.facing ?? "down";
       const dirKey = `${spriteBase}_${facing}_0`;
-      const initialTex = this.textures.exists(dirKey) ? dirKey : `${spriteBase}_0`;
+      const seatedKey = `${spriteBase}_seated_${facing}`;
+      const isSeated = Boolean(def.seated && this.textures.exists(seatedKey));
+      const initialTex = isSeated ? seatedKey : this.textures.exists(dirKey) ? dirKey : `${spriteBase}_0`;
       const sprite = this.add.sprite(nx, ny, initialTex).setScale(HD_DISPLAY_INV);
       sprite.setOrigin(0.5, 0.9);
       sprite.setDepth(ny);
-      this.npcSprites.push({ sprite, spriteBase, facing });
+      if (!isSeated) this.npcSprites.push({ sprite, spriteBase, facing });
       // Treat indoor NPCs as real solid bodies
       if (def.tileY >= 0 && def.tileY < bp.rows && def.tileX >= 0 && def.tileX < bp.cols) {
         this.solidGrid[def.tileY][def.tileX] = true;
@@ -418,6 +420,8 @@ export class InteriorScene extends Phaser.Scene {
       );
       tag.setOrigin(0.5, tagBelow ? 0 : 1);
       tag.setDepth(900);
+      // Keep the crowded reading hall legible. Students remain interactive.
+      if (def.seated) tag.setVisible(false);
 
       const prompt = this.add.text(
         nx,
@@ -680,8 +684,17 @@ export class InteriorScene extends Phaser.Scene {
     } else if (bp.theme === "library") {
       // Grand collegiate crimson & gold carpet runner + study alcove rugs
       this.add.rectangle(roomW / 2, roomH * 0.56, TILE_SIZE * 3.8, roomH - TILE_SIZE * 5, 0x991b1b, 0.45).setStrokeStyle(2, 0xfbbf24, 0.8).setDepth(1);
-      this.add.rectangle(TILE_SIZE * 6.5, TILE_SIZE * 9.5, TILE_SIZE * 5, TILE_SIZE * 3.5, 0x7f1d1d, 0.25).setStrokeStyle(1, 0xfbbf24, 0.45).setDepth(1);
-      this.add.rectangle(TILE_SIZE * 18.5, TILE_SIZE * 9.5, TILE_SIZE * 5, TILE_SIZE * 3.5, 0x7f1d1d, 0.25).setStrokeStyle(1, 0xfbbf24, 0.45).setDepth(1);
+      for (const x of [6.5, 18.5]) {
+        for (const y of [7, 11]) {
+          this.add.rectangle(TILE_SIZE * x, TILE_SIZE * y, TILE_SIZE * 5.2, TILE_SIZE * 3.5, 0x7f1d1d, 0.22)
+            .setStrokeStyle(1, 0xfbbf24, 0.55).setDepth(1);
+        }
+      }
+      for (const x of [3, 6, 9, 17, 20, 23]) {
+        this.add.image(TILE_SIZE * (x + 0.5), TILE_SIZE * 3.2, "fx_glow")
+          .setTint(0xfbbf24).setScale(1.5).setAlpha(0.15)
+          .setBlendMode(Phaser.BlendModes.ADD).setDepth(1.9);
+      }
     } else if (bp.theme === "lounge") {
       // Sports, Music & Culture Lounge — 6 distinct themed zone carpets!
       const zones: [number, number, number, number, number, number][] = [

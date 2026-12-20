@@ -29,12 +29,22 @@ const TOPICS = [
   "Freelance Build",
   "System Architecture",
   "Just Saying Hi",
+  "Other",
 ] as const;
+
+const MESSAGE_PLACEHOLDERS: Record<(typeof TOPICS)[number], string> = {
+  "AI Consulting": "Tell me about your AI goals or challenges...",
+  "Freelance Build": "Describe what you want to build and your timeline...",
+  "System Architecture": "Share your architecture questions or system requirements...",
+  "Just Saying Hi": "Say hello or tell me what brought you here...",
+  Other: "Tell me a little more about your reason for reaching out...",
+};
 
 export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [topic, setTopic] = useState<(typeof TOPICS)[number]>("AI Consulting");
+  const [customTopic, setCustomTopic] = useState("");
   const [message, setMessage] = useState("");
   const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "fallback" | "error">("idle");
@@ -68,7 +78,7 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
     const payload: ContactPayload = {
       name: name.trim(),
       email: email.trim(),
-      topic,
+      topic: topic === "Other" ? customTopic.trim() : topic,
       message: message.trim(),
     };
 
@@ -117,6 +127,8 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
       setName("");
       setEmail("");
       setMessage("");
+      setCustomTopic("");
+      setTopic("AI Consulting");
       setFieldErrors({});
     } catch {
       setStatus("error");
@@ -126,7 +138,7 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
 
   const mailtoFallbackHref = buildMailtoHref(
     PROFILE.email,
-    lastPayload ?? { name: name.trim() || "Visitor", email: email.trim(), topic, message: message.trim() }
+    lastPayload ?? { name: name.trim() || "Visitor", email: email.trim(), topic: topic === "Other" ? customTopic.trim() : topic, message: message.trim() }
   );
 
   return (
@@ -258,10 +270,11 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
           <label className="text-[11px] font-medium opacity-80 block">What is this about?</label>
           <div className="flex flex-wrap gap-1.5">
             {TOPICS.map((t) => (
+              <span key={t} className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <button
-                key={t}
                 type="button"
-                onClick={() => setTopic(t)}
+                aria-pressed={topic === t}
+                onClick={() => { setTopic(t); clearFieldError("topic"); }}
                 className={`px-2.5 py-1 rounded-full text-[11px] border transition cursor-pointer ${
                   topic === t
                     ? "bg-amber-500 text-stone-950 border-amber-600 font-semibold"
@@ -270,8 +283,24 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
               >
                 {t}
               </button>
+              {t === "Other" && topic === "Other" && (
+                <input
+                  id="contact-topic"
+                  value={customTopic}
+                  maxLength={120}
+                  onChange={(e) => { setCustomTopic(e.target.value); clearFieldError("topic"); }}
+                  placeholder="Your reason"
+                  aria-label="Your reason"
+                  aria-invalid={Boolean(fieldErrors.topic)}
+                  aria-describedby={fieldErrors.topic ? "contact-topic-error" : undefined}
+                  style={{ width: "8rem", minWidth: "8rem", flex: "0 0 8rem" }}
+                  className="rounded-full border border-stone-400/40 dark:border-slate-700 bg-white/85 dark:bg-slate-950/90 px-2.5 py-1 text-[11px] focus:border-amber-500"
+                />
+              )}
+              </span>
             ))}
           </div>
+          {topic === "Other" && fieldErrors.topic && <p id="contact-topic-error" className="text-[11px] text-rose-600">{fieldErrors.topic}</p>}
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3">
@@ -350,7 +379,7 @@ export default function ContactSection({ onOpenCv }: { onOpenCv?: () => void }) 
             }}
             aria-invalid={Boolean(fieldErrors.message)}
             aria-describedby={fieldErrors.message ? "contact-msg-error" : undefined}
-            placeholder="Tell me about the project, scope, or timeline..."
+            placeholder={MESSAGE_PLACEHOLDERS[topic]}
             className={`w-full rounded-lg border bg-white/85 dark:bg-slate-950/90 text-stone-900 dark:text-slate-100 placeholder:text-stone-400 dark:placeholder:text-slate-400 px-3 py-2 text-xs outline-none focus:border-amber-500 resize-y ${
               fieldErrors.message
                 ? "border-rose-500"

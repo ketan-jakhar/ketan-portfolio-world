@@ -29,10 +29,14 @@ import {
   type ZoneId,
 } from "@/data/portfolio";
 import { useGameStore } from "@/store/useGameStore";
+import ResumeDocument from "@/components/sections/ResumeDocument";
 import AboutSection from "@/components/sections/AboutSection";
 import ProjectsSection from "@/components/sections/ProjectsSection";
 import HobbiesSection from "@/components/sections/HobbiesSection";
 import ContactSection from "@/components/sections/ContactSection";
+import ExperiencePeriod from "@/components/ui/ExperiencePeriod";
+import CompanyLogo from "@/components/ui/CompanyLogo";
+import { isEditableTarget } from "@/lib/input";
 import { SkillChip } from "@/components/ui/SkillLogo";
 import RagSimulator from "@/components/modals/demos/RagSimulator";
 import CqrsRace from "@/components/modals/demos/CqrsRace";
@@ -238,7 +242,7 @@ function ZoneContent({ zoneId }: { zoneId: ZoneId }) {
 function EducationCard() {
   return (
     <div className="space-y-3">
-      {[...PROFILE.educationHistory].reverse().map((item, idx) => (
+      {PROFILE.educationHistory.map((item, idx) => (
         <div
           key={item.id}
           className={`rounded-xl border p-4 space-y-1 ${
@@ -283,7 +287,9 @@ function ExperienceCard({
   return (
     <div className="space-y-3 rounded-xl border border-stone-400/25 dark:border-slate-700 bg-white/40 dark:bg-slate-900/45 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--hud-divider)]">
-        <div>
+        <div className="flex items-center gap-3">
+          <CompanyLogo company={exp.company} />
+          <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-lg font-bold">{exp.company}</span>
             <span
@@ -301,10 +307,9 @@ function ExperienceCard({
               {exp.subtitle}
             </p>
           )}
+          </div>
         </div>
-        <span className="font-mono-code text-xs px-2 py-1 rounded bg-stone-500/10 dark:bg-slate-800 border border-stone-500/20">
-          {exp.period}
-        </span>
+        <ExperiencePeriod period={exp.period} chips />
       </div>
 
       <div className="space-y-1.5">
@@ -367,90 +372,18 @@ function ExperienceCard({
 
 function ClassicCVContent() {
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--hud-divider)]">
-        <div>
-          <h2 className="text-2xl font-bold">{PROFILE.name}</h2>
-          <p className="text-sm font-medium text-amber-700 dark:text-amber-300">
-            {PROFILE.title} · {PROFILE.hometown}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono-code opacity-85">
-            <a href={`mailto:${PROFILE.email}`} className="hover:underline">{PROFILE.email}</a>
-            <a href={PROFILE.phoneHref} className="hover:underline">{PROFILE.phone}</a>
-            <a href={PROFILE.github} target="_blank" rel="noopener noreferrer" className="hover:underline">{PROFILE.githubHandle}</a>
-            <a href={PROFILE.linkedin} target="_blank" rel="noopener noreferrer" className="hover:underline">LinkedIn</a>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-pixel text-[9px] flex items-center gap-1.5 cursor-pointer print:hidden"
+    <div className="space-y-4">
+      <div className="no-print flex justify-end">
+        <Link
+          href="/resume?print=1"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white"
         >
-          <Printer className="w-3.5 h-3.5" />
-          PRINT / SAVE PDF
-        </button>
+          <Printer size={15} aria-hidden /> Print / Save PDF
+        </Link>
       </div>
-
-      <section className="space-y-1.5">
-        <h3 className="font-pixel text-[10px] gta-title">PROFESSIONAL SUMMARY</h3>
-        <p className="text-xs sm:text-sm leading-relaxed opacity-90">{PROFILE.summary}</p>
-      </section>
-
-      <section className="space-y-3">
-        <h3 className="font-pixel text-[10px] gta-title">EXPERIENCE</h3>
-        {(["sephora", "dashclicks", "resourceplan", "zeltalabs", "demons"] as const).map((k) => {
-          const e = EXPERIENCE[k];
-          return (
-            <div
-              key={k}
-              className="rounded-lg border border-stone-400/30 dark:border-slate-700 p-3.5 space-y-1.5"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div>
-                  <span className="font-bold text-sm">{e.role}</span>
-                  <span className="opacity-70 text-xs"> · {e.company}</span>
-                </div>
-                <span className="font-mono-code text-[11px] opacity-75">{e.period}</span>
-              </div>
-              <p className="text-[11px] opacity-75">{e.location}</p>
-              <ul className="list-disc pl-4 space-y-1 text-xs leading-relaxed opacity-90">
-                {e.highlights.map((h, i) => (
-                  <li key={i}>
-                    {h.label && <strong>{h.label}: </strong>}
-                    {h.text}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </section>
-
-      <section className="space-y-2.5">
-        <h3 className="font-pixel text-[10px] gta-title">SKILLS</h3>
-        <div className="space-y-2.5">
-          {SKILL_CATEGORIES.map((c) => (
-            <div key={c.id} className="space-y-1">
-              <div className="text-[11px] font-semibold" style={{ color: c.color }}>
-                {c.label}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {c.items.map((item) => (
-                  <SkillChip key={item} name={item} accent={c.color} size="xs" />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-1">
-        <h3 className="font-pixel text-[10px] gta-title">EDUCATION</h3>
-        <p className="text-xs sm:text-sm">
-          <strong>{PROFILE.education.degree}</strong> — {PROFILE.education.institution},{" "}
-          {PROFILE.education.location} ({PROFILE.education.period})
-        </p>
-      </section>
+      <ResumeDocument />
     </div>
   );
 }
@@ -465,14 +398,12 @@ export default function ModalManager() {
   // Global keyboard shortcuts (M map, C cv, Esc close)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const inInput =
-        target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+      if (isEditableTarget(e.target)) return;
       if (e.key === "Escape") {
         closeModal();
         return;
       }
-      if (inInput) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key.toLowerCase() === "m") {
         openModal(modal?.type === "map" ? null : { type: "map" });
       } else if (e.key.toLowerCase() === "c") {
@@ -575,7 +506,7 @@ export default function ModalManager() {
 
   if (modal.type === "education") {
     return (
-      <ModalFrame title="EDUCATION" subtitle="Hind Zinc School · Shiv Jyoti Kota · LNMIIT Jaipur" accent="#ef4444" onClose={closeModal}>
+      <ModalFrame title="EDUCATION" subtitle={PROFILE.education.institution} accent="#ef4444" onClose={closeModal}>
         <EducationCard />
       </ModalFrame>
     );
@@ -647,7 +578,7 @@ export default function ModalManager() {
     return (
       <ModalFrame
         title="HOBBIES & FUN FACTS"
-        subtitle="Life beyond terminals & microservices"
+        subtitle="Music, travel, movies and games"
         accent="#f97316"
         pageHref="/hobbies"
         onClose={closeModal}

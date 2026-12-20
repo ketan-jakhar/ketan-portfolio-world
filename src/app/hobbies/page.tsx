@@ -4,9 +4,9 @@ import HobbiesSection from "@/components/sections/HobbiesSection";
 import { buildBreadcrumbData, buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Hobbies & Fun Facts",
+  title: "Hobbies",
   description:
-    "Beyond engineering — Ketan Jakhar's interests, Chittorgarh roots, travel, games, reading, and casual arcade mini-games.",
+    "Ketan Jakhar's interests include music, cricket, mountain travel, movies, anime, PlayStation, and arcade games.",
   path: "/hobbies",
   keywords: ["Chittorgarh", "Hobbies", "Fun Facts", "Arcade Games"],
 });

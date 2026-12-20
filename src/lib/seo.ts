@@ -112,7 +112,6 @@ export function buildStructuredData() {
         "@type": "Person",
         "@id": personId,
         name: PROFILE.name,
-        alternateName: PROFILE.worldName,
         url: SITE_URL,
         image: OG_IMAGE_URL,
         jobTitle: "Fullstack AI Engineer",

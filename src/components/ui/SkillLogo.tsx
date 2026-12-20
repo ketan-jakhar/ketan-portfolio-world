@@ -181,9 +181,9 @@ const LOGO_MAP: Record<string, LogoSpec> = {
       </Svg>
     ),
   },
-  "phaser 3": {
+  phaser: {
     color: "#ec4899",
-    glyph: <Zap className="w-3.5 h-3.5 text-pink-500 shrink-0" />,
+    glyph: <img src="/technology-logos/phaser.png" alt="" className="w-3.5 h-3.5 object-contain shrink-0" />,
   },
   zustand: {
     color: "#a855f7",
@@ -330,6 +330,10 @@ const LOGO_MAP: Record<string, LogoSpec> = {
     ),
   },
   sql: { color: "#0284c7", glyph: <Database className="w-3.5 h-3.5 text-sky-500 shrink-0" /> },
+  postgresql: { color: "#336791", glyph: <Database className="w-3.5 h-3.5 text-[#336791] shrink-0" /> },
+  mysql: { color: "#00758f", glyph: <Database className="w-3.5 h-3.5 text-[#00758f] shrink-0" /> },
+  mlflow: { color: "#0194e2", glyph: <Workflow className="w-3.5 h-3.5 text-[#0194e2] shrink-0" /> },
+  langfuse: { color: "#64748b", glyph: <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" /> },
   mongodb: {
     color: "#16a34a",
     glyph: (

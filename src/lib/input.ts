@@ -21,3 +21,27 @@ export function formatActionPrompt(prompt: string, touch: boolean): string {
     .replace(/\bPress E\b/gi, "Tap")
     .replace(/\s*\(BACKSPACE\)/gi, "");
 }
+
+/** Whether keyboard input belongs to an editable control. */
+export function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return !!target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]');
+}
+
+/** Keep game-level window listeners from capturing keys typed into form controls. */
+export function protectEditableKeyboard(onFocus: () => void): () => void {
+  const onKey = (event: KeyboardEvent) => {
+    if (isEditableTarget(event.target)) event.stopPropagation();
+  };
+  const onFocusIn = (event: FocusEvent) => {
+    if (isEditableTarget(event.target)) onFocus();
+  };
+  document.addEventListener("keydown", onKey);
+  document.addEventListener("keyup", onKey);
+  document.addEventListener("focusin", onFocusIn);
+  return () => {
+    document.removeEventListener("keydown", onKey);
+    document.removeEventListener("keyup", onKey);
+    document.removeEventListener("focusin", onFocusIn);
+  };
+}

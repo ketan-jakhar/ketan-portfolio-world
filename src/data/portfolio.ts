@@ -84,6 +84,7 @@ export interface NpcDefinition {
   lines: string[];
   linkedZoneId?: ZoneId;
   facing?: "down" | "up" | "left" | "right";
+  seated?: boolean;
 }
 
 export interface RagPreset {
@@ -98,7 +99,6 @@ export interface RagPreset {
 export const PROFILE = {
   name: "Ketan Jakhar",
   hudName: "Ketan Jakhar",
-  worldName: "Ketan's World",
   title: "Fullstack AI Engineer",
   tagline: "AI builder at heart — strong on backend scale, sharp on design and product.",
   currentCompany: "SEPHORA",
@@ -124,25 +124,25 @@ export const PROFILE = {
   services: [
     {
       title: "Backend & APIs",
-      desc: "Node.js, TypeScript, Python, queues, and cloud.",
+      desc: "Enterprise-scale APIs and event-driven backends for high-traffic applications.",
     },
     {
-      title: "AI & automation",
-      desc: "Internal tools and workflows that save time.",
+      title: "Agentic AI & automation",
+      desc: "AI agents and internal workflows that save time.",
     },
     {
       title: "Frontend & product",
-      desc: "Clean UIs, flows, and design decisions.",
+      desc: "UI/UX design and creative frontend development, from wireframes to polished interfaces.",
     },
     {
       title: "MVPs & advisory",
-      desc: "Fast prototypes and architecture reviews.",
+      desc: "Ship MVPs fast, with practical architecture reviews.",
     },
   ],
   achievements: [
     "Built Sephora's catalog, CMS, and internal Jira automation workflows.",
-    "Scaled UnTrade's backend to 28K+ users and $4M+ in managed assets.",
-    "Led backend & cloud at ResourcePlan, powering 65K+ contacts.",
+    "Built UnTrade's backend from scratch and scaled it to 28K+ users and $4M+ in managed assets.",
+    "Led backend and DevOps at ResourcePlan, powering 65K+ contacts.",
     "Automated ops and billing workflows at DashClicks and ResourcePlan.",
   ],
   philosophy: [
@@ -173,7 +173,7 @@ export const PROFILE = {
     { value: "Internal bots", label: "CATALOG & JIRA WORKFLOWS", company: "SEPHORA (Now)" },
     { value: "100K+", label: "DOCS GENERATED", company: "DashClicks" },
     { value: "95%", label: "RETRIEVAL ACCURACY", company: "DashClicks" },
-    { value: "80%", label: "TIME SAVED", company: "EngagexAI · ResourcePlan" },
+    { value: "~80%", label: "PROCESSING EFFICIENCY GAIN", company: "EngagexAI · ResourcePlan" },
     { value: "65K+", label: "CONTACTS HANDLED", company: "CapitalxAI · ResourcePlan" },
     { value: "$4M+", label: "ASSETS MANAGED", company: "UnTrade · ZeltaLabs" },
     { value: "600x", label: "KAFKA THROUGHPUT", company: "UnTrade · ZeltaLabs" },
@@ -193,30 +193,30 @@ export const PROFILE = {
   },
   educationHistory: [
     {
-      id: "hind-zinc",
-      level: "Class 10",
-      institution: "Hind Zinc School",
-      location: "Chittorgarh, Rajasthan",
-      note: "Secondary education foundation.",
+      id: "lnmiit",
+      level: "B.Tech in Computer and Communication Engineering (2019 – 2023)",
+      institution: "The LNM Institute of Information Technology",
+      location: "Jaipur, Rajasthan",
+      note: "Computer & Communication Engineering; started shipping APIs in 2021.",
     },
     {
       id: "shiv-jyoti",
       level: "Class 12",
       institution: "Shiv Jyoti Senior Secondary School",
       location: "Kota, Rajasthan",
-      note: "Senior secondary science & math.",
+      note: "",
     },
     {
-      id: "lnmiit",
-      level: "B.Tech CCE (2019 – 2023)",
-      institution: "The LNM Institute of Information Technology (LNMIIT)",
-      location: "Jaipur, Rajasthan",
-      note: "Computer & Communication Engineering; started shipping APIs in 2021.",
+      id: "hind-zinc",
+      level: "Class 10",
+      institution: "Hind Zinc School",
+      location: "Chittorgarh, Rajasthan",
+      note: "",
     },
   ],
   funFacts: [
     "Based in Chittorgarh, Rajasthan",
-    "Graduated in CCE from LNMIIT (2023)",
+    "Graduated in Computer and Communication Engineering from LNMIIT (2023)",
     "Worked across e-commerce, SaaS, fintech, media, and Web3",
     "This map and its sprites are drawn directly in code",
   ],
@@ -231,7 +231,7 @@ export const SIDE_PROJECTS: SideProject[] = [
     description: "A browsable portfolio you can walk through on desktop or mobile, with classic pages alongside the map.",
     status: "LIVE",
     category: "Full-Stack",
-    tech: ["Next.js", "TypeScript", "Phaser 3", "Zustand", "Tailwind CSS"],
+    tech: ["Next.js", "TypeScript", "Phaser", "Zustand", "Tailwind CSS"],
     link: "https://github.com/ketan-jakhar",
     highlight: "Drawn in code with no image bundles",
   },
@@ -276,42 +276,42 @@ export const HOBBIES: HobbyItem[] = [
     id: "music",
     title: "Music",
     emoji: "🎧",
-    description: "Mostly Hip-Hop, Rock, and Indie on repeat.",
+    description: "My rotation moves from J. Cole to Pink Floyd and Green Day, with Aditya Rikhari in the mix.",
     tag: "Hip-Hop · Rock · Indie",
   },
   {
     id: "cricket",
     title: "Cricket",
     emoji: "🏏",
-    description: "Played cricket growing up and still follow matches closely.",
+    description: "I played cricket at state level growing up and still follow the game closely.",
     tag: "Sports",
   },
   {
     id: "chai",
     title: "Masala chai",
     emoji: "☕",
-    description: "Ginger-cardamom chai while sketching ideas or reviewing PRs.",
+    description: "Ginger and cardamom in a strong cup of chai, usually while sketching out an idea.",
     tag: "Daily",
   },
   {
     id: "mountains",
-    title: "Travel & mountains",
+    title: "Travel",
     emoji: "⛰️",
-    description: "Road trips, quiet hills, and getting away from screens.",
+    description: "Mountain road trips are my favorite escape, especially when the route leads to quieter trails.",
     tag: "Travel",
   },
   {
     id: "playstation",
     title: "PlayStation gaming",
     emoji: "🎮",
-    description: "Story-driven console games and classic arcade favorites.",
+    description: "I enjoy story-driven games on PlayStation. GTA VI is high on my list.",
     tag: "PlayStation",
   },
   {
     id: "movies-anime",
-    title: "Anime & sci-fi",
+    title: "Movies & anime",
     emoji: "🎬",
-    description: "Big fan of sharp anime series and mind-bending sci-fi films.",
+    description: "One Piece is my favorite anime and Project X my go-to comedy. Sci-fi and horror round out my watchlist.",
     tag: "Movies",
   },
 ];
@@ -458,7 +458,7 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     shortLabel: "STACK",
     color: "#38bdf8",
     icon: "Layers",
-    items: ["React.js", "Node.js", "Deno", "Express.js", "Nest.js", "FastAPI", "Hono"],
+    items: ["React.js", "Next.js", "Node.js", "Deno", "Express.js", "Nest.js", "FastAPI", "Hono"],
   },
   {
     id: "ai-arch",
@@ -471,11 +471,9 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
       "Autonomous Agents",
       "Multi-node AI Pipelines",
       "Context Engineering",
-      "Semantic Search",
       "MCP",
       "LLM-Grounded Validation",
       "Memory Management",
-      "Human-in-the-loop",
     ],
   },
   {
@@ -492,7 +490,7 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     shortLabel: "TOOLS",
     color: "#f472b6",
     icon: "Sparkles",
-    items: ["GitHub Copilot", "Claude Code", "Google AntiGravity", "Agent Skills"],
+    items: ["GitHub Copilot", "Claude Code", "Google AntiGravity", "Agent Skills", "MLflow", "Langfuse"],
   },
   {
     id: "db",
@@ -500,7 +498,7 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     shortLabel: "DATA",
     color: "#34d399",
     icon: "Database",
-    items: ["Elasticsearch", "Redis", "SQL", "MongoDB", "Qdrant", "Pinecone"],
+    items: ["PostgreSQL", "MySQL", "SQL", "Elasticsearch", "Redis", "MongoDB", "Qdrant", "Pinecone"],
   },
   {
     id: "devops",
@@ -532,6 +530,11 @@ export const MAP_COLS = 64;
 export const MAP_ROWS = 48;
 export const TILE_SIZE = 16;
 export const TILE_SCALE = 3;
+
+export const FEATURED_SKILLS = [
+  "TypeScript", "Python", "Node.js", "React.js", "Next.js", "FastAPI",
+  "LangGraph", "PostgreSQL", "Apache Kafka", "Docker", "AWS", "Kubernetes",
+];
 
 export const ZONES: ZoneDefinition[] = [
   {
@@ -606,7 +609,7 @@ export const ZONES: ZoneDefinition[] = [
     id: "arcade",
     shortName: "Arcade",
     title: "Arcade",
-    subtitle: "Snake, Brick Breaker & Memory Match",
+    subtitle: "Snake, Memory Match, Space Shooter, Flapper & Platformer",
     kind: "hub",
     hotkey: "4",
     accent: "#ec4899",
@@ -623,7 +626,7 @@ export const ZONES: ZoneDefinition[] = [
     id: "education",
     shortName: "Education",
     title: "Education",
-    subtitle: "B.Tech CCE · LNMIIT (2019–2023)",
+    subtitle: "B.Tech Computer and Communication Engineering · LNMIIT (2019–2023)",
     kind: "education",
     hotkey: "5",
     accent: "#ef4444",

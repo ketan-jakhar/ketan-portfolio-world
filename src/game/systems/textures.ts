@@ -387,6 +387,11 @@ export const NPC_SPRITE_BY_ID: Record<string, string> = {
   "lib-reader-1": "npc_human_0",
   "lib-reader-2": "npc_human_4",
   "lib-reader-3": "npc_designer",
+  "lib-librarian": "npc_receptionist",
+  ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [
+    `lib-student-${i + 1}`,
+    ["npc_human_0", "npc_human_3", "npc_human_4", "npc_designer", "npc_dev", "npc_human_2"][i % 6],
+  ])),
   "chai-host-inside": "npc_human_4",
   "contact-concierge": "npc_barista",
   "contact-barista": "npc_barista",
@@ -452,6 +457,10 @@ const INTERIOR_TEXTURE_KEYS = [
   "int_cafe_counter",
   "int_school_board",
   "int_book_table",
+  "int_library_shelf",
+  "int_library_low_shelf",
+  ...["npc_human_0", "npc_human_1", "npc_human_2", "npc_human_3", "npc_human_4", "npc_dev", "npc_designer"]
+    .flatMap(base => ["down", "up", "left", "right"].map(dir => `${base}_seated_${dir}`)),
   // Lazy-loaded indoor NPC sprite sets (4 directions x 2 frames)
   ...[
     "npc_barista",
@@ -1274,6 +1283,10 @@ export function ensureInteriorTextures(scene: Phaser.Scene) {
   // Oval Executive Conference Roundtable (center speakerphone puck, laptops, water pitcher & glasses)
   {
     const [c, ctx] = makeCanvas(48, 28);
+    shadowEllipse(ctx, 24, 24, 22, 3.2, 0.28);
+    [8, 23, 38].forEach((cx) => rrect(ctx, cx - 2, 2.2, 4.6, 4.8, 1.2, "#451a03"));
+    rrect(ctx, 6, 17, 2.5, 7, 0.6, "#3b1c0a");
+    rrect(ctx, 39, 17, 2.5, 7, 0.6, "#3b1c0a");
     shadowEllipse(ctx, 24, 23.8, 21.5, 4.0, 0.3);
     // Back ergonomic chairs
     [9, 21.5, 34].forEach((cx) => {
@@ -1675,24 +1688,82 @@ export function ensureInteriorTextures(scene: Phaser.Scene) {
     register(scene, "int_school_board", c);
   }
 
+  // Tall reference cases and low browsing shelves.
+  for (const low of [false, true]) {
+    const w = low ? 26 : 30;
+    const h = low ? 19 : 31;
+    const [c, ctx] = makeCanvas(w, h);
+    shadowEllipse(ctx, w / 2, h - 3, w * 0.46, 2.5, 0.25);
+    rrect(ctx, 1, 1, w - 2, h - 4, 1.8, "#542b19");
+    rrect(ctx, 3, 3, w - 6, h - 8, 1, "#30201b");
+    const colors = ["#b45309", "#0f766e", "#9f1239", "#4338ca", "#ca8a04", "#2563eb"];
+    const rows = low ? 2 : 4;
+    const rowHeight = low ? 5.5 : 6;
+    for (let row = 0; row < rows; row++) {
+      const y = 4 + row * rowHeight;
+      for (let x = 4, i = 0; x < w - 6; x += 3.4, i++) {
+        const height = rowHeight - 1.5 - ((i + row) % 3) * 0.45;
+        rrect(ctx, x, y + rowHeight - 1 - height, 2.5, height, 0.4, colors[(i * 3 + row + i) % colors.length]);
+        ctx.fillStyle = "#fef3c7";
+        ctx.fillRect(x + 0.4, y + rowHeight - 2.5, 1.7, 0.5);
+      }
+      rrect(ctx, 2.5, y + rowHeight - 1, w - 5, 1.2, 0.4, "#a16238");
+    }
+    rrect(ctx, 0.5, 1, w - 1, 2, 1, "#b77942");
+    register(scene, low ? "int_library_low_shelf" : "int_library_shelf", c);
+  }
+
   // Library Study Table (open books, green banker's lamp & chairs)
   {
-    const [c, ctx] = makeCanvas(40, 24);
-    shadowEllipse(ctx, 20, 20.5, 18, 3.2, 0.28);
-    [7, 20, 31].forEach((cx) => rrect(ctx, cx - 2, 2.2, 4.6, 4.8, 1.2, "#451a03"));
-    rrect(ctx, 5, 14, 2.2, 6, 0.6, "#3b1c0a");
-    rrect(ctx, 32.8, 14, 2.2, 6, 0.6, "#3b1c0a");
-    rrect(ctx, 2.5, 5.8, 35, 10, 2, "#8b4513");
-    strokeRRect(ctx, 2.5, 5.8, 35, 10, 2, "#3b1c0a", 0.8);
-    // Open books
-    rrect(ctx, 6.5, 8.2, 6.5, 4.2, 0.5, "#f8fafc");
-    ctx.fillStyle = "#cbd5e1"; ctx.fillRect(9.5, 8.2, 0.6, 4.2);
-    rrect(ctx, 26, 8.2, 6.5, 4.2, 0.5, "#fef3c7");
-    ctx.fillStyle = "#cbd5e1"; ctx.fillRect(29, 8.2, 0.6, 4.2);
-    // Classic green library banker's lamp
-    rrect(ctx, 17.5, 7.6, 5, 3, 1.2, "#10b981");
-    ctx.fillStyle = "#fef08a"; ctx.fillRect(18.6, 10.6, 2.8, 1.4);
+    const [c, ctx] = makeCanvas(48, 28);
+    rrect(ctx, 3, 7, 42, 13, 2, "#573018");
+    rrect(ctx, 4, 7.5, 40, 10, 1.5, "#a86535");
+    for (const x of [7, 19, 31]) {
+      rrect(ctx, x, 10, 8, 5, 0.6, "#fef3c7");
+      ctx.fillStyle = "#b9a787";
+      ctx.fillRect(x + 3.8, 10, 0.6, 5);
+    }
+    for (const x of [14, 36]) {
+      rrect(ctx, x, 8, 4, 2.5, 1, "#059669");
+      rrect(ctx, x + 1.2, 10.5, 1.5, 2, 0.4, "#eab308");
+    }
     register(scene, "int_book_table", c);
+  }
+
+  // Seated variants retain each character's face and clothing, with a chair,
+  // bent knees and feet drawn in place of the walking animation.
+  for (const base of ["npc_human_0", "npc_human_1", "npc_human_2", "npc_human_3", "npc_human_4", "npc_dev", "npc_designer"]) {
+    for (const dir of ["down", "up", "left", "right"]) {
+      const sourceKey = `${base}_${dir}_0`;
+      if (!scene.textures.exists(sourceKey)) continue;
+      const source = scene.textures.get(sourceKey).getSourceImage() as CanvasImageSource;
+      const [c, ctx] = makeCanvas(18, 24);
+      shadowEllipse(ctx, 9, 22, 8, 2, 0.25);
+      rrect(ctx, 2.5, 11, 13, 9, 2, "#70452e");
+      rrect(ctx, 3.5, 12, 11, 5, 1.5, "#b77945");
+      rrect(ctx, 4, 18, 2, 5, 0.6, "#55331f");
+      rrect(ctx, 12, 18, 2, 5, 0.6, "#55331f");
+      if (dir === "left" || dir === "right") {
+        ctx.save();
+        if (dir === "left") { ctx.translate(18, 0); ctx.scale(-1, 1); }
+        rrect(ctx, 7, 17, 7, 3, 1, "#27364a");
+        rrect(ctx, 11, 18, 3, 4, 1, "#27364a");
+        rrect(ctx, 11, 21, 5, 2, 0.8, "#e2e8f0");
+        ctx.restore();
+      } else {
+        for (const x of [5, 10]) {
+          rrect(ctx, x, 17, 3.5, 4, 1, "#27364a");
+          rrect(ctx, x - 0.5, 20.5, 4.5, 2.2, 0.8, "#e2e8f0");
+        }
+      }
+      ctx.drawImage(source, 0, 0, 18 * HD_SCALE, 16 * HD_SCALE, 0, 3.5, 18, 16);
+      if (dir === "up") {
+        // Chair back in front of the seated person's lower torso.
+        rrect(ctx, 3.5, 17.5, 11, 3.5, 1.2, "#70452e");
+        rrect(ctx, 4.5, 18, 9, 1, 0.5, "#b77945");
+      }
+      register(scene, `${base}_seated_${dir}`, c);
+    }
   }
 }
 
@@ -2370,6 +2441,20 @@ function generateBuildingTextures(scene: Phaser.Scene) {
     rrect(ctx, 6, 28, w - 12, h - 32, 3, body);
     strokeRRect(ctx, 6, 28, w - 12, h - 32, 3, "#020617", 1);
     rrect(ctx, 4, 27, w - 8, 3.5, 1.5, "#38bdf8");
+    // Skills lab signage and circuit traces.
+    rrect(ctx, 43, 10, 58, 15, 2, "#0f172a");
+    ctx.fillStyle = "#67e8f9";
+    ctx.font = "bold 10px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("SKILLS LAB", w / 2, 17.5);
+    for (const x of [13, w - 25]) {
+      rrect(ctx, x, 12, 12, 9, 1, "#0f172a");
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x + 2, 18); ctx.lineTo(x + 5, 15);
+      ctx.lineTo(x + 9, 17); ctx.stroke();
+    }
 
     // 2 storeys of wide horizontal lab windows
     for (let x = 14; x < w - 24; x += 24) {
@@ -2409,6 +2494,25 @@ function generateBuildingTextures(scene: Phaser.Scene) {
     rrect(ctx, 6, 30, w - 12, h - 34, 3, body);
     strokeRRect(ctx, 6, 30, w - 12, h - 34, 3, "#1e1b4b", 1);
     rrect(ctx, 4, 29, w - 8, 3.5, 1.5, "#6366f1");
+    // Studio marquee with a miniature wireframe logo.
+    rrect(ctx, 9, 11, w - 18, 16, 3, "#312e81");
+    strokeRRect(ctx, 9, 11, w - 18, 16, 3, "#a5b4fc", 1);
+    ctx.fillStyle = "#fce7f3";
+    ctx.font = "bold 10px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PROJECT STUDIO", w / 2 + 5, 19);
+    ctx.strokeStyle = "#f472b6";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(19, 15); ctx.lineTo(15, 19); ctx.lineTo(19, 23);
+    ctx.moveTo(26, 15); ctx.lineTo(30, 19); ctx.lineTo(26, 23); ctx.stroke();
+    // Blueprint grids in the upper gallery windows.
+    for (const x of [14, 102]) {
+      rrect(ctx, x, 38, 24, 16, 1, "#4338ca");
+      ctx.fillStyle = "#a5b4fc";
+      for (let gx = 4; gx < 23; gx += 5) ctx.fillRect(x + gx, 40, 0.6, 12);
+      for (let gy = 4; gy < 15; gy += 4) ctx.fillRect(x + 2, 38 + gy, 20, 0.6);
+    }
 
     // 2 storeys of tall gallery windows
     for (let x = 14; x < w - 22; x += 22) {
@@ -2425,7 +2529,7 @@ function generateBuildingTextures(scene: Phaser.Scene) {
     register(scene, "bldg_dashclicks", c);
   }
 
-  // 4. ARCADE — Vibrant Retro-Modern Neon Hall (152×96)
+  // 4. ARCADE — Neon marquee and playable cabinet displays (152×96)
   {
     const w = 152;
     const h = 96;
@@ -2433,16 +2537,21 @@ function generateBuildingTextures(scene: Phaser.Scene) {
     castShadow(ctx, 8, 12, w - 10, h - 12, 9, 0.24);
     shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.32);
 
-    // Dark indigo roof + glowing marquee crown
-    rrect(ctx, 4, 8, w - 8, 22, 4, "#151238");
-    strokeRRect(ctx, 4, 8, w - 8, 22, 4, "#09071a", 1);
-    rrect(ctx, 20, 12, w - 40, 13, 4, "#0b0518");
-    strokeRRect(ctx, 20, 12, w - 40, 13, 4, "#f472b6", 1.8);
-    // Decorative neon equalizer bars
-    const barCols = ["#ec4899", "#38bdf8", "#facc15", "#34d399", "#a78bfa"];
-    for (let i = 0; i < 9; i++) {
-      const bh = 3 + ((i * 5) % 6);
-      rrect(ctx, 36 + i * 9, 22 - bh, 5, bh, 1, barCols[i % barCols.length]);
+    // Layered neon sign with a pixel joystick and illuminated lettering.
+    rrect(ctx, 4, 7, w - 8, 24, 4, "#151238");
+    strokeRRect(ctx, 4, 7, w - 8, 24, 4, "#09071a", 1);
+    rrect(ctx, 10, 10, w - 20, 17, 4, "#100923");
+    strokeRRect(ctx, 10, 10, w - 20, 17, 4, "#ec4899", 1.5);
+    ctx.fillStyle = "#67e8f9";
+    ctx.font = "bold 11px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("ARCADE", w / 2, 18.5);
+    for (const x of [21, w - 32]) {
+      rrect(ctx, x, 21, 11, 2.5, 1, "#a78bfa");
+      rrect(ctx, x + 4.5, 15, 2, 7, 1, "#c4b5fd");
+      rrect(ctx, x + 2.5, 12, 6, 6, 3, "#f472b6");
+      rrect(ctx, x + 3.5, 12.5, 2, 1.5, 1, "#fce7f3");
     }
 
     // Facade
@@ -2454,14 +2563,39 @@ function generateBuildingTextures(scene: Phaser.Scene) {
       rrect(ctx, x + 5, 30, 5, 7, 0, "#fef3c7");
     }
 
-    // Display windows
-    drawGlassWindow(ctx, 16, 46, 26, 24, "#f0abfc", "#7e22ce", "#0f172a");
-    drawGlassWindow(ctx, w - 42, 46, 26, 24, "#7dd3fc", "#0284c7", "#0f172a");
+    // Arcade cabinets in the front windows, with pixel sprites and controls.
+    for (const [x, screen, accent] of [
+      [13, "#16a5b7", "#f472b6"],
+      [105, "#7044bc", "#38bdf8"],
+    ] as const) {
+      rrect(ctx, x, 41, 34, 38, 2, "#0c1028");
+      strokeRRect(ctx, x, 41, 34, 38, 2, accent, 1);
+      rrect(ctx, x + 3, 44, 28, 4, 1, accent);
+      rrect(ctx, x + 5, 50, 24, 17, 2, screen);
+      rrect(ctx, x + 7, 52, 20, 13, 1, "#10233d");
+      // Space-invader silhouette.
+      const sprite = ["0100010", "0011100", "0111110", "1101011", "1000001"];
+      ctx.fillStyle = "#a7f3d0";
+      sprite.forEach((row, y) => {
+        for (let col = 0; col < row.length; col++) {
+          if (row[col] === "1") ctx.fillRect(x + 11 + col * 1.7, 53 + y * 1.7, 1.7, 1.7);
+        }
+      });
+      rrect(ctx, x + 2, 68, 30, 5, 1, "#49347a");
+      rrect(ctx, x + 7, 65, 2, 5, 1, "#ddd6fe");
+      rrect(ctx, x + 5.5, 64, 5, 4, 2, "#fb7185");
+      rrect(ctx, x + 20, 68, 3, 2.5, 1, "#facc15");
+      rrect(ctx, x + 25, 68, 3, 2.5, 1, "#38bdf8");
+      rrect(ctx, x + 5, 75, 24, 1, 0.5, accent);
+    }
 
     // Entrance doors
     rrect(ctx, w / 2 - 21, h - 28, 42, 24, 3, "#0f0720");
     drawGlassWindow(ctx, w / 2 - 17, h - 24, 15, 20, "#fbcfe8", "#db2777", "#1e1b4b");
     drawGlassWindow(ctx, w / 2 + 2, h - 24, 15, 20, "#fbcfe8", "#db2777", "#1e1b4b");
+    rrect(ctx, w / 2 - 1, h - 17, 2, 7, 1, "#67e8f9");
+    rrect(ctx, 10, 82, 37, 2, 1, "#38bdf8");
+    rrect(ctx, 105, 82, 37, 2, 1, "#ec4899");
 
     register(scene, "bldg_arcade", c);
   }
@@ -2497,6 +2631,18 @@ function generateBuildingTextures(scene: Phaser.Scene) {
     ctx.beginPath();
     ctx.arc(w / 2, 19, 4.6, 0, Math.PI * 2);
     ctx.stroke();
+    // Clock hands on the campus pediment.
+    ctx.strokeStyle = "#fef3c7";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 16);
+    ctx.lineTo(w / 2, 19);
+    ctx.lineTo(w / 2 + 2.5, 20);
+    ctx.stroke();
+    // Brick courses along the roofline.
+    for (let x = 8; x < w - 8; x += 10) {
+      rrect(ctx, x, 26, 6, 1, 0, "#e87969");
+    }
 
     // Warm cream-stone & brick facade
     const body = ctx.createLinearGradient(0, 30, 0, h);
@@ -2519,120 +2665,132 @@ function generateBuildingTextures(scene: Phaser.Scene) {
     rrect(ctx, w / 2 - 13, h - 24, 26, 20, 2, "#7f1d1d");
     drawGlassWindow(ctx, w / 2 - 10, h - 21, 9, 17, "#fde68a", "#92400e", "#450a0a");
     drawGlassWindow(ctx, w / 2 + 1, h - 21, 9, 17, "#fde68a", "#92400e", "#450a0a");
+    // Stone lintel and entrance steps.
+    rrect(ctx, w / 2 - 24, h - 33, 48, 3, 1, "#fff7df");
+    rrect(ctx, w / 2 - 24, h - 5, 48, 2, 1, "#a8a29e");
 
     register(scene, "bldg_lnmiit", c);
   }
 
-  // 6. ABOUT ME — Warm Modern 2-Storey Loft (132×88)
+  // About — a small portfolio gallery with a portrait medallion.
   {
     const w = 132;
     const h = 88;
     const [c, ctx] = makeCanvas(w, h);
-    shadowEllipse(ctx, w / 2, h - 3, w * 0.5, 6.5, 0.28);
-
-    // Slate angled roof
-    const roof = ctx.createLinearGradient(0, 4, 0, 28);
-    roof.addColorStop(0, "#1e3a8a");
-    roof.addColorStop(1, "#0f172a");
-    rrect(ctx, 2, 6, w - 4, 22, 4, roof);
-    rrect(ctx, 20, 12, 24, 7, 1.5, "#38bdf8");
-
-    // Warm sunlit plaster walls
-    const body = ctx.createLinearGradient(0, 28, 0, h);
-    body.addColorStop(0, "#f8fafc");
-    body.addColorStop(1, "#e2e8f0");
-    rrect(ctx, 6, 27, w - 12, h - 31, 3, body);
-    rrect(ctx, 4, 26, w - 8, 3.5, 1.5, "#0284c7");
-
-    // Windows + timber balcony rail
-    drawGlassWindow(ctx, 16, 35, 22, 16, "#bae6fd", "#0284c7", "#334155");
-    drawGlassWindow(ctx, w - 38, 35, 22, 16, "#bae6fd", "#0284c7", "#334155");
-    drawGlassWindow(ctx, 16, 58, 18, 15, "#e0f2fe", "#0369a1", "#334155");
-    drawGlassWindow(ctx, w - 34, 58, 18, 15, "#e0f2fe", "#0369a1", "#334155");
-
-    // Cozy modern timber door & glass porch
-    rrect(ctx, w / 2 - 20, h - 26, 40, 22, 3, "#0c4a6e");
-    drawGlassWindow(ctx, w / 2 - 16, h - 23, 14, 19, "#bae6fd", "#0ea5e9", "#1e293b");
-    drawGlassWindow(ctx, w / 2 + 2, h - 23, 14, 19, "#bae6fd", "#0ea5e9", "#1e293b");
-    rrect(ctx, w / 2 - 23, h - 28, 46, 4, 2, "#38bdf8");
-
+    castShadow(ctx, 8, 10, w - 10, h - 10, 8, 0.22);
+    shadowEllipse(ctx, w / 2 + 3, h - 3, w * 0.5, 6.5, 0.28);
+    const wall = ctx.createLinearGradient(0, 25, 0, h);
+    wall.addColorStop(0, "#e0f2fe");
+    wall.addColorStop(1, "#94b9cf");
+    rrect(ctx, 6, 25, w - 12, h - 29, 3, wall);
+    strokeRRect(ctx, 6, 25, w - 12, h - 29, 3, "#334e70", 1);
+    rrect(ctx, 2, 6, w - 4, 23, 4, "#172b4d");
+    rrect(ctx, 6, 9, w - 12, 16, 3, "#254879");
+    rrect(ctx, 10, 26, w - 20, 2, 1, "#e5b85b");
+    // Architectural trim across the roof.
+    rrect(ctx, 15, 14, w - 30, 2, 1, "#83b9d8");
+    rrect(ctx, 23, 19, w - 46, 1.5, 1, "#527fa4");
+    // Framed gallery windows with small display lights.
+    for (const x of [13, w - 35]) {
+      rrect(ctx, x - 2, 35, 24, 36, 2, "#9b753d");
+      drawGlassWindow(ctx, x, 37, 20, 31, "#bae6fd", "#2878a7", "#253e5c");
+      rrect(ctx, x + 3, 39, 14, 2, 1, "#fef3c7");
+    }
+    // Portrait badge above the entrance.
+    ctx.fillStyle = "#e5b85b";
+    ctx.beginPath(); ctx.arc(w / 2, 36, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#254879";
+    ctx.beginPath(); ctx.arc(w / 2, 36, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#bae6fd";
+    ctx.beginPath(); ctx.arc(w / 2, 34, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(w / 2, 39, 4, Math.PI, 0); ctx.fill();
+    rrect(ctx, w / 2 - 20, h - 27, 40, 23, 3, "#172b4d");
+    drawGlassWindow(ctx, w / 2 - 16, h - 24, 14, 20, "#bae6fd", "#2878a7", "#253e5c");
+    drawGlassWindow(ctx, w / 2 + 2, h - 24, 14, 20, "#bae6fd", "#2878a7", "#253e5c");
+    rrect(ctx, w / 2 - 23, h - 29, 46, 4, 2, "#e5b85b");
     register(scene, "bldg_about", c);
   }
 
-  // 7. HOBBIES — Cozy Garden Lounge & Cafe (144×92)
+  // Hobbies — music, cricket, travel and film displays in a hobby shop.
   {
     const w = 144;
     const h = 92;
     const [c, ctx] = makeCanvas(w, h);
-    shadowEllipse(ctx, w / 2, h - 3, w * 0.5, 7, 0.28);
-
-    // Timber flat roof + string-light trim
-    rrect(ctx, 4, 8, w - 8, 22, 4, "#7c2d12");
-    rrect(ctx, 14, 14, w - 28, 10, 2, "#0f172a");
-    for (let i = 0; i < 8; i++) {
-      const bh = 4 + ((i * 3) % 5);
-      rrect(ctx, 26 + i * 12, 22 - bh, 6, bh, 1, "#fbbf24");
-    }
-
-    // Warm cream stucco walls
-    const body = ctx.createLinearGradient(0, 30, 0, h);
-    body.addColorStop(0, "#fff7ed");
-    body.addColorStop(1, "#fed7aa");
-    rrect(ctx, 6, 30, w - 12, h - 34, 3, body);
-
-    // Striped cafe awning
-    for (let x = 6; x < w - 12; x += 12) {
-      rrect(ctx, x, 30, 6, 8, 0, "#ea580c");
-      rrect(ctx, x + 6, 30, 6, 8, 0, "#ffffff");
-    }
-
-    // Warm glowing cafe windows
-    drawGlassWindow(ctx, 14, 46, 22, 20, "#fef08a", "#d97706", "#7c2d12");
-    drawGlassWindow(ctx, w - 36, 46, 22, 20, "#fef08a", "#d97706", "#7c2d12");
-
-    // Timber double doorway
-    rrect(ctx, w / 2 - 20, h - 28, 40, 24, 3, "#451a03");
-    rrect(ctx, w / 2 - 17, h - 25, 15, 21, 1.5, "#b45309");
-    rrect(ctx, w / 2 + 2, h - 25, 15, 21, 1.5, "#b45309");
-    rrect(ctx, w / 2 - 24, h - 30, 48, 4, 2, "#f97316");
-
+    castShadow(ctx, 8, 10, w - 10, h - 10, 8, 0.22);
+    shadowEllipse(ctx, w / 2 + 3, h - 3, w * 0.5, 7, 0.28);
+    const wall = ctx.createLinearGradient(0, 28, 0, h);
+    wall.addColorStop(0, "#fef3c7");
+    wall.addColorStop(1, "#dca77a");
+    rrect(ctx, 6, 28, w - 12, h - 32, 3, wall);
+    strokeRRect(ctx, 6, 28, w - 12, h - 32, 3, "#713f32", 1);
+    rrect(ctx, 3, 7, w - 6, 24, 4, "#713f32");
+    rrect(ctx, 9, 10, w - 18, 17, 3, "#352442");
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 11px monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("HOBBIES", w / 2, 18);
+    // Record and cricket bat in the left display.
+    rrect(ctx, 13, 36, 34, 32, 2, "#713f32");
+    rrect(ctx, 15, 38, 30, 28, 1, "#513b63");
+    ctx.fillStyle = "#151827";
+    ctx.beginPath(); ctx.arc(25, 50, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f472b6";
+    ctx.beginPath(); ctx.arc(25, 50, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(37, 51); ctx.rotate(0.3);
+    rrect(ctx, -1, -10, 2, 10, 1, "#d97706");
+    rrect(ctx, -2.5, -1, 5, 13, 1, "#fbbf24"); ctx.restore();
+    // Mountain and cinema poster in the right display.
+    rrect(ctx, w - 47, 36, 34, 32, 2, "#713f32");
+    rrect(ctx, w - 45, 38, 30, 28, 1, "#155e75");
+    ctx.fillStyle = "#a5f3fc";
+    ctx.beginPath(); ctx.moveTo(w - 44, 62); ctx.lineTo(w - 33, 44);
+    ctx.lineTo(w - 24, 57); ctx.lineTo(w - 20, 50); ctx.lineTo(w - 15, 62);
+    ctx.closePath(); ctx.fill();
+    rrect(ctx, w / 2 - 19, h - 29, 38, 25, 3, "#713f32");
+    drawGlassWindow(ctx, w / 2 - 15, h - 25, 13, 21, "#fde68a", "#b45309", "#57332b");
+    drawGlassWindow(ctx, w / 2 + 2, h - 25, 13, 21, "#fde68a", "#b45309", "#57332b");
+    rrect(ctx, w / 2 - 22, h - 31, 44, 4, 2, "#db2777");
     register(scene, "bldg_resourceplan", c);
   }
 
-  // 8. CONTACT — Bright Modern Waterfront Concierge Pavilion (144×82)
+  // Contact — a neighborhood café with a mail counter.
   {
     const w = 144;
     const h = 82;
     const [c, ctx] = makeCanvas(w, h);
-    castShadow(ctx, 8, 10, w - 10, h - 10, 9, 0.22);
-    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 7.5, 0.3);
-
-    // Sleek emerald-glass roof canopy
-    rrect(ctx, 4, 6, w - 8, 20, 4, "#064e3b");
-    strokeRRect(ctx, 4, 6, w - 8, 20, 4, "#022c22", 1);
-    rrect(ctx, 8, 10, w - 16, 12, 2, "#059669");
-    rrect(ctx, 20, 13, w - 40, 6, 2, "#34d399");
-
-    // Bright glass-and-limestone pavilion body
-    const body = ctx.createLinearGradient(0, 26, w, h);
-    body.addColorStop(0, "#ecfdf5");
-    body.addColorStop(0.55, "#d1fae5");
-    body.addColorStop(1, "#a7f3d0");
-    rrect(ctx, 6, 26, w - 12, h - 30, 3, body);
-    strokeRRect(ctx, 6, 26, w - 12, h - 30, 3, "#064e3b", 1);
-    rrect(ctx, 4, 25, w - 8, 3, 1.5, "#10b981");
-
-    // Panoramic glass bays
-    drawGlassWindow(ctx, 14, 35, 32, 26, "#a7f3d0", "#059669", "#064e3b");
-    drawGlassWindow(ctx, w - 46, 35, 32, 26, "#a7f3d0", "#059669", "#064e3b");
-
-    // Front entry (facing north toward plaza!)
-    rrect(ctx, w / 2 - 20, 34, 40, 28, 3, "#064e3b");
-    drawGlassWindow(ctx, w / 2 - 16, 38, 14, 22, "#fef08a", "#10b981", "#022c22");
-    drawGlassWindow(ctx, w / 2 + 2, 38, 14, 22, "#fef08a", "#10b981", "#022c22");
-
+    castShadow(ctx, 8, 10, w - 10, h - 10, 8, 0.22);
+    shadowEllipse(ctx, w / 2 + 3, h - 3, w * 0.5, 7, 0.28);
+    const wall = ctx.createLinearGradient(0, 24, 0, h);
+    wall.addColorStop(0, "#fff1d6");
+    wall.addColorStop(1, "#e8b78d");
+    rrect(ctx, 6, 24, w - 12, h - 28, 3, wall);
+    strokeRRect(ctx, 6, 24, w - 12, h - 28, 3, "#75452d", 1);
+    rrect(ctx, 3, 5, w - 6, 22, 4, "#14532d");
+    rrect(ctx, 8, 8, w - 16, 15, 3, "#216044");
+    ctx.fillStyle = "#fef3c7";
+    ctx.font = "bold 10px monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("CONTACT CAFÉ", w / 2 + 3, 16);
+    // Envelope badge and striped café awning.
+    rrect(ctx, 13, 11, 11, 8, 1, "#fbbf24");
+    ctx.strokeStyle = "#14532d"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(14, 12); ctx.lineTo(18.5, 16); ctx.lineTo(23, 12); ctx.stroke();
+    for (let x = 6, i = 0; x < w - 6; x += 6, i++) {
+      rrect(ctx, x, 26, 6, 7, 0, i % 2 ? "#fff7ed" : "#15803d");
+    }
+    rrect(ctx, 5, 32, w - 10, 2, 1, "#75452d");
+    drawGlassWindow(ctx, 13, 39, 32, 23, "#fde68a", "#b45309", "#75452d");
+    drawGlassWindow(ctx, w - 45, 39, 32, 23, "#fde68a", "#b45309", "#75452d");
+    // Cup in the window.
+    rrect(ctx, 22, 49, 9, 6, 2, "#fff7ed");
+    strokeRRect(ctx, 30, 49, 4, 4, 2, "#fff7ed", 1);
+    rrect(ctx, w / 2 - 18, 37, 36, 35, 3, "#14532d");
+    drawGlassWindow(ctx, w / 2 - 14, 40, 13, 30, "#fde68a", "#15803d", "#14532d");
+    drawGlassWindow(ctx, w / 2 + 1, 40, 13, 30, "#fde68a", "#15803d", "#14532d");
+    rrect(ctx, w / 2 - 1, 56, 2, 5, 1, "#fbbf24");
     register(scene, "bldg_contact", c);
   }
+
 }
 
 function generatePropTextures(scene: Phaser.Scene) {

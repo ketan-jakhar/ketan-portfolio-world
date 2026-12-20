@@ -8,6 +8,7 @@ export interface ContactPayload {
 export interface ContactFieldErrors {
   name?: string;
   email?: string;
+  topic?: string;
   message?: string;
 }
 
@@ -18,6 +19,11 @@ export function validateContact(input: Partial<ContactPayload>): ContactFieldErr
   const name = (input.name ?? "").trim();
   const email = (input.email ?? "").trim();
   const message = (input.message ?? "").trim();
+  const topic = (input.topic ?? "General Inquiry").trim();
+
+  if (!topic || topic.length > 120) {
+    errors.topic = "Please enter a reason of up to 120 characters.";
+  }
 
   if (name.length < 2) {
     errors.name = "Please enter your name (at least 2 characters).";

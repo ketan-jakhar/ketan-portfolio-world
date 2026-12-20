@@ -18,12 +18,12 @@ import { validateContact, buildMailtoHref } from "@/lib/contact";
 describe("portfolio data integrity", () => {
   it("celebrates Chittorgarh hometown (allowing Jaipur only for LNMIIT college)", () => {
     expect(PROFILE.hometown).toContain("Chittorgarh");
-    expect(PROFILE.worldName).toBe("Ketan's World");
-    expect(PROFILE.worldName.toLowerCase()).not.toContain("ketan city");
+    expect(PROFILE.name).toBe("Ketan Jakhar");
     expect(PROFILE.currentCompany).toBe("SEPHORA");
     expect(PROFILE.hometown.toLowerCase()).not.toContain("jaipur");
     expect(PROFILE.education.location).toContain("Jaipur");
     expect(PROFILE.educationHistory).toHaveLength(3);
+    expect(PROFILE.educationHistory[0].institution).toBe(PROFILE.education.institution);
   });
 
   it("includes all 5 experience entries and 9 skill categories", () => {

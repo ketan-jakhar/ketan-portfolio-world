@@ -1,27 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, GraduationCap, MapPin } from "lucide-react";
+import { ArrowRight, Bot, CheckCircle2, GraduationCap, Layers3, MapPin, PanelsTopLeft, Server } from "lucide-react";
 import { SkillChip } from "@/components/ui/SkillLogo";
-import { EXPERIENCE, PROFILE } from "@/data/portfolio";
+import ExperiencePeriod from "@/components/ui/ExperiencePeriod";
+import TotalExperience from "@/components/ui/TotalExperience";
+import CompanyLogo from "@/components/ui/CompanyLogo";
+import { EXPERIENCE, FEATURED_SKILLS, PROFILE } from "@/data/portfolio";
 
-const CORE_SKILLS = [
-  "TypeScript",
-  "Python",
-  "Node.js",
-  "React.js",
-  "Next.js",
-  "FastAPI",
-  "LangGraph",
-  "MCP",
-  "PostgreSQL",
-  "Elasticsearch",
-  "Apache Kafka",
-  "Redis",
-  "Docker",
-  "AWS",
-  "GCP",
-  "Kubernetes",
+const SERVICE_STYLES = [
+  { icon: Server, color: "text-sky-700 dark:text-sky-300", tint: "bg-sky-500/12 border-sky-500/25", glow: "from-sky-500/10" },
+  { icon: Bot, color: "text-violet-700 dark:text-violet-300", tint: "bg-violet-500/12 border-violet-500/25", glow: "from-violet-500/10" },
+  { icon: PanelsTopLeft, color: "text-rose-700 dark:text-rose-300", tint: "bg-rose-500/12 border-rose-500/25", glow: "from-rose-500/10" },
+  { icon: Layers3, color: "text-emerald-700 dark:text-emerald-300", tint: "bg-emerald-500/12 border-emerald-500/25", glow: "from-emerald-500/10" },
 ];
 
 const ROLES: (keyof typeof EXPERIENCE)[] = [
@@ -63,16 +54,25 @@ export default function AboutSection() {
       {/* Services / What I Can Help With */}
       <div className="space-y-2.5">
         <h3 className="text-sm font-semibold gta-title">What I can help with</h3>
-        <div className="grid sm:grid-cols-2 gap-2.5">
-          {PROFILE.services.map((service) => (
+        <div className="grid sm:grid-cols-2 gap-3">
+          {PROFILE.services.map((service, index) => {
+            const style = SERVICE_STYLES[index % SERVICE_STYLES.length];
+            const Icon = style.icon;
+            return (
             <div
               key={service.title}
-              className="rounded-lg border border-stone-300/60 dark:border-slate-700/80 bg-white/55 dark:bg-slate-900/55 p-3.5 space-y-1"
+              className={`flex items-start gap-3 rounded-xl border border-stone-300/60 dark:border-slate-700/80 bg-gradient-to-br ${style.glow} to-transparent bg-white/55 dark:bg-slate-900/55 p-4`}
             >
-              <h4 className="text-sm font-semibold">{service.title}</h4>
-              <p className="text-xs leading-relaxed opacity-80">{service.desc}</p>
+              <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${style.tint} ${style.color}`}>
+                <Icon size={19} aria-hidden />
+              </span>
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold">{service.title}</h4>
+                <p className="text-xs leading-relaxed opacity-80">{service.desc}</p>
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -94,7 +94,10 @@ export default function AboutSection() {
 
       {/* Experience */}
       <div className="space-y-2.5">
-        <h3 className="text-sm font-semibold gta-title">Experience</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold gta-title">Experience</h3>
+          <TotalExperience />
+        </div>
         <div className="space-y-2">
           {ROLES.map((key) => {
             const exp = EXPERIENCE[key];
@@ -103,16 +106,17 @@ export default function AboutSection() {
                 key={key}
                 className="rounded-lg border border-stone-300/60 dark:border-slate-700/80 bg-white/55 dark:bg-slate-900/55 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5"
               >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span className="font-semibold text-sm">{exp.company}</span>
-                    <span className="text-xs opacity-75">{exp.role}</span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <CompanyLogo company={exp.company} />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="font-semibold text-sm">{exp.company}</span>
+                      <span className="text-xs opacity-75">{exp.role}</span>
+                    </div>
+                    <p className="text-xs opacity-80 mt-0.5">{exp.summary}</p>
                   </div>
-                  <p className="text-xs opacity-80 mt-0.5">{exp.summary}</p>
                 </div>
-                <span className="text-[11px] font-mono-code opacity-65 shrink-0">
-                  {exp.period}
-                </span>
+                <ExperiencePeriod period={exp.period} chips />
               </div>
             );
           })}
@@ -123,7 +127,7 @@ export default function AboutSection() {
       <div className="space-y-2.5">
         <h3 className="text-sm font-semibold gta-title">Tools I work with</h3>
         <div className="flex flex-wrap gap-1.5">
-          {CORE_SKILLS.map((skill) => (
+          {FEATURED_SKILLS.map((skill) => (
             <SkillChip key={skill} name={skill} size="sm" />
           ))}
         </div>
@@ -136,7 +140,7 @@ export default function AboutSection() {
           Education
         </div>
         <div className="grid sm:grid-cols-3 gap-2.5 text-xs">
-          {PROFILE.educationHistory.map((ed) => (
+          {[...PROFILE.educationHistory].reverse().map((ed) => (
             <div key={ed.id} className="space-y-0.5">
               <p className="font-semibold leading-snug">{ed.institution}</p>
               <p className="text-[11px] opacity-80">{ed.level}</p>
