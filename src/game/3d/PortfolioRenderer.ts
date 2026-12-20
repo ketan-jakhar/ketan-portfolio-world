@@ -6,8 +6,8 @@ import { designWalls, type PersonDesign } from "@/data/interiorDesign";
 import { TILE_SIZE, type ZoneId } from "@/data/portfolio";
 import { eventBus } from "@/game/events";
 
-type Shape = "box" | "round" | "sphere" | "cylinder" | "cone" | "taper" | "capsule";
-type Part = { shape: Shape; color: number; x: number; y: number; z: number; a: number; b: number; c: number };
+type Shape = "box" | "round" | "sphere" | "cylinder" | "cone" | "taper" | "capsule" | "cab";
+type Part = { shape: Shape; color: number; x: number; y: number; z: number; a: number; b: number; c: number; rx?:number; ry?:number; rz?:number };
 type Snapshot = {
   player: { x: number; y: number; facing: string };
   people: { x: number; y: number; key: string; id?:string; color?:string; design?:PersonDesign }[];
@@ -20,6 +20,18 @@ const palette = { grass: 0x78a65a, sidewalk: 0xb6b5a8, plaza: 0xd5c3a4, plaza_mo
   crosswalk_v: 0x525c66, water: 0x408fa7, bridge: 0x9d8062, rail: 0x686b70 };
 const dark = 0x253342, wood = 0x986640, metal = 0x526678, glass = 0x65a7bb;
 const hex = (s: string) => Number.parseInt(s.replace("#", ""), 16) || 0x38bdf8;
+// Sloped windshield and rear glass share one reusable cabin mesh.
+function makeCabGeometry() {
+  const geometry=new THREE.BufferGeometry();
+  const vertices=new Float32Array([
+    -.5,-.5,-.5, .5,-.5,-.5, .5,-.5,.5, -.5,-.5,.5,
+    -.34,.5,-.39, .23,.5,-.39, .23,.5,.39, -.34,.5,.39,
+  ]);
+  geometry.setAttribute("position",new THREE.BufferAttribute(vertices,3));
+  geometry.setIndex([0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,
+    1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7].reverse());
+  const flat=geometry.toNonIndexed(); flat.computeVertexNormals(); geometry.dispose(); return flat;
+}
 class Parts {
   parts: Part[] = [];
   shadows: { x: number; z: number; w: number; d: number }[] = [];
@@ -31,17 +43,25 @@ class Parts {
   }
   shadow(x: number, z: number, w: number, d: number) { this.shadows.push({ x, z, w, d }); }
   tree(x: number, z: number, s = 1) {
-    this.shadow(x+.15*s, z+.1*s, 2.3*s, 1.9*s);
-    this.add("cylinder", 0x705039, x, .53*s, z, .2*s, 1.06*s, .2*s);
-    this.add("cylinder", 0x866448, x, .83*s, z, .26*s, .27*s, .26*s);
-    this.add("sphere", 0x386b39, x, 1.43*s, z, 1.12*s, 1.18*s, 1.12*s);
-    for (let i=0;i<5;i++) {
-      const a=i*Math.PI*2/5;
-      this.add("sphere", [0x548e45,0x62994c,0x467f40][i%3],
-        x+Math.cos(a)*.39*s, (1.48+(i%2)*.19)*s, z+Math.sin(a)*.39*s,
-        .69*s,.81*s,.69*s);
+    this.shadow(x+.18*s,z+.12*s,2.7*s,2.25*s);
+    this.add("taper",0x72533c,x,.62*s,z,.23*s,1.24*s,.23*s);
+    this.add("cylinder",0x8a694b,x,.11*s,z,.38*s,.2*s,.38*s);
+    // An irregular crown, with smaller leaf masses on the sunlit edges.
+    const seed=Math.abs(Math.round(x*13+z*17));
+    for(let i=0;i<6;i++) {
+      const a=i*2.399+seed*.17, r=(.31+(i%3)*.1)*s;
+      const xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;
+      this.add("taper",0x79573d,xx,1.08*s,zz,.1*s,.53*s,.1*s);
+      this.add("sphere",[0x47783f,0x578748,0x65934c][(i+seed)%3],
+        xx,(1.48+(i%3)*.19)*s,zz,.94*s,.88*s,.94*s);
+      for(let n=0;n<2;n++) {
+        const aa=a+(n?-.6:.6);
+        this.add("sphere",[0x719e53,0x548542,0x80a95d][(i+n)%3],
+          xx+Math.cos(aa)*.29*s,(1.7+(i%3)*.18)*s,zz+Math.sin(aa)*.29*s,
+          .46*s,.48*s,.46*s);
+      }
     }
-    this.add("sphere", 0x75a957, x-.08*s, 1.98*s, z, .8*s, .74*s, .8*s);
+    this.add("sphere",0x709b51,x,1.98*s,z,.93*s,.87*s,.93*s);
   }
   flowers(x:number,z:number) {
     this.shadow(x,z,.84,.72);
@@ -69,16 +89,37 @@ class Parts {
     this.add("round",0xf3d69a,x+.37,1.76,z,.4,.15,.28);
     this.box(metal,x+.37,1.86,z,.44,.06,.32);
   }
-  car(x: number, z: number, paint: number) {
-    this.shadow(x, z, 2.1, 1.1);
-    this.add("round", paint, x, .34, z, 1.65, .43, .78);
-    this.add("round", paint, x-.12, .66, z, .83, .36, .68);
-    this.box(glass, x-.12, .71, z+.005, .74, .21, .69);
-    for (const dx of [-.54,.54]) for (const dz of [-.38,.38])
-      this.add("sphere", dark, x+dx, .23, z+dz, .28, .28, .18);
-    this.box(0xffe3a1, x+.83, .39, z, .04, .13, .52);
-    this.box(0xc95842, x-.83, .39, z, .04, .12, .49);
-    for(const dz of [-.4,.4]) this.box(metal,x-.12,.43,z+dz,.88,.045,.035);
+  car(x: number, z: number, paint: number, style=0) {
+    this.shadow(x,z,2.2,1.12);
+    const length=style===1?1.77:1.65, roof=style===2?.83:.76;
+    this.add("round",paint,x,.34,z,length,.39,.75);
+    this.add("round",paint,x+.57,.47,z,.48,.14,.7);
+    this.add("round",paint,x-.64,.45,z,.34,.13,.7);
+    this.add("cab",0x315568,x-.1,.62,z,1.03,.36,.65);
+    this.add("round",paint,x-.15,.81,z,roof,.095,.57);
+    for(const side of [-1,1]) {
+      const zz=z+side*.326;
+      this.box(paint,x-.17,.65,zz,.055,.3,.035);
+      this.box(paint,x-.1,.49,zz,.96,.055,.035);
+      this.box(0xaeb7b8,x-.34,.46,z+side*.378,.16,.038,.025);
+      this.add("round",paint,x+.34,.57,z+side*.42,.19,.12,.16);
+      this.box(0x9db2bc,x+.31,.57,z+side*.485,.1,.075,.025);
+      this.box(0x55626b,x,.25,z+side*.38,.95,.045,.025);
+      for(const dx of [-.53,.53]) {
+        // Cylinders face sideways, with a separate alloy hub and center cap.
+        this.add("cylinder",0x222a30,x+dx,.24,z+side*.365,.31,.16,.31);
+        this.parts[this.parts.length-1].rx=Math.PI/2;
+        this.add("cylinder",0x9ca8ae,x+dx,.24,z+side*.451,.19,.025,.19);
+        this.parts[this.parts.length-1].rx=Math.PI/2;
+        this.add("sphere",0x53616b,x+dx,.24,z+side*.469,.075,.075,.03);
+      }
+      this.add("round",0xf0dfa9,x+length/2-.015,.39,z+side*.235,.075,.13,.22);
+      this.add("round",0xb7463a,x-length/2+.015,.4,z+side*.24,.075,.13,.2);
+    }
+    this.box(0x3d4952,x+length/2,.29,z,.045,.12,.36);
+    this.box(0xd4d0be,x-length/2,.29,z,.04,.08,.21);
+    if(style===1) this.add("round",0xe9c36c,x-.1,.9,z,.32,.14,.2);
+    if(style===2) for(const side of [-1,1]) this.box(metal,x-.15,.88,z+side*.22,.65,.045,.035);
   }
   // Wall-mounted fittings and shallow finishes stay outside the walkable floor.
   roomFinish(zone: ZoneId, floor: number, width: number, depth: number) {
@@ -353,6 +394,7 @@ export class PortfolioRenderer {
     cone: new THREE.ConeGeometry(.5,1,16),
     taper: new THREE.CylinderGeometry(.39,.5,1,16),
     capsule: new THREE.CapsuleGeometry(.5,1,5,12).scale(1,.5,1),
+    cab: makeCabGeometry(),
   };
   private material = new THREE.MeshStandardMaterial({ roughness: .83, metalness: .06 });
   private statics = new THREE.Group();
@@ -432,7 +474,8 @@ export class PortfolioRenderer {
       if (!items.length) continue;
       const mesh = new THREE.InstancedMesh(this.geometry[shape],this.material,items.length);
       items.forEach((v,i) => {
-        m.position.set(v.x,v.y,v.z); m.scale.set(v.a,v.b,v.c); m.updateMatrix();
+        m.position.set(v.x,v.y,v.z); m.scale.set(v.a,v.b,v.c);
+        m.rotation.set(v.rx||0,v.ry||0,v.rz||0); m.updateMatrix();
         mesh.setMatrixAt(i,m.matrix); mesh.setColorAt(i,new THREE.Color(v.color));
       }); group.add(mesh);
     }
@@ -469,6 +512,14 @@ export class PortfolioRenderer {
       if(kind==="grass" && (x*13+z*7)%11===0) {
         p.add("sphere",0x719e51,x+.35,.025,z+.35,.24,.055,.18);
         p.add("sphere",0x85af5d,x+.59,.025,z+.52,.2,.05,.16);
+      }
+      if(kind==="sidewalk" && (x*7+z*11)%13===0) {
+        p.add("cylinder",0x767d79,x+.52,.009,z+.52,.32,.018,.32);
+        p.add("cylinder",0x596360,x+.52,.02,z+.52,.25,.012,.25);
+      }
+      if((kind==="road_h"||kind==="road_v") && (x*11+z*17)%31===0) {
+        p.add("cylinder",0x505858,x+.48,.008,z+.48,.36,.016,.36);
+        for(let n=0;n<3;n++) p.box(0x68706e,x+.38+n*.1,.019,z+.48,.035,.009,.21);
       }
       if (kind==="road_h" && x%2===0) p.box(0xe3bd64,x+.5,.006,z+.5,.46,.012,.055);
       if (kind==="road_v" && z%2===0) p.box(0xe3bd64,x+.5,.006,z+.5,.055,.012,.46);
@@ -516,6 +567,28 @@ export class PortfolioRenderer {
         p.box(0x637746,xx,h+.56,z,.62,.1,.94);
         p.add("sphere",0x639054,xx,h+.72,z,.6,.44,.82);
       }
+      if(b.zoneId==="work"||b.zoneId==="skills") {
+        // Continuous floor bands and vertical fins give the offices a curtain wall.
+        for(let y=1.55;y<h;y+=1.35) {
+          p.box(0x81949a,x,y,b.tileY+b.h+.065,b.w,.095,.13);
+          p.box(0x81949a,b.tileX+b.w+.055,y,z,.12,.095,b.h);
+        }
+        for(let xx=b.tileX+.35;xx<b.tileX+b.w;xx+=.73)
+          p.box(0x859a9f,xx,h*.54,b.tileY+b.h+.11,.035,h*.86,.2);
+      } else if(b.zoneId==="education"||b.zoneId==="hub") {
+        // Warm masonry piers and deep window surrounds.
+        for(let xx=b.tileX+.15;xx<b.tileX+b.w;xx+=1.46) {
+          p.box(0xb59a7a,xx,h/2+.15,b.tileY+b.h+.1,.16,h,.2);
+          p.box(0xc4ad8e,xx,h+.08,b.tileY+b.h+.1,.24,.15,.24);
+        }
+      } else if(b.zoneId==="arcade"||b.zoneId==="hobbies") {
+        p.box(0x564c69,x,1.28,b.tileY+b.h+.11,b.w,.17,.23);
+        for(let xx=b.tileX+.4;xx<b.tileX+b.w;xx+=1.46)
+          p.add("round",accent,xx,1.27,b.tileY+b.h+.24,.46,.08,.045);
+      } else if(b.zoneId==="projects") {
+        for(let xx=b.tileX+.2;xx<b.tileX+b.w;xx+=1.46)
+          p.box(0xb9aaa1,xx,h/2+.14,b.tileY+b.h+.12,.21,h-.12,.26);
+      }
       if(b.zoneId==="contact") {
         // Canvas storefront canopy with a scalloped edge above the cafe entrance.
         p.add("round",0x496b59,doorX,1.43,doorZ+.18,2.05,.16,1.08);
@@ -536,7 +609,7 @@ export class PortfolioRenderer {
         if(k==="bush") p.add("sphere",0x709b4f,x-.12,.29,z,.4,.25,.4);
       }
       else if(k==="bench") p.bench(x,z);
-      else if(k.startsWith("parked")) p.car(x,z,k.includes("taxi")?0xe9ad3c:0x5e91a6);
+      else if(k.startsWith("parked")) p.car(x,z,k.includes("taxi")?0xe9ad3c:0x5e91a6,k.includes("taxi")?1:0);
       else if(k==="lamp") p.streetLamp(x,z);
       else if(k==="traffic") {
         p.add("cylinder",metal,x,.65,z,.1,1.3,.1);
@@ -600,6 +673,22 @@ export class PortfolioRenderer {
       p.box(glass,12.3,1.45,3.1,1.55,.08,.6);
       for(let i=0;i<4;i++) p.add("sphere",0xb97940,11.8+i*.32,1.4,3.1,.25,.17,.32);
       p.box(dark,10.5,1.85,.46,5.1,.87,.12);
+      // Coffee grinder, steam pitcher and a clear pickup area on the back bar.
+      p.add("taper",dark,9.65,1.23,3.1,.34,.47,.34);
+      p.add("cylinder",0x836140,9.65,1.55,3.1,.3,.27,.3);
+      p.add("cylinder",metal,10.35,1.2,3.1,.2,.37,.2);
+      p.add("round",metal,10.49,1.23,3.1,.09,.22,.1);
+      p.box(0x9b7754,14.6,1.08,3.1,.95,.1,.6);
+      for(let i=0;i<3;i++) {
+        p.add("cylinder",0xe2d4b7,14.28+i*.3,1.25,3.1,.19,.26,.19);
+        p.add("cylinder",0xa48868,14.28+i*.3,1.385,3.1,.13,.02,.13);
+      }
+      // Pendant shades align over the service counter.
+      for(const x of [8.7,11.5,14.3]) {
+        p.add("cylinder",0x554f45,x,2.35,4.4,.045,.65,.045);
+        p.add("cone",0x53705b,x,2.03,4.4,.48,.28,.48);
+        p.add("sphere",0xf1d59c,x,1.9,4.4,.24,.12,.24);
+      }
       for(let i=0;i<3;i++) {
         p.box(0xe1c394,8.8+i*1.65,2.12,.54,1.18,.055,.025);
         for(let j=0;j<3;j++) p.box(0xaac6b7,8.8+i*1.65,1.94-j*.16,.54,.91,.025,.025);
@@ -676,7 +765,7 @@ export class PortfolioRenderer {
         this.actors.add(mesh); this.batches.set(shape,mesh);
       }
     }
-    const counts: Record<Shape,number>={box:0,round:0,sphere:0,cylinder:0,cone:0,taper:0,capsule:0},m=new THREE.Object3D();
+    const counts: Record<Shape,number>={box:0,round:0,sphere:0,cylinder:0,cone:0,taper:0,capsule:0,cab:0},m=new THREE.Object3D();
     const dt=this.lastMotionTime?Math.min(.06,Math.max(.001,(t-this.lastMotionTime)/1000)):1/60;
     this.lastMotionTime=t;
     const blend=1-Math.exp(-18*dt);
@@ -853,7 +942,7 @@ export class PortfolioRenderer {
     }
     const cars=s.cars||[];
     while(this.carModels.length<cars.length) {
-      const g=new THREE.Group(),p=new Parts(); p.car(0,0,[0xe4ad42,0x4c9d9d,0x697caf,0xa75d4f][this.carModels.length%4]);
+      const g=new THREE.Group(),p=new Parts(); p.car(0,0,[0xe4ad42,0x4c9d9d,0x697caf,0xa75d4f][this.carModels.length%4],this.carModels.length%3);
       this.batch(p,g); this.cars.add(g); this.carModels.push(g);
     }
     this.carModels.forEach((g,i) => {

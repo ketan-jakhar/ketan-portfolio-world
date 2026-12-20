@@ -2508,3 +2508,709 @@ Keep the service counter separate from the kiosk.
 
 Open the CV interaction at the terminal.
 
+
+## Detailed visual production brief
+
+The following are art-direction targets for the rendered world. Dimensions are design targets in meters. Preserve the existing interaction coordinates and validate clearances against the blueprint before changing geometry. Exterior directions include features for future visual passes where the renderer has no equivalent yet.
+
+### About Loft F1
+
+#### Entry
+
+- **Location** — South center, facing the biography desk.
+- **Materials** — Oak threshold and slate skirting.
+- **Furniture and equipment** — Narrow console with visitor tray.
+- **Activity** — Host welcomes arrivals beside console.
+- **Lighting** — Two warm wall sconces.
+- **Circulation** — Keep the exit tile clear.
+
+#### Biography
+
+- **Location** — West center at the bio station.
+- **Materials** — Walnut feature wall with linen inset.
+- **Furniture and equipment** — 1.2 m desk, framed portrait and open notebook.
+- **Activity** — Host checks the introduction.
+- **Lighting** — Shaded task light.
+- **Circulation** — Approach from the east.
+
+#### Résumé
+
+- **Location** — North center at the CV station.
+- **Materials** — Slate recess between glazed bays.
+- **Furniture and equipment** — Slim standing terminal with paper shelf.
+- **Activity** — Visitor reads the résumé.
+- **Lighting** — Diffused overhead wash.
+- **Circulation** — Leave space for one standing reader.
+
+#### Reading nook
+
+- **Location** — Southwest by the sofas.
+- **Materials** — Warm oak floor and woven neutral rug.
+- **Furniture and equipment** — Two upholstered sofas and low coffee table.
+- **Activity** — Guest reads a book while another waits.
+- **Lighting** — Adjustable floor lamp.
+- **Circulation** — Keep the central aisle open.
+
+### About Loft F2
+
+#### Landing
+
+- **Location** — East at the aligned lift shaft.
+- **Materials** — Brushed steel lift surround.
+- **Furniture and equipment** — Flush threshold and wall directory.
+- **Activity** — Visitor steps out and checks directions.
+- **Lighting** — Amber lift indicator.
+- **Circulation** — Keep two tiles in front clear.
+
+#### Facts
+
+- **Location** — Northwest at the facts station.
+- **Materials** — Warm plaster and inset walnut rails.
+- **Furniture and equipment** — Compact display pedestal with framed cards.
+- **Activity** — Reader compares the cards.
+- **Lighting** — Narrow wall washer.
+- **Circulation** — Reach the station from the south.
+
+#### Contact
+
+- **Location** — North center at the contact station.
+- **Materials** — Pale plaster with muted green panel.
+- **Furniture and equipment** — Standing counter and compact terminal.
+- **Activity** — Host checks a draft message.
+- **Lighting** — Soft task light.
+- **Circulation** — Leave the terminal approach clear.
+
+#### Lounge
+
+- **Location** — South center away from the lift.
+- **Materials** — Oak planks with a low pile rug.
+- **Furniture and equipment** — Soft sofa and rounded side table.
+- **Activity** — Guest sits with a book.
+- **Lighting** — Warm floor lamp.
+- **Circulation** — Keep the lift path outside the rug.
+
+### Work HQ F1
+
+#### Reception
+
+- **Location** — South center facing north.
+- **Materials** — Vertical walnut slats on acoustic backing.
+- **Furniture and equipment** — 2.4 m reception desk with monitor and visitor book.
+- **Activity** — Receptionist checks the guest list.
+- **Lighting** — Warm desk lamp and wall wash.
+- **Circulation** — Leave a generous approach.
+
+#### Company wall west
+
+- **Location** — Northwest near Sephora.
+- **Materials** — Charcoal panel with restrained pink accent.
+- **Furniture and equipment** — Company mark and dated role plaque.
+- **Activity** — Visitor reads the role history.
+- **Lighting** — Shielded wall washer.
+- **Circulation** — Keep plaque below the header.
+
+#### Company wall center
+
+- **Location** — North center at DashClicks.
+- **Materials** — Matte gray panel with a violet edge.
+- **Furniture and equipment** — Dated plaque and slim display.
+- **Activity** — Guest compares dates.
+- **Lighting** — Recessed track light.
+- **Circulation** — Maintain the cross aisle.
+
+#### Company wall east
+
+- **Location** — Northeast at ResourcePlan.
+- **Materials** — Warm gray stone with copper trim.
+- **Furniture and equipment** — Dated plaque and closed reference folder.
+- **Activity** — Visitor checks the summary.
+- **Lighting** — Narrow spotlight.
+- **Circulation** — Leave the east lift approach open.
+
+#### Earlier roles
+
+- **Location** — Midroom at ZeltaLabs and DeMons.
+- **Materials** — Low dividers in matching timber.
+- **Furniture and equipment** — Separate desks with a notebook and a binder.
+- **Activity** — Two visitors inspect different displays.
+- **Lighting** — Individual desk lights.
+- **Circulation** — Keep the gap between desks clear.
+
+### Work HQ F2
+
+#### Manager cabin
+
+- **Location** — Northwest tiles 3–8 and rows 3–7.
+- **Materials** — Oak slat wall and framed glass sides.
+- **Furniture and equipment** — 1.8 by 0.8 m desk, monitor, notebook and ceramic mug.
+- **Activity** — Manager reviews a budget with a pen.
+- **Lighting** — Warm desk light and soft wall wash.
+- **Circulation** — Open the south side of the cabin.
+
+#### Backend cubicle
+
+- **Location** — Center west at tile 11,8.
+- **Materials** — Muted blue felt panels and black edging.
+- **Furniture and equipment** — 1.5 m desk with dual monitors, keyboard and headphones.
+- **Activity** — Engineer types and checks logs.
+- **Lighting** — Neutral articulated task lamp.
+- **Circulation** — Seat behind desk facing north.
+
+#### Design cubicle
+
+- **Location** — Center east at tile 15,8.
+- **Materials** — Dusty rose felt with pinboard.
+- **Furniture and equipment** — Drawing tablet, color swatches and a sketchpad.
+- **Activity** — Designer draws with a stylus.
+- **Lighting** — Warm directional task lamp.
+- **Circulation** — Leave the chair pullback clear.
+
+#### Research cubicle
+
+- **Location** — Center west at tile 11,11.
+- **Materials** — Ochre acoustic panel with oak cap.
+- **Furniture and equipment** — Monitor, model notes and compact audio interface.
+- **Activity** — Researcher compares experiment results.
+- **Lighting** — Cool neutral task light.
+- **Circulation** — Approach from the shared aisle.
+
+#### QA cubicle
+
+- **Location** — Center east at tile 15,11.
+- **Materials** — Sage felt with graphite frame.
+- **Furniture and equipment** — Status monitor, keyboard and checklist.
+- **Activity** — Analyst reviews deployment checks.
+- **Lighting** — Soft desk light.
+- **Circulation** — Keep the east aisle clear.
+
+#### Conference
+
+- **Location** — Northeast around tile 21,6.
+- **Materials** — Framed glass sides and dark acoustic wall.
+- **Furniture and equipment** — 2.4 m oval table, six chairs, TV on north wall and ceiling projector.
+- **Activity** — Presenter points at the TV while two colleagues take notes.
+- **Lighting** — Dimmable linear light above table.
+- **Circulation** — Leave a south opening and chair clearance.
+
+#### Pantry
+
+- **Location** — Southwest around tile 4,12.
+- **Materials** — Washable tile and oak lower cabinets.
+- **Furniture and equipment** — Coffee machine, water cooler and cups beside sink.
+- **Activity** — Colleague pours coffee while another waits.
+- **Lighting** — Warm undercabinet strip.
+- **Circulation** — Keep the sink approach open.
+
+### Skills Lab F1
+
+#### Languages
+
+- **Location** — Northwest at the languages station.
+- **Materials** — Matte navy backing with amber edge.
+- **Furniture and equipment** — Standing display with code examples.
+- **Activity** — Visitor reads language comparisons.
+- **Lighting** — Neutral wall wash.
+- **Circulation** — Clear the front of the display.
+
+#### Fullstack
+
+- **Location** — North center west at the stack station.
+- **Materials** — Slate panel with thin blue frame.
+- **Furniture and equipment** — Layered interface display and small shelf.
+- **Activity** — Engineer follows a request flow.
+- **Lighting** — Focused display light.
+- **Circulation** — Keep screens visible from the aisle.
+
+#### AI and agents
+
+- **Location** — North center east at the AI station.
+- **Materials** — Deep violet acoustic backing.
+- **Furniture and equipment** — Diagram display with distinct nodes.
+- **Activity** — Analyst studies the workflow.
+- **Lighting** — Soft violet accent at panel edge.
+- **Circulation** — Avoid projecting light into the aisle.
+
+#### Data and cloud
+
+- **Location** — Northeast at the cloud station.
+- **Materials** — Graphite panel with muted green trim.
+- **Furniture and equipment** — Display with storage and deployment diagrams.
+- **Activity** — Visitor traces the data path.
+- **Lighting** — Neutral task light.
+- **Circulation** — Leave the lift route clear.
+
+### Skills Lab F2
+
+#### Landing
+
+- **Location** — East at the lift.
+- **Materials** — Brushed steel doors and oak frame.
+- **Furniture and equipment** — Small floor directory.
+- **Activity** — Visitor checks the category index.
+- **Lighting** — Amber status light.
+- **Circulation** — Keep the shaft approach open.
+
+#### Index
+
+- **Location** — North center along the wall.
+- **Materials** — Quiet slate with pale text.
+- **Furniture and equipment** — Dedicated full-floor skills view with category sections.
+- **Activity** — Reader browses the skill list.
+- **Lighting** — Even screen illumination.
+- **Circulation** — Preserve the elevator return control.
+
+#### Reading area
+
+- **Location** — West center near the index.
+- **Materials** — Oak floor with neutral felt wall.
+- **Furniture and equipment** — Narrow shelf for reference notes.
+- **Activity** — Reader compares category descriptions.
+- **Lighting** — Diffuse warm light.
+- **Circulation** — Keep labels legible on a phone.
+
+#### Return
+
+- **Location** — Southeast at the lift control.
+- **Materials** — Matching steel frame.
+- **Furniture and equipment** — Single clear return control.
+- **Activity** — Visitor returns to the lab.
+- **Lighting** — Soft indicator light.
+- **Circulation** — Avoid furniture at the threshold.
+
+### Projects Studio
+
+#### West exhibit
+
+- **Location** — Northwest around the city project.
+- **Materials** — Warm white plaster and dark rail.
+- **Furniture and equipment** — Low plinth with a tilted digital display.
+- **Activity** — Curator introduces the walkable portfolio.
+- **Lighting** — Adjustable gallery spotlight.
+- **Circulation** — Keep a clear viewing position.
+
+#### Central exhibit
+
+- **Location** — North center at the triage project.
+- **Materials** — Graphite wall with narrow bronze edge.
+- **Furniture and equipment** — Screen showing a concise workflow diagram.
+- **Activity** — Reviewer traces the stages.
+- **Lighting** — Soft wall wash.
+- **Circulation** — Avoid blocking adjacent exhibits.
+
+#### East exhibit
+
+- **Location** — Northeast at the document pipeline.
+- **Materials** — Pale concrete and muted violet panel.
+- **Furniture and equipment** — Display with document stages and metadata.
+- **Activity** — Reviewer compares source and output.
+- **Lighting** — Directed spot above the panel.
+- **Circulation** — Leave the rear edge clear.
+
+#### South exhibits
+
+- **Location** — South center at voice and gallery stations.
+- **Materials** — Neutral oak with low dividers.
+- **Furniture and equipment** — Two distinct plinths with compact displays.
+- **Activity** — Builder explains the voice routing model.
+- **Lighting** — Two narrow spotlights.
+- **Circulation** — Keep the central route open.
+
+### Arcade Hall
+
+#### Classic row
+
+- **Location** — Northwest at Snake and Memory Match.
+- **Materials** — Dark indigo wall and warm trim.
+- **Furniture and equipment** — Two upright cabinets with angled control decks.
+- **Activity** — Player taps controls while a friend watches.
+- **Lighting** — Small marquee lights.
+- **Circulation** — Allow room behind players.
+
+#### Space row
+
+- **Location** — North center at Space Shooter.
+- **Materials** — Matte navy with restrained cyan edge.
+- **Furniture and equipment** — Cabinet with joystick, buttons and inset screen.
+- **Activity** — Player tracks the moving target.
+- **Lighting** — Soft screen glow.
+- **Circulation** — Keep controls reachable.
+
+#### Platform row
+
+- **Location** — Northeast at Flapper and Platformer.
+- **Materials** — Muted plum backing and dark trim.
+- **Furniture and equipment** — Two cabinets with distinct control layouts.
+- **Activity** — Player focuses on timing.
+- **Lighting** — Individual marquee lighting.
+- **Circulation** — Leave space for a spectator.
+
+#### Prize counter
+
+- **Location** — South center at the prize station.
+- **Materials** — Warm timber front with brass rail.
+- **Furniture and equipment** — Counter with small trophies and a clear worktop.
+- **Activity** — Attendant checks the score display.
+- **Lighting** — Warm pendant above counter.
+- **Circulation** — Keep the exit route open.
+
+### Education Hall
+
+#### School west
+
+- **Location** — Northwest at Hind Zinc.
+- **Materials** — Warm plaster with timber frame.
+- **Furniture and equipment** — Framed school panel and small caption rail.
+- **Activity** — Guide explains the Class 10 milestone.
+- **Lighting** — Focused wall light.
+- **Circulation** — Leave room for a standing group.
+
+#### School center
+
+- **Location** — North center at Shiv Jyoti.
+- **Materials** — Muted cream with green board inset.
+- **Furniture and equipment** — School panel with concise Class 12 caption.
+- **Activity** — Student reads the timeline.
+- **Lighting** — Even board lighting.
+- **Circulation** — Keep the captions separated.
+
+#### College east
+
+- **Location** — Northeast at LNMIIT.
+- **Materials** — Pale stone with bronze trim.
+- **Furniture and equipment** — Degree display and restrained college plaque.
+- **Activity** — Visitor checks the B.Tech details.
+- **Lighting** — Soft spotlight.
+- **Circulation** — Leave the lift approach clear.
+
+#### Arrival
+
+- **Location** — South center near the exit.
+- **Materials** — Oak threshold and dark skirting.
+- **Furniture and equipment** — Simple directory with library direction.
+- **Activity** — Guide points toward the lift.
+- **Lighting** — Warm wall sconce.
+- **Circulation** — Keep the doorway clear.
+
+### Library F2
+
+#### Shelves
+
+- **Location** — North and west perimeter.
+- **Materials** — Walnut shelves against quiet plaster.
+- **Furniture and equipment** — Three shelf levels with grouped books and end panels.
+- **Activity** — Reader selects a volume.
+- **Lighting** — Shielded shelf lights.
+- **Circulation** — Keep shelf access clear.
+
+#### Reading table west
+
+- **Location** — West center at the first table.
+- **Materials** — Neutral wool floor inset.
+- **Furniture and equipment** — 1.4 m oak table and upholstered chair.
+- **Activity** — Reader turns a page.
+- **Lighting** — Small shaded task lamp.
+- **Circulation** — Leave space behind the chair.
+
+#### Study table
+
+- **Location** — Center at the notes table.
+- **Materials** — Warm oak with acoustic ceiling treatment.
+- **Furniture and equipment** — Open notebook, pen and a slim reference book.
+- **Activity** — Student takes notes.
+- **Lighting** — Warm focused task light.
+- **Circulation** — Keep the cross aisle open.
+
+#### Research table
+
+- **Location** — East center near the lift.
+- **Materials** — Quiet gray panel with oak edge.
+- **Furniture and equipment** — Laptop and open reference volume.
+- **Activity** — Researcher compares notes and screen.
+- **Lighting** — Neutral desk light.
+- **Circulation** — Leave lift access unobstructed.
+
+### Hobbies Lounge
+
+#### Music
+
+- **Location** — Northwest at the turntable.
+- **Materials** — Deep plum wall with walnut slats.
+- **Furniture and equipment** — Turntable, sleeve rack and compact speakers.
+- **Activity** — Listener checks a record sleeve.
+- **Lighting** — Warm focused lamp.
+- **Circulation** — Keep the platter reachable.
+
+#### Chai
+
+- **Location** — North center at the bar.
+- **Materials** — Warm clay plaster and washable tile.
+- **Furniture and equipment** — Steel kettle, cups and shallow serving tray.
+- **Activity** — Host pours masala chai.
+- **Lighting** — Amber pendant.
+- **Circulation** — Leave a pickup space.
+
+#### Cricket
+
+- **Location** — Northeast at the cricket station.
+- **Materials** — Muted green wall with wood rail.
+- **Furniture and equipment** — Bat, ball and compact display shelf.
+- **Activity** — Fan examines the equipment.
+- **Lighting** — Narrow display light.
+- **Circulation** — Keep bats secured off the aisle.
+
+#### Travel
+
+- **Location** — Southwest at the mountain display.
+- **Materials** — Cool blue plaster with oak frame.
+- **Furniture and equipment** — Framed mountain photograph and caption.
+- **Activity** — Visitor studies the landscape.
+- **Lighting** — Soft wall wash.
+- **Circulation** — Leave the exit visible.
+
+#### Gaming
+
+- **Location** — South center at the console.
+- **Materials** — Dark blue acoustic panels.
+- **Furniture and equipment** — Console, controller and screen on a low media unit.
+- **Activity** — Player tests a game.
+- **Lighting** — Indirect screen lighting.
+- **Circulation** — Keep cable paths behind the unit.
+
+#### Cinema
+
+- **Location** — Southeast at the film display.
+- **Materials** — Muted plum wall and dark curtain.
+- **Furniture and equipment** — Wide screen with small caption panel.
+- **Activity** — Two visitors discuss a scene.
+- **Lighting** — Low ambient wall light.
+- **Circulation** — Keep the aisle clear.
+
+### Contact Cafe
+
+#### Entrance
+
+- **Location** — South center from the exit threshold.
+- **Materials** — Durable stone entry strip meeting warm oak.
+- **Furniture and equipment** — Small menu stand against the wall.
+- **Activity** — Server directs arriving guests to the counter.
+- **Lighting** — Daylight from the west windows.
+- **Circulation** — Keep a clear central route.
+
+#### Back bar
+
+- **Location** — Northwest behind the counter.
+- **Materials** — Washable sage tile and walnut shelf.
+- **Furniture and equipment** — Two group espresso machine, grinder, milk pitcher and drip tray.
+- **Activity** — Barista grinds beans and steams milk.
+- **Lighting** — Bright shielded task light.
+- **Circulation** — Keep a clear service aisle.
+
+#### Order counter
+
+- **Location** — North center at tile 13,6.
+- **Materials** — Oak slat front and pale stone worktop.
+- **Furniture and equipment** — Payment tablet, pastry case, clean cups and pickup tray.
+- **Activity** — Barista takes orders while server collects drinks.
+- **Lighting** — Three warm pendant shades.
+- **Circulation** — Separate queue and pickup positions.
+
+#### Window work table
+
+- **Location** — West at tile 5,10.
+- **Materials** — Glazed west wall and oak floor.
+- **Furniture and equipment** — 1 m round table, laptop, charger and ceramic cup.
+- **Activity** — Developer types with headphones on.
+- **Lighting** — Daylight falls from the side.
+- **Circulation** — Keep the chair outside the aisle.
+
+#### Creative table
+
+- **Location** — West center at tile 9,10.
+- **Materials** — Quiet plaster beside the window.
+- **Furniture and equipment** — 1 m table, sketchbook, pencil and swatches.
+- **Activity** — Designer draws a layout and checks colors.
+- **Lighting** — Small shaded task lamp.
+- **Circulation** — Leave room for the server to pass.
+
+#### Conversation table
+
+- **Location** — East center at tile 17,10.
+- **Materials** — Low upholstered divider and oak floor.
+- **Furniture and equipment** — Round table with two cups and a shared plate.
+- **Activity** — Two guests converse and gesture naturally.
+- **Lighting** — Warm pendant above the table.
+- **Circulation** — Keep both chair backs clear.
+
+#### Reading table
+
+- **Location** — East at tile 21,10.
+- **Materials** — Quiet wall panel and muted floor finish.
+- **Furniture and equipment** — Compact round table, book and tea cup.
+- **Activity** — Reader turns a page between sips.
+- **Lighting** — Soft wall light.
+- **Circulation** — Preserve access from the main aisle.
+
+### City exteriors
+
+#### Work HQ facade
+
+- **Location** — At the office entrance and along the street frontage.
+- **Materials** — Cool blue curtain wall with slim aluminum mullions.
+- **Furniture and equipment** — Recessed glazed lobby doors, stone plinth and sun fins.
+- **Activity** — Office staff approach the entrance.
+- **Lighting** — Warm lobby light beneath the canopy.
+- **Circulation** — Keep the pavement clear.
+
+#### Skills Lab facade
+
+- **Location** — At the lab entrance facing the main street.
+- **Materials** — Graphite metal and muted teal glazing.
+- **Furniture and equipment** — Vertical fins and continuous floor bands.
+- **Activity** — Visitors look toward the directory.
+- **Lighting** — Neutral light behind the glazing.
+- **Circulation** — Leave the entry landing open.
+
+#### Projects Studio facade
+
+- **Location** — Along the gallery frontage.
+- **Materials** — Pale concrete with bronze reveal joints.
+- **Furniture and equipment** — Deep display windows and a recessed door.
+- **Activity** — Visitors pause at the exhibits.
+- **Lighting** — Warm gallery wall wash.
+- **Circulation** — Keep the viewing strip clear.
+
+#### Arcade facade
+
+- **Location** — At the arcade street door.
+- **Materials** — Dark indigo cladding with restrained plum trim.
+- **Furniture and equipment** — Glazed entry with inset marquee.
+- **Activity** — Players approach in pairs.
+- **Lighting** — Warm marquee with small cyan accents.
+- **Circulation** — Avoid glare on the pavement.
+
+#### Education facade
+
+- **Location** — At the campus entrance.
+- **Materials** — Warm masonry piers and cream lintels.
+- **Furniture and equipment** — Deep window reveals and broad entrance surround.
+- **Activity** — Students arrive from the footpath.
+- **Lighting** — Soft interior window light.
+- **Circulation** — Keep the threshold accessible.
+
+#### Hobbies facade
+
+- **Location** — Along the lounge frontage.
+- **Materials** — Weathered timber panels and muted brick.
+- **Furniture and equipment** — Recessed windows with dark metal frames.
+- **Activity** — Visitors pause by the entrance.
+- **Lighting** — Amber light from the lounge.
+- **Circulation** — Preserve the sidewalk width.
+
+#### Contact Cafe facade
+
+- **Location** — At the cafe door and west windows.
+- **Materials** — Sage canvas canopy, cream plaster and walnut trim.
+- **Furniture and equipment** — Scalloped awning, glazed doors and low window sill.
+- **Activity** — Guests arrive while staff serve inside.
+- **Lighting** — Warm pendant light visible through windows.
+- **Circulation** — Leave the door swing and path clear.
+
+#### Street surfaces
+
+- **Location** — Across road and sidewalk tiles.
+- **Materials** — Charcoal asphalt and lightly varied stone paving.
+- **Furniture and equipment** — Painted lane lines, curb edges and drainage covers.
+- **Activity** — Traffic follows the existing lanes.
+- **Lighting** — Diffuse daylight and soft contact shadows.
+- **Circulation** — Keep crossings continuous.
+
+#### Crossings
+
+- **Location** — At marked intersections.
+- **Materials** — Worn white markings on dark asphalt.
+- **Furniture and equipment** — Parallel crossing bars and lowered curb edges.
+- **Activity** — Pedestrians cross along the marked route.
+- **Lighting** — Even illumination.
+- **Circulation** — Keep sightlines open.
+
+#### Central Park paths
+
+- **Location** — Along the existing outer footpaths.
+- **Materials** — Warm aggregate with stone edging.
+- **Furniture and equipment** — Benches and bins beside the path.
+- **Activity** — Dog walker stays on the outer footpath.
+- **Lighting** — Soft shade from nearby trees.
+- **Circulation** — Keep the center lawn open.
+
+#### Central Park planting
+
+- **Location** — Within planted beds and lawn edges.
+- **Materials** — Varied green foliage with dark soil beneath.
+- **Furniture and equipment** — Irregular tree crowns, shrubs and small flower groups.
+- **Activity** — Park visitors use the open lawn.
+- **Lighting** — Sunlit leaf edges and soft shadows.
+- **Circulation** — Keep branches off walking routes.
+
+#### Fountain
+
+- **Location** — At the existing central basin.
+- **Materials** — Pale weathered stone and blue green water.
+- **Furniture and equipment** — Raised rim, central bowl and fine water arcs.
+- **Activity** — Visitors watch from the path.
+- **Lighting** — Subtle reflected daylight.
+- **Circulation** — Leave space around the rim.
+
+#### Street trees
+
+- **Location** — Along designated planted edges.
+- **Materials** — Textured bark and irregular leaf clusters.
+- **Furniture and equipment** — Root collars and small soil beds.
+- **Activity** — Pedestrians pass beneath the canopy.
+- **Lighting** — Dappled shade.
+- **Circulation** — Avoid obscuring crossings.
+
+#### Park benches
+
+- **Location** — Beside paths at existing bench tiles.
+- **Materials** — Oiled timber slats and dark cast metal.
+- **Furniture and equipment** — Separate seat slats, back rails and armrests.
+- **Activity** — Visitors rest facing the park.
+- **Lighting** — Soft canopy shade.
+- **Circulation** — Keep the path width clear.
+
+#### Street lighting
+
+- **Location** — At designated lamp tiles.
+- **Materials** — Dark painted metal and warm diffusers.
+- **Furniture and equipment** — Base collar, tapered post and shielded lamp head.
+- **Activity** — Pedestrians pass around the base.
+- **Lighting** — Warm pools after dark.
+- **Circulation** — Keep the post outside the curb.
+
+#### Moving sedan
+
+- **Location** — Along the existing traffic route.
+- **Materials** — Muted metallic paint and dark blue glass.
+- **Furniture and equipment** — Sloped windshield, alloy wheels and paired lamps.
+- **Activity** — Driver follows the lane direction.
+- **Lighting** — Soft body highlights.
+- **Circulation** — Keep the collision footprint unchanged.
+
+#### Taxi
+
+- **Location** — On the existing traffic route.
+- **Materials** — Warm ochre paint with dark window trim.
+- **Furniture and equipment** — Roof marker, mirrors and front grille.
+- **Activity** — Taxi travels with traffic.
+- **Lighting** — Warm headlamp lenses.
+- **Circulation** — Keep the vehicle within its lane.
+
+#### Parked vehicle
+
+- **Location** — At designated parking tiles.
+- **Materials** — Muted blue or graphite paint.
+- **Furniture and equipment** — Inset glazing, tires, hubs and door handles.
+- **Activity** — Vehicle remains stationary.
+- **Lighting** — Soft ground contact shadow.
+- **Circulation** — Keep pedestrian approaches clear.
+
