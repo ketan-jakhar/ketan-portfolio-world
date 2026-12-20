@@ -24,8 +24,8 @@ function mix(low: number, high: number, amount: number) {
   return low + ((high - low) * amount) / 100;
 }
 
-/** Generate crisp offline pixel-art textures & parallax backdrops inside Phaser 3. */
-function buildArcadeTextures(scene: PhaserType.Scene) {
+/** Generate crisp offline pixel-art textures & parallax backdrops. */
+function buildArcadeTextures(scene: PhaserType.Scene, phaser: typeof PhaserType) {
   if (!scene.textures.exists("arc_block")) {
     const g = scene.add.graphics();
     g.fillStyle(0xffffff).fillRect(0, 0, 32, 32);
@@ -35,11 +35,11 @@ function buildArcadeTextures(scene: PhaserType.Scene) {
     g.generateTexture("arc_block", 32, 32);
     g.clear();
 
-    const points: { x: number; y: number }[] = [];
+    const points: PhaserType.Math.Vector2[] = [];
     for (let i = 0; i < 10; i++) {
       const r = i % 2 ? 7 : 15;
       const a = (i * Math.PI) / 5 - Math.PI / 2;
-      points.push({ x: 16 + Math.cos(a) * r, y: 16 + Math.sin(a) * r });
+      points.push(new phaser.Math.Vector2(16 + Math.cos(a) * r, 16 + Math.sin(a) * r));
     }
     g.fillStyle(0xffffff).fillPoints(points, true);
     g.lineStyle(2, 0x000000, 0.5).strokePoints(points, true);
@@ -366,7 +366,7 @@ export default function PhaserArcadeGames({ game }: { game: PhaserMiniGameKind }
         protected keys!: Record<"left" | "right" | "up" | "down" | "space" | "a" | "d" | "w" | "s", PhaserType.Input.Keyboard.Key>;
 
         begin(bgKey: string) {
-          buildArcadeTextures(this);
+          buildArcadeTextures(this, Phaser);
           for (const k of ["arc_bg_space", "arc_bg_city", "arc_bg_lava", "arc_ship", "arc_ufo", "arc_dude", "arc_baddie", "arc_heart_full", "arc_heart_empty"]) {
             if (this.textures.exists(k)) {
               this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -858,6 +858,7 @@ export default function PhaserArcadeGames({ game }: { game: PhaserMiniGameKind }
         parent: container,
         width: WIDTH,
         height: HEIGHT,
+        roundPixels: true,
         backgroundColor: "#050714",
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
         physics: { default: "arcade" },
