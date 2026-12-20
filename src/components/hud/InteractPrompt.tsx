@@ -23,7 +23,7 @@ export default function InteractPrompt() {
   return (
     <div className="no-print fixed bottom-40 [@media(max-height:540px)]:bottom-3 md:bottom-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none flex flex-col items-center gap-1.5 sm:gap-2 px-3 max-w-[92vw]">
       {(currentInteriorId || nearby) && !modal && (
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="flex flex-nowrap items-center justify-center gap-1.5">
           {currentInteriorId && (
             <button
               type="button"

@@ -499,7 +499,12 @@ export function generateWorldTextures(scene: Phaser.Scene) {
 
 /** Lazily generate interior furniture textures ONLY when entering a building. */
 export function ensureInteriorTextures(scene: Phaser.Scene) {
-  if (scene.textures.exists("int_desk") && scene.textures.exists("int_conf_tv") && scene.textures.exists("npc_barista_0")) {
+  if (
+    scene.textures.exists("int_desk") &&
+    scene.textures.exists("int_conf_tv") &&
+    scene.textures.exists("npc_barista_0") &&
+    scene.textures.exists("npc_dev_seated_up")
+  ) {
     return;
   }
 
@@ -951,18 +956,26 @@ export function ensureInteriorTextures(scene: Phaser.Scene) {
   // Crisp Procedural Company Logo Badges (22x22 HD vector marks — zero external CDN!)
   const makeLogo = (key: string, draw: (ctx: CanvasRenderingContext2D) => void) => {
     const [c, ctx] = makeCanvas(22, 22);
-    rrect(ctx, 0.8, 0.8, 20.4, 20.4, 5, "#0f172a");
-    strokeRRect(ctx, 0.8, 0.8, 20.4, 20.4, 5, "rgba(248,250,252,0.45)", 0.9);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(11, 11, 10.2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, 22, 22);
     draw(ctx);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(11, 11, 10.2, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(248,250,252,0.65)";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
     register(scene, key, c);
   };
 
   makeLogo("int_logo_sephora", (ctx) => {
     rrect(ctx, 1.5, 1.5, 19, 19, 4.5, "#09090b");
-    // Iconic Sephora monochrome flame / S-stripe emblem
+    // Sephora's white flame on a black background
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(3, 3, 2.6, 16);
-    ctx.fillRect(16.4, 3, 2.6, 16);
     ctx.beginPath();
     ctx.moveTo(11.6, 4.2);
     ctx.bezierCurveTo(6.8, 7.6, 15.2, 12.6, 10.4, 17.8);
@@ -2350,186 +2363,212 @@ function generateFountainFrames(scene: Phaser.Scene) {
 }
 
 function generateBuildingTextures(scene: Phaser.Scene) {
-  // 1. WORK — Towering Multi-Storey Glass Corporate Skyscraper (160×138 logical)
+  // 1. WORK HQ — Bright Sunlit High-Rise Glass Skyscraper (pearl-white stone piers + sky-blue curtain wall!)
   {
     const w = 160;
     const h = 138;
     const [c, ctx] = makeCanvas(w, h);
-    // Angled golden-hour building shadow & contact AO
-    castShadow(ctx, 10, 18, w - 12, h - 18, 10, 0.24);
-    shadowEllipse(ctx, w / 2 + 4, h - 3, w * 0.54, 10, 0.34);
+    castShadow(ctx, 10, 18, w - 12, h - 18, 10, 0.22);
+    shadowEllipse(ctx, w / 2 + 4, h - 3, w * 0.54, 10, 0.3);
 
-    // Rooftop crown & penthouse
-    rrect(ctx, 24, 2, w - 48, 13, 3, "#0b1120");
-    strokeRRect(ctx, 24, 2, w - 48, 13, 3, "#020617", 1);
-    rrect(ctx, 27, 4, w - 54, 9, 2, "#1e293b");
-    rrect(ctx, 32, 6, w - 64, 2.5, 1, "#38bdf8");
-    // Spire & blinking aviation tip
-    rrect(ctx, w / 2 - 1.5, 0, 3, 5, 1, "#94a3b8");
+    // Stepped sunlit penthouse crown & rooftop greenery terrace
+    rrect(ctx, 30, 3, w - 60, 13, 3, "#f1f5f9");
+    strokeRRect(ctx, 30, 3, w - 60, 13, 3, "#64748b", 0.9);
+    rrect(ctx, 36, 6, w - 72, 7, 1.8, "#7dd3fc");
+    ctx.fillStyle = "rgba(255,255,255,0.48)";
+    ctx.fillRect(38, 6.5, 22, 6);
+    // Tiny rooftop hedge planters
+    rrect(ctx, 17, 11.5, 11, 3.5, 1, "#22c55e");
+    rrect(ctx, w - 28, 11.5, 11, 3.5, 1, "#16a34a");
+    // Brushed-steel spire
+    rrect(ctx, w / 2 - 1.2, 0, 2.4, 5, 1, "#94a3b8");
 
-    // Main multi-storey curtain-wall tower with crisp dark rim
+    // Bright pearl-white architectural frame & sky-reflecting curtain wall
     const tower = ctx.createLinearGradient(0, 14, w, h);
-    tower.addColorStop(0, "#243247");
-    tower.addColorStop(0.5, "#111b2d");
-    tower.addColorStop(1, "#0b1120");
+    tower.addColorStop(0, "#f8fafc");
+    tower.addColorStop(0.5, "#e2e8f0");
+    tower.addColorStop(1, "#cbd5e1");
     rrect(ctx, 6, 14, w - 12, h - 18, 4, tower);
-    strokeRRect(ctx, 6, 14, w - 12, h - 18, 4, "#020617", 1.1);
-    // Warm sunlit left-edge bevel highlight
-    ctx.fillStyle = "rgba(255,245,220,0.18)";
-    ctx.fillRect(7, 16, 1.4, h - 22);
+    strokeRRect(ctx, 6, 14, w - 12, h - 18, 4, "#475569", 1.0);
 
-    // Soft glass vertical architectural mullions
-    for (let x = 14; x < w - 18; x += 14) {
-      for (let y = 22; y < h - 32; y += 16) {
+    // Sky-blue tinted curtain-wall recess
+    const glassCore = ctx.createLinearGradient(12, 18, w - 12, h - 30);
+    glassCore.addColorStop(0, "#e0f2fe");
+    glassCore.addColorStop(0.45, "#93c5fd");
+    glassCore.addColorStop(1, "#3b82f6");
+    rrect(ctx, 12, 18, w - 24, h - 46, 2.5, glassCore);
+
+    // Floor-by-floor horizontal aluminum spandrels & bright office window panes
+    for (let y = 21; y < h - 34; y += 13) {
+      for (let x = 15; x < w - 22; x += 15) {
         drawGlassWindow(
           ctx,
           x,
           y,
-          10.5,
-          11,
-          y < 52 ? "#bae6fd" : "#7dd3fc",
-          y < 52 ? "#0284c7" : "#0c4a6e",
-          "#0f172a"
+          12,
+          9.5,
+          y < 58 ? "#f0f9ff" : "#dbeafe",
+          y < 58 ? "#38bdf8" : "#0284c7",
+          "#64748b"
         );
       }
+      ctx.fillStyle = "rgba(241,245,249,0.75)";
+      ctx.fillRect(12, y + 10, w - 24, 1.8);
     }
 
-    // Diagonal glass tower sheen
-    const sheen = ctx.createLinearGradient(10, 16, w * 0.65, h * 0.7);
-    sheen.addColorStop(0, "rgba(255,255,255,0.14)");
-    sheen.addColorStop(0.5, "rgba(255,255,255,0.03)");
-    sheen.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = sheen;
-    ctx.fillRect(6, 14, w - 12, h - 18);
-
-    // Accent spandrel band for executive floor
-    rrect(ctx, 6, 68, w - 12, 3, 0, "#a78bfa");
-
-    // Grand Double-Height Ground Lobby & Glass Portico
-    rrect(ctx, 4, h - 28, w - 8, 24, 3, "#111827");
-    rrect(ctx, 48, h - 26, w - 96, 22, 3, "#0f172a");
-    drawGlassWindow(ctx, 52, h - 23, 24, 19, "#bbf7d0", "#10b981", "#334155");
-    drawGlassWindow(ctx, 84, h - 23, 24, 19, "#bbf7d0", "#10b981", "#334155");
-    // Portico canopy with soft glow underline
-    rrect(ctx, 42, h - 30, w - 84, 5, 2, "#334155");
-    rrect(ctx, 46, h - 26.5, w - 92, 1.5, 0.8, "#f472b6");
+    // Crisp outer stone pilasters + sunlit edge sheen
+    rrect(ctx, 6, 14, 7, h - 18, 2, "#f8fafc");
+    rrect(ctx, w - 13, 14, 7, h - 18, 2, "#cbd5e1");
+    // Diagonal sky reflection ribbon
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.beginPath();
+    ctx.moveTo(22, 18); ctx.lineTo(54, 18); ctx.lineTo(20, 96); ctx.lineTo(12, 96); ctx.closePath();
+    ctx.fill();
+    // Grand sunlit double-height limestone lobby atrium
+    rrect(ctx, 4, h - 30, w - 8, 26, 3, "#f1f5f9");
+    strokeRRect(ctx, 4, h - 30, w - 8, 26, 3, "#475569", 0.9);
+    // Flanking ground glass bays
+    drawGlassWindow(ctx, 13, h - 25, 28, 17, "#fef9c3", "#38bdf8", "#64748b");
+    drawGlassWindow(ctx, w - 41, h - 25, 28, 17, "#fef9c3", "#38bdf8", "#64748b");
+    // Center glass revolving/double doors with aluminum canopy
+    rrect(ctx, 48, h - 27, w - 96, 23, 2.5, "#1e293b");
+    drawGlassWindow(ctx, 52, h - 24, 25, 20, "#e0f2fe", "#0ea5e9", "#475569");
+    drawGlassWindow(ctx, 83, h - 24, 25, 20, "#e0f2fe", "#0ea5e9", "#475569");
+    rrect(ctx, 40, h - 32, w - 80, 5.2, 2, "#334155");
+    rrect(ctx, 44, h - 28, w - 88, 1.6, 0.8, "#cbd5e1");
+    // Lobby entrance shrubs
+    ctx.fillStyle = "#16a34a";
+    ctx.beginPath(); ctx.arc(43, h - 8, 4.5, 0, Math.PI * 2); ctx.arc(w - 43, h - 8, 4.5, 0, Math.PI * 2); ctx.fill();
 
     register(scene, "bldg_sephora", c);
   }
 
-  // 2. SKILLS — 2-Storey Sleek Cyan Tech Research Lab (144×96)
+  // 2. SKILLS LAB — Bright Futuristic Daylight R&D Engineering Lab (144×96)
   {
     const w = 144;
     const h = 96;
     const [c, ctx] = makeCanvas(w, h);
-    castShadow(ctx, 8, 10, w - 10, h - 10, 9, 0.22);
-    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.3);
+    castShadow(ctx, 8, 10, w - 10, h - 10, 9, 0.2);
+    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.28);
 
-    // Flat architectural roof with skylights
-    rrect(ctx, 4, 6, w - 8, 24, 4, "#0b1120");
-    strokeRRect(ctx, 4, 6, w - 8, 24, 4, "#020617", 1);
-    rrect(ctx, 8, 10, w - 16, 16, 2, "#1e293b");
-    for (let x = 18; x < w - 26; x += 26) {
-      drawGlassWindow(ctx, x, 13, 18, 9, "#e0f2fe", "#0284c7", "#334155");
-    }
-
-    // Main body
-    const body = ctx.createLinearGradient(0, 30, w, h);
-    body.addColorStop(0, "#243247");
-    body.addColorStop(0.55, "#142033");
-    body.addColorStop(1, "#0b1120");
-    rrect(ctx, 6, 28, w - 12, h - 32, 3, body);
-    strokeRRect(ctx, 6, 28, w - 12, h - 32, 3, "#020617", 1);
-    rrect(ctx, 4, 27, w - 8, 3.5, 1.5, "#38bdf8");
-    // Skills lab signage and circuit traces.
-    rrect(ctx, 43, 10, 58, 15, 2, "#0f172a");
-    ctx.fillStyle = "#67e8f9";
-    ctx.font = "bold 10px monospace";
+    // Bright glass atrium roofline with angled skylights
+    rrect(ctx, 4, 6, w - 8, 23, 4, "#e2e8f0");
+    strokeRRect(ctx, 4, 6, w - 8, 23, 4, "#475569", 0.9);
+    rrect(ctx, 9, 9, w - 18, 16, 2, "#0284c7");
+    // Clean white bezel sign band
+    rrect(ctx, 32, 10, 80, 14, 2.2, "#0f172a");
+    strokeRRect(ctx, 32, 10, 80, 14, 2.2, "#38bdf8", 1.0);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "bold 9.5px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("SKILLS LAB", w / 2, 17.5);
+    ctx.fillText("SKILLS LAB", w / 2, 17);
+    // Flanking solar / circuit glyphs
     for (const x of [13, w - 25]) {
-      rrect(ctx, x, 12, 12, 9, 1, "#0f172a");
-      ctx.strokeStyle = "#22d3ee";
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x + 2, 18); ctx.lineTo(x + 5, 15);
-      ctx.lineTo(x + 9, 17); ctx.stroke();
+      rrect(ctx, x, 12, 12, 10, 1.5, "#0c4a6e");
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x + 2, 18.5); ctx.lineTo(x + 5, 14.5); ctx.lineTo(x + 9.5, 16.5); ctx.stroke();
     }
 
-    // 2 storeys of wide horizontal lab windows
-    for (let x = 14; x < w - 24; x += 24) {
-      drawGlassWindow(ctx, x, 37, 17, 14, "#bae6fd", "#0369a1", "#0f172a");
-      drawGlassWindow(ctx, x, 58, 17, 14, "#a7f3d0", "#0d9488", "#0f172a");
+    // Bright brushed-silver concrete body with cyan-teal glass ribbon windows
+    const body = ctx.createLinearGradient(0, 28, w, h);
+    body.addColorStop(0, "#f8fafc");
+    body.addColorStop(0.55, "#e2e8f0");
+    body.addColorStop(1, "#cbd5e1");
+    rrect(ctx, 6, 28, w - 12, h - 32, 3, body);
+    strokeRRect(ctx, 6, 28, w - 12, h - 32, 3, "#475569", 0.95);
+    rrect(ctx, 4, 26.5, w - 8, 3.8, 1.5, "#0ea5e9");
+    ctx.fillStyle = "#67e8f9";
+    ctx.fillRect(6, 27, w - 12, 1.0);
+
+    // Panoramic 2-storey lab windows showing glowing mint/cyan screens
+    rrect(ctx, 13, 36, w - 26, 16, 2, "#0f172a");
+    for (let x = 15; x < w - 24; x += 23) {
+      drawGlassWindow(ctx, x, 38, 19, 12, "#e0f2fe", "#0ea5e9", "#334155");
+    }
+    rrect(ctx, 13, 57, w - 26, 14, 2, "#0f172a");
+    for (let x = 15; x < w - 24; x += 23) {
+      if (Math.abs(x + 9 - w / 2) < 22) continue;
+      drawGlassWindow(ctx, x, 59, 19, 10, "#d1fae5", "#14b8a6", "#334155");
     }
 
-    // Glowing glass entrance
-    rrect(ctx, w / 2 - 22, h - 25, 44, 21, 3, "#0c4a6e");
-    drawGlassWindow(ctx, w / 2 - 18, h - 22, 16, 18, "#e0f2fe", "#0ea5e9", "#1e293b");
-    drawGlassWindow(ctx, w / 2 + 2, h - 22, 16, 18, "#e0f2fe", "#0ea5e9", "#1e293b");
-    rrect(ctx, w / 2 - 26, h - 27, 52, 4, 2, "#38bdf8");
+    // Cantilevered aqua glass entrance canopy
+    rrect(ctx, w / 2 - 23, h - 27, 46, 23, 3, "#0f172a");
+    drawGlassWindow(ctx, w / 2 - 19, h - 23, 17, 19, "#e0f2fe", "#38bdf8", "#334155");
+    drawGlassWindow(ctx, w / 2 + 2, h - 23, 17, 19, "#e0f2fe", "#38bdf8", "#334155");
+    rrect(ctx, w / 2 - 28, h - 29, 56, 4.4, 2, "#0284c7");
+    ctx.fillStyle = "#bae6fd";
+    ctx.fillRect(w / 2 - 25, h - 28.4, 50, 1.1);
 
     register(scene, "bldg_zeltalabs", c);
   }
 
-  // 3. PROJECTS — 2-Storey Creative Loft Studio (144×96)
+  // 3. PROJECTS STUDIO — Contemporary Alabaster Gallery & Cantilevered Roof (144×96)
   {
     const w = 144;
     const h = 96;
     const [c, ctx] = makeCanvas(w, h);
     castShadow(ctx, 8, 12, w - 10, h - 12, 9, 0.22);
-    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.3);
+    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.28);
 
-    // Sawtooth modern studio roof
-    rrect(ctx, 4, 8, w - 8, 24, 4, "#231e5e");
-    strokeRRect(ctx, 4, 8, w - 8, 24, 4, "#0f0b2e", 1);
-    for (let x = 12; x < w - 24; x += 38) {
-      drawGlassWindow(ctx, x, 13, 28, 11, "#e0e7ff", "#6366f1", "#1e1b4b");
-    }
-
-    // Warm lavender-stone studio facade
-    const body = ctx.createLinearGradient(0, 30, w, h);
-    body.addColorStop(0, "#f5f3ff");
-    body.addColorStop(0.55, "#ddd6fe");
-    body.addColorStop(1, "#b4a4f5");
-    rrect(ctx, 6, 30, w - 12, h - 34, 3, body);
-    strokeRRect(ctx, 6, 30, w - 12, h - 34, 3, "#1e1b4b", 1);
-    rrect(ctx, 4, 29, w - 8, 3.5, 1.5, "#6366f1");
-    // Studio marquee with a miniature wireframe logo.
-    rrect(ctx, 9, 11, w - 18, 16, 3, "#312e81");
-    strokeRRect(ctx, 9, 11, w - 18, 16, 3, "#a5b4fc", 1);
-    ctx.fillStyle = "#fce7f3";
-    ctx.font = "bold 10px monospace";
+    // Sculptural dark-indigo cantilevered roof deck with warm skylight glow
+    rrect(ctx, 2, 6, w - 4, 24, 3.5, "#1e1b4b");
+    strokeRRect(ctx, 2, 6, w - 4, 24, 3.5, "#0f0b2e", 1);
+    rrect(ctx, 9, 10, w - 18, 16, 2.5, "#312e81");
+    strokeRRect(ctx, 9, 10, w - 18, 16, 2.5, "#f472b6", 1.1);
+    ctx.fillStyle = "#fdf2f8";
+    ctx.font = "bold 9.8px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("PROJECT STUDIO", w / 2 + 5, 19);
-    ctx.strokeStyle = "#f472b6";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(19, 15); ctx.lineTo(15, 19); ctx.lineTo(19, 23);
-    ctx.moveTo(26, 15); ctx.lineTo(30, 19); ctx.lineTo(26, 23); ctx.stroke();
-    // Blueprint grids in the upper gallery windows.
-    for (const x of [14, 102]) {
-      rrect(ctx, x, 38, 24, 16, 1, "#4338ca");
-      ctx.fillStyle = "#a5b4fc";
-      for (let gx = 4; gx < 23; gx += 5) ctx.fillRect(x + gx, 40, 0.6, 12);
-      for (let gy = 4; gy < 15; gy += 4) ctx.fillRect(x + 2, 38 + gy, 20, 0.6);
+    ctx.fillText("PROJECT STUDIO", w / 2 + 6, 18.2);
+    // Crisp angle-bracket logo mark
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(20, 14); ctx.lineTo(15, 18.2); ctx.lineTo(20, 22.4);
+    ctx.moveTo(25, 14); ctx.lineTo(30, 18.2); ctx.lineTo(25, 22.4); ctx.stroke();
+
+    // Crisp warm alabaster gallery concrete facade
+    const body = ctx.createLinearGradient(0, 29, w, h);
+    body.addColorStop(0, "#ffffff");
+    body.addColorStop(0.55, "#f1f5f9");
+    body.addColorStop(1, "#e2e8f0");
+    rrect(ctx, 6, 29, w - 12, h - 33, 3, body);
+    strokeRRect(ctx, 6, 29, w - 12, h - 33, 3, "#312e81", 0.95);
+    // Violet-to-coral signature architectural trim bar
+    const trim = ctx.createLinearGradient(4, 28, w - 4, 28);
+    trim.addColorStop(0, "#6366f1");
+    trim.addColorStop(0.5, "#ec4899");
+    trim.addColorStop(1, "#fb923c");
+    rrect(ctx, 4, 28, w - 8, 3.8, 1.5, trim);
+
+    // Tall museum-glass exhibition windows showing miniature spotlighted podiums & framed art
+    for (const [wx, artA, artB] of [
+      [13, "#38bdf8", "#a855f7"],
+      [101, "#fb923c", "#f472b6"],
+    ] as const) {
+      rrect(ctx, wx - 1, 37, 30, 41, 2, "#1e293b");
+      drawGlassWindow(ctx, wx + 1, 39, 26, 37, "#1e1b4b", "#0f172a", "#475569");
+      // Framed artwork + glowing podium inside window!
+      rrect(ctx, wx + 6, 44, 16, 11, 1, artA);
+      rrect(ctx, wx + 8, 46, 12, 7, 0.5, artB);
+      rrect(ctx, wx + 10, 62, 8, 10, 0.8, "#f8fafc");
+      ctx.fillStyle = "rgba(254,249,195,0.28)";
+      ctx.beginPath(); ctx.moveTo(wx + 14, 39); ctx.lineTo(wx + 5, 62); ctx.lineTo(wx + 23, 62); ctx.closePath(); ctx.fill();
     }
 
-    // 2 storeys of tall gallery windows
-    for (let x = 14; x < w - 22; x += 22) {
-      drawGlassWindow(ctx, x, 38, 14, 16, "#fbcfe8", "#7c3aed", "#312e81");
-      drawGlassWindow(ctx, x, 61, 14, 15, "#e0e7ff", "#6366f1", "#312e81");
-    }
-
-    // Entrance awning & double glass doors
-    rrect(ctx, w / 2 - 21, h - 25, 42, 21, 3, "#1e1b4b");
-    drawGlassWindow(ctx, w / 2 - 17, h - 22, 15, 18, "#f5d0fe", "#db2777", "#312e81");
-    drawGlassWindow(ctx, w / 2 + 2, h - 22, 15, 18, "#f5d0fe", "#db2777", "#312e81");
-    rrect(ctx, w / 2 - 25, h - 27, 50, 4.5, 2, "#ec4899");
+    // Center gallery entry with sculptural pink/gold canopy
+    rrect(ctx, w / 2 - 22, h - 30, 44, 26, 3, "#1e1b4b");
+    drawGlassWindow(ctx, w / 2 - 18, h - 26, 16, 22, "#fce7f3", "#7c3aed", "#312e81");
+    drawGlassWindow(ctx, w / 2 + 2, h - 26, 16, 22, "#fce7f3", "#7c3aed", "#312e81");
+    rrect(ctx, w / 2 - 26, h - 32, 52, 4.8, 2, "#ec4899");
+    ctx.fillStyle = "#fef9c3";
+    ctx.fillRect(w / 2 - 21, h - 27.6, 42, 1.0);
 
     register(scene, "bldg_dashclicks", c);
   }
 
-  // 4. ARCADE — Neon marquee and playable cabinet displays (152×96)
+  // 4. GAMING ARCADE — Electric Multi-Tier Marquee, Neon Fins & Chasing Bulbs (152×96)
   {
     const w = 152;
     const h = 96;
@@ -2537,260 +2576,413 @@ function generateBuildingTextures(scene: Phaser.Scene) {
     castShadow(ctx, 8, 12, w - 10, h - 12, 9, 0.24);
     shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.32);
 
-    // Layered neon sign with a pixel joystick and illuminated lettering.
-    rrect(ctx, 4, 7, w - 8, 24, 4, "#151238");
-    strokeRRect(ctx, 4, 7, w - 8, 24, 4, "#09071a", 1);
-    rrect(ctx, 10, 10, w - 20, 17, 4, "#100923");
-    strokeRRect(ctx, 10, 10, w - 20, 17, 4, "#ec4899", 1.5);
+    // Bold multi-tiered retro-modern marquee crowned with warm chasing bulbs!
+    rrect(ctx, 3, 5, w - 6, 26, 4.5, "#1e1b4b");
+    strokeRRect(ctx, 3, 5, w - 6, 26, 4.5, "#ec4899", 1.3);
+    rrect(ctx, 8, 9, w - 16, 18, 3.5, "#0b0720");
+    strokeRRect(ctx, 8, 9, w - 16, 18, 3.5, "#38bdf8", 1.4);
+    // Warm marquee perimeter bulb dots
+    for (let bx = 13; bx <= w - 13; bx += 12) {
+      ctx.fillStyle = bx % 24 === 13 ? "#fde047" : "#f472b6";
+      ctx.beginPath(); ctx.arc(bx, 7.2, 1.3, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.fillStyle = "#67e8f9";
-    ctx.font = "bold 11px monospace";
+    ctx.font = "bold 9.8px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("ARCADE", w / 2, 18.5);
-    for (const x of [21, w - 32]) {
-      rrect(ctx, x, 21, 11, 2.5, 1, "#a78bfa");
-      rrect(ctx, x + 4.5, 15, 2, 7, 1, "#c4b5fd");
-      rrect(ctx, x + 2.5, 12, 6, 6, 3, "#f472b6");
-      rrect(ctx, x + 3.5, 12.5, 2, 1.5, 1, "#fce7f3");
-    }
+    ctx.fillText("GAMING ARCADE", w / 2, 18.2);
+    // Crisp mini pixel joystick & heart icons flanking title
+    rrect(ctx, 13, 18, 8, 2.5, 0.8, "#a78bfa");
+    rrect(ctx, 16, 13.5, 2, 5, 0.6, "#e2e8f0");
+    ctx.fillStyle = "#fb7185";
+    ctx.beginPath(); ctx.arc(17, 13, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fb7185";
+    ctx.beginPath(); ctx.arc(w - 19.5, 16.5, 2.1, 0, Math.PI * 2); ctx.arc(w - 15.8, 16.5, 2.1, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(w - 21.5, 17.2); ctx.lineTo(w - 17.6, 22); ctx.lineTo(w - 13.8, 17.2); ctx.closePath(); ctx.fill();
 
-    // Facade
-    rrect(ctx, 6, 30, w - 12, h - 34, 3, "#252163");
+    // Rich violet-indigo facade with cyan/pink neon side fins
+    const body = ctx.createLinearGradient(6, 30, w - 6, h);
+    body.addColorStop(0, "#3730a3");
+    body.addColorStop(0.55, "#241d5e");
+    body.addColorStop(1, "#181340");
+    rrect(ctx, 6, 30, w - 12, h - 34, 3, body);
     strokeRRect(ctx, 6, 30, w - 12, h - 34, 3, "#09071a", 1);
-    // Striped retro awning
-    for (let x = 6; x < w - 12; x += 10) {
-      rrect(ctx, x, 30, 5, 7, 0, "#ec4899");
-      rrect(ctx, x + 5, 30, 5, 7, 0, "#fef3c7");
+    rrect(ctx, 5, 32, 3, h - 39, 1, "#38bdf8");
+    rrect(ctx, w - 8, 32, 3, h - 39, 1, "#ec4899");
+    // Vibrant striped retro awning
+    for (let x = 8; x < w - 12; x += 10) {
+      rrect(ctx, x, 30, 5, 6.5, 0, "#ec4899");
+      rrect(ctx, x + 5, 30, 5, 6.5, 0, "#fef3c7");
     }
 
-    // Arcade cabinets in the front windows, with pixel sprites and controls.
+    // Twin illuminated arcade cabinet display windows
     for (const [x, screen, accent] of [
-      [13, "#16a5b7", "#f472b6"],
-      [105, "#7044bc", "#38bdf8"],
+      [13, "#06b6d4", "#f472b6"],
+      [105, "#8b5cf6", "#38bdf8"],
     ] as const) {
       rrect(ctx, x, 41, 34, 38, 2, "#0c1028");
-      strokeRRect(ctx, x, 41, 34, 38, 2, accent, 1);
+      strokeRRect(ctx, x, 41, 34, 38, 2, accent, 1.1);
       rrect(ctx, x + 3, 44, 28, 4, 1, accent);
       rrect(ctx, x + 5, 50, 24, 17, 2, screen);
-      rrect(ctx, x + 7, 52, 20, 13, 1, "#10233d");
-      // Space-invader silhouette.
+      rrect(ctx, x + 7, 52, 20, 13, 1, "#0f172a");
       const sprite = ["0100010", "0011100", "0111110", "1101011", "1000001"];
-      ctx.fillStyle = "#a7f3d0";
+      ctx.fillStyle = "#6ee7b7";
       sprite.forEach((row, y) => {
         for (let col = 0; col < row.length; col++) {
           if (row[col] === "1") ctx.fillRect(x + 11 + col * 1.7, 53 + y * 1.7, 1.7, 1.7);
         }
       });
       rrect(ctx, x + 2, 68, 30, 5, 1, "#49347a");
-      rrect(ctx, x + 7, 65, 2, 5, 1, "#ddd6fe");
       rrect(ctx, x + 5.5, 64, 5, 4, 2, "#fb7185");
       rrect(ctx, x + 20, 68, 3, 2.5, 1, "#facc15");
       rrect(ctx, x + 25, 68, 3, 2.5, 1, "#38bdf8");
-      rrect(ctx, x + 5, 75, 24, 1, 0.5, accent);
     }
 
-    // Entrance doors
-    rrect(ctx, w / 2 - 21, h - 28, 42, 24, 3, "#0f0720");
-    drawGlassWindow(ctx, w / 2 - 17, h - 24, 15, 20, "#fbcfe8", "#db2777", "#1e1b4b");
-    drawGlassWindow(ctx, w / 2 + 2, h - 24, 15, 20, "#fbcfe8", "#db2777", "#1e1b4b");
-    rrect(ctx, w / 2 - 1, h - 17, 2, 7, 1, "#67e8f9");
-    rrect(ctx, 10, 82, 37, 2, 1, "#38bdf8");
-    rrect(ctx, 105, 82, 37, 2, 1, "#ec4899");
+    // Glowing glass double doors
+    rrect(ctx, w / 2 - 21, h - 29, 42, 25, 3, "#0f0720");
+    drawGlassWindow(ctx, w / 2 - 17, h - 25, 15, 21, "#fbcfe8", "#db2777", "#1e1b4b");
+    drawGlassWindow(ctx, w / 2 + 2, h - 25, 15, 21, "#fbcfe8", "#db2777", "#1e1b4b");
+    rrect(ctx, w / 2 - 1, h - 18, 2, 8, 1, "#67e8f9");
+    rrect(ctx, 10, 82, 37, 2.2, 1, "#38bdf8");
+    rrect(ctx, 105, 82, 37, 2.2, 1, "#ec4899");
 
     register(scene, "bldg_arcade", c);
   }
 
-  // 5. EDUCATION — Classic 2-Storey Brick & Limestone Hall (144×96)
+  // 5. EDUCATION — Grand Collegiate Campus Hall with Clock Tower, Columns & Arched Windows (144×96)
   {
     const w = 144;
     const h = 96;
     const [c, ctx] = makeCanvas(w, h);
-    castShadow(ctx, 8, 12, w - 10, h - 12, 9, 0.22);
-    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.52, 8, 0.3);
+    castShadow(ctx, 8, 12, w - 10, h - 12, 9, 0.24);
+    shadowEllipse(ctx, w / 2 + 4, h - 2.5, w * 0.53, 8, 0.32);
 
-    // Pitched terracotta roof with crisp dark outline
-    const roof = ctx.createLinearGradient(0, 4, 0, 32);
-    roof.addColorStop(0, "#c22b2b");
-    roof.addColorStop(1, "#6f1a1a");
-    rrect(ctx, 2, 8, w - 4, 24, 4, roof);
-    strokeRRect(ctx, 2, 8, w - 4, 24, 4, "#3b0a0a", 1);
-    // Pediment clock/crest triangle
-    ctx.fillStyle = "#fef3c7";
+    // Pitched slate-and-terracotta collegiate wing roofs
+    const wingRoof = ctx.createLinearGradient(0, 12, 0, 32);
+    wingRoof.addColorStop(0, "#b91c1c");
+    wingRoof.addColorStop(1, "#7f1d1d");
+    rrect(ctx, 3, 16, w - 6, 17, 3, wingRoof);
+    strokeRRect(ctx, 3, 16, w - 6, 17, 3, "#450a0a", 0.9);
+    // Subtle roof shingle ridges
+    ctx.fillStyle = "rgba(255,240,220,0.14)";
+    for (let x = 8; x < w - 8; x += 8) ctx.fillRect(x, 18, 1.2, 13);
+
+    // Central raised domed clock cupola / bell tower (iconic university silhouette!)
+    rrect(ctx, w / 2 - 20, 7, 40, 22, 2.5, "#f5efe6");
+    strokeRRect(ctx, w / 2 - 20, 7, 40, 22, 2.5, "#7f1d1d", 0.85);
+    // Classic sandstone dome cap + gold finial
+    ctx.fillStyle = "#991b1b";
     ctx.beginPath();
-    ctx.moveTo(w / 2, 4);
-    ctx.lineTo(w / 2 + 28, 28);
-    ctx.lineTo(w / 2 - 28, 28);
+    ctx.ellipse(w / 2, 8.5, 19, 7.5, 0, Math.PI, 0);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = "#450a0a";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    rrect(ctx, w / 2 - 1, 0.5, 2, 4.5, 0.5, "#fbbf24");
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath(); ctx.arc(w / 2, 1.2, 1.6, 0, Math.PI * 2); ctx.fill();
+
+    // Neoclassical triangular pediment crest spanning tower front
+    ctx.fillStyle = "#fef3c7";
     ctx.beginPath();
-    ctx.arc(w / 2, 19, 5, 0, Math.PI * 2);
+    ctx.moveTo(w / 2, 10);
+    ctx.lineTo(w / 2 + 31, 29);
+    ctx.lineTo(w / 2 - 31, 29);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "#fbbf24";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(w / 2, 19, 4.6, 0, Math.PI * 2);
+    ctx.strokeStyle = "#7f1d1d";
+    ctx.lineWidth = 1.0;
     ctx.stroke();
-    // Clock hands on the campus pediment.
-    ctx.strokeStyle = "#fef3c7";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(w / 2, 16);
-    ctx.lineTo(w / 2, 19);
-    ctx.lineTo(w / 2 + 2.5, 20);
-    ctx.stroke();
-    // Brick courses along the roofline.
-    for (let x = 8; x < w - 8; x += 10) {
-      rrect(ctx, x, 26, 6, 1, 0, "#e87969");
-    }
+    // Crisp clock face with gold bezel
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(w / 2, 21.5, 5.4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(w / 2, 21.5, 4.9, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#fef3c7"; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(w / 2, 18.2); ctx.lineTo(w / 2, 21.5); ctx.lineTo(w / 2 + 2.8, 22.8); ctx.stroke();
 
-    // Warm cream-stone & brick facade
+    // Warm heritage sandstone & red-brick facade with crisp white corner quoins
     const body = ctx.createLinearGradient(0, 30, 0, h);
-    body.addColorStop(0, "#fef3c7");
-    body.addColorStop(1, "#e7d5b3");
-    rrect(ctx, 6, 30, w - 12, h - 34, 3, body);
-    rrect(ctx, 4, 29, w - 8, 3.5, 1.5, "#991b1b");
+    body.addColorStop(0, "#f5e6d0");
+    body.addColorStop(0.5, "#e6c9a2");
+    body.addColorStop(1, "#cfa678");
+    rrect(ctx, 6, 30, w - 12, h - 34, 2.5, body);
+    strokeRRect(ctx, 6, 30, w - 12, h - 34, 2.5, "#7f1d1d", 0.9);
+    // Subtle terracotta brick accent bands
+    ctx.fillStyle = "rgba(153,27,27,0.16)";
+    for (let y = 37; y < h - 10; y += 7) ctx.fillRect(7, y, w - 14, 1.5);
+    // White sandstone corner quoins
+    for (let qy = 33; qy < h - 8; qy += 9) {
+      rrect(ctx, 6, qy, 5, 5.5, 0.5, "#fffaf0");
+      rrect(ctx, w - 11, qy, 5, 5.5, 0.5, "#fffaf0");
+    }
+    // Crisp cornice beltline
+    rrect(ctx, 4, 29, w - 8, 3.6, 1.2, "#991b1b");
+    rrect(ctx, 4, 32, w - 8, 1.5, 0.4, "#fef3c7");
+    // Mid-floor belt trim
+    rrect(ctx, 6, 56, w - 12, 2.2, 0.4, "#fff7e6");
 
-    // 2 storeys of collegiate windows
-    for (let x = 14; x < w - 22; x += 24) {
-      if (Math.abs(x + 7 - w / 2) < 18) continue;
-      drawGlassWindow(ctx, x, 38, 13, 15, "#bae6fd", "#334155", "#7f1d1d");
-      drawGlassWindow(ctx, x, 60, 13, 15, "#fde68a", "#92400e", "#7f1d1d");
+    // Symmetrical tall arched collegiate lecture/library windows (2 storeys!)
+    for (const x of [16, 32, w - 44, w - 28]) {
+      // Upper arched window
+      rrect(ctx, x - 1, 36, 13, 17, 4.5, "#fff7e6");
+      drawGlassWindow(ctx, x, 37.5, 11, 14, "#e0f2fe", "#1e3a5f", "#7f1d1d");
+      // Lower warm-lit library window
+      rrect(ctx, x - 1, 61, 13, 17, 2, "#fff7e6");
+      drawGlassWindow(ctx, x, 62.5, 11, 14, "#fde68a", "#92400e", "#7f1d1d");
     }
 
-    // Grand columned entrance
-    rrect(ctx, w / 2 - 22, h - 32, 44, 28, 2, "#f5f5f4");
-    rrect(ctx, w / 2 - 20, h - 30, 4, 26, 1, "#d6d3d1");
-    rrect(ctx, w / 2 + 16, h - 30, 4, 26, 1, "#d6d3d1");
-    rrect(ctx, w / 2 - 13, h - 24, 26, 20, 2, "#7f1d1d");
-    drawGlassWindow(ctx, w / 2 - 10, h - 21, 9, 17, "#fde68a", "#92400e", "#450a0a");
-    drawGlassWindow(ctx, w / 2 + 1, h - 21, 9, 17, "#fde68a", "#92400e", "#450a0a");
-    // Stone lintel and entrance steps.
-    rrect(ctx, w / 2 - 24, h - 33, 48, 3, 1, "#fff7df");
-    rrect(ctx, w / 2 - 24, h - 5, 48, 2, 1, "#a8a29e");
+    // Grand 4-column marble portico & carved lintel
+    rrect(ctx, w / 2 - 26, h - 38, 52, 34, 1.8, "#f8f4ed");
+    strokeRRect(ctx, w / 2 - 26, h - 38, 52, 34, 1.8, "#7f1d1d", 0.75);
+    // Architrave
+    rrect(ctx, w / 2 - 28, h - 41, 56, 5.2, 1.2, "#7f1d1d");
+    // 4 fluted limestone columns
+    [w / 2 - 24, w / 2 - 17, w / 2 + 13, w / 2 + 20].forEach((cx) => {
+      rrect(ctx, cx, h - 35.5, 4, 30, 0.8, "#e7e5e4");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(cx + 0.7, h - 34, 1.0, 27);
+      rrect(ctx, cx - 0.6, h - 36, 5.2, 1.8, 0.4, "#d6d3d1");
+    });
+    // Walnut-and-glass double arched entry doors
+    rrect(ctx, w / 2 - 11.5, h - 29, 23, 24, 3, "#450a0a");
+    drawGlassWindow(ctx, w / 2 - 9.2, h - 26, 8.2, 19.5, "#fde68a", "#92400e", "#2e0606");
+    drawGlassWindow(ctx, w / 2 + 1.0, h - 26, 8.2, 19.5, "#fde68a", "#92400e", "#2e0606");
+    // 3 grand limestone entrance steps
+    rrect(ctx, w / 2 - 27, h - 6.5, 54, 2.2, 0.5, "#e7e5e4");
+    rrect(ctx, w / 2 - 29, h - 4.4, 58, 2.4, 0.6, "#d6d3d1");
+    // Flanking neatly trimmed campus hedge planters
+    ctx.fillStyle = "#15803d";
+    ctx.beginPath(); ctx.arc(14, h - 10, 4.2, 0, Math.PI * 2); ctx.arc(w - 14, h - 10, 4.2, 0, Math.PI * 2); ctx.fill();
+    rrect(ctx, 10.5, h - 7, 7, 3.8, 0.6, "#78350f");
+    rrect(ctx, w - 17.5, h - 7, 7, 3.8, 0.6, "#78350f");
 
     register(scene, "bldg_lnmiit", c);
   }
 
-  // About — a small portfolio gallery with a portrait medallion.
+  // 6. ABOUT ME — Sunlit Architectural Cedar & Limestone Loft Studio (ZERO TEXT ON BUILDING!)
   {
     const w = 132;
     const h = 88;
     const [c, ctx] = makeCanvas(w, h);
     castShadow(ctx, 8, 10, w - 10, h - 10, 8, 0.22);
     shadowEllipse(ctx, w / 2 + 3, h - 3, w * 0.5, 6.5, 0.28);
-    const wall = ctx.createLinearGradient(0, 25, 0, h);
-    wall.addColorStop(0, "#e0f2fe");
-    wall.addColorStop(1, "#94b9cf");
-    rrect(ctx, 6, 25, w - 12, h - 29, 3, wall);
-    strokeRRect(ctx, 6, 25, w - 12, h - 29, 3, "#334e70", 1);
-    rrect(ctx, 2, 6, w - 4, 23, 4, "#172b4d");
-    rrect(ctx, 6, 9, w - 12, 16, 3, "#254879");
-    rrect(ctx, 10, 26, w - 20, 2, 1, "#e5b85b");
-    // Architectural trim across the roof.
-    rrect(ctx, 15, 14, w - 30, 2, 1, "#83b9d8");
-    rrect(ctx, 23, 19, w - 46, 1.5, 1, "#527fa4");
-    // Framed gallery windows with small display lights.
-    for (const x of [13, w - 35]) {
-      rrect(ctx, x - 2, 35, 24, 36, 2, "#9b753d");
-      drawGlassWindow(ctx, x, 37, 20, 31, "#bae6fd", "#2878a7", "#253e5c");
-      rrect(ctx, x + 3, 39, 14, 2, 1, "#fef3c7");
+
+    // Warm pitched slate roof overhang with skylight glazing band
+    rrect(ctx, 2, 5, w - 4, 22, 4, "#334155");
+    strokeRRect(ctx, 2, 5, w - 4, 22, 4, "#0f172a", 0.95);
+    rrect(ctx, 18, 9, w - 36, 9, 2, "#7dd3fc");
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.fillRect(22, 10, 18, 7);
+    ctx.fillRect(62, 10, 26, 7);
+    // Warm cedar fascia band (no text anywhere!)
+    rrect(ctx, 4, 23, w - 8, 4.2, 1, "#b45309");
+
+    // Warm cream limestone wall + vertical cedar accent slats on flanks
+    const wall = ctx.createLinearGradient(0, 26, 0, h);
+    wall.addColorStop(0, "#fffbf2");
+    wall.addColorStop(1, "#e7dccb");
+    rrect(ctx, 6, 26, w - 12, h - 30, 3, wall);
+    strokeRRect(ctx, 6, 26, w - 12, h - 30, 3, "#78716c", 0.95);
+    // Warm vertical timber slat accents framing center entrance
+    for (let sx = 41; sx <= 47; sx += 3) rrect(ctx, sx, 28, 1.6, h - 34, 0.4, "#9a5425");
+    for (let sx = 84; sx <= 90; sx += 3) rrect(ctx, sx, 28, 1.6, h - 34, 0.4, "#9a5425");
+
+    // Tall sunlit studio windows showing cozy pendant light + bookshelf hint inside
+    for (const x of [13, w - 36]) {
+      rrect(ctx, x - 2, 34, 25, 36, 2, "#78350f");
+      drawGlassWindow(ctx, x, 36, 21, 32, "#fef3c7", "#38bdf8", "#451a03");
+      // Tiny glowing warm pendant & sill planter
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.arc(x + 10.5, 42, 2.2, 0, Math.PI * 2); ctx.fill();
+      rrect(ctx, x - 1, 68, 23, 5, 1, "#57534e");
+      ctx.fillStyle = "#16a34a";
+      ctx.beginPath(); ctx.arc(x + 5, 67, 2.5, 0, Math.PI * 2); ctx.arc(x + 11, 66.5, 2.8, 0, Math.PI * 2); ctx.arc(x + 17, 67, 2.4, 0, Math.PI * 2); ctx.fill();
     }
-    // Portrait badge above the entrance.
-    ctx.fillStyle = "#e5b85b";
-    ctx.beginPath(); ctx.arc(w / 2, 36, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#254879";
-    ctx.beginPath(); ctx.arc(w / 2, 36, 6.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#bae6fd";
-    ctx.beginPath(); ctx.arc(w / 2, 34, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(w / 2, 39, 4, Math.PI, 0); ctx.fill();
-    rrect(ctx, w / 2 - 20, h - 27, 40, 23, 3, "#172b4d");
-    drawGlassWindow(ctx, w / 2 - 16, h - 24, 14, 20, "#bae6fd", "#2878a7", "#253e5c");
-    drawGlassWindow(ctx, w / 2 + 2, h - 24, 14, 20, "#bae6fd", "#2878a7", "#253e5c");
-    rrect(ctx, w / 2 - 23, h - 29, 46, 4, 2, "#e5b85b");
+
+    // Minimalist brass geometric compass-sun medallion above door (zero letters!)
+    ctx.fillStyle = "#d97706";
+    ctx.beginPath(); ctx.arc(w / 2, 38, 7.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fef3c7";
+    ctx.beginPath(); ctx.arc(w / 2, 38, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(w / 2, 38, 2.0, 0, Math.PI * 2); ctx.fill();
+
+    // Warm oak arched/framed entrance double doors with brass handles
+    rrect(ctx, w / 2 - 17, h - 30, 34, 26, 3, "#5c2d0c");
+    drawGlassWindow(ctx, w / 2 - 13, h - 26, 11, 21, "#fef3c7", "#d97706", "#3b1c0a");
+    drawGlassWindow(ctx, w / 2 + 2, h - 26, 11, 21, "#fef3c7", "#d97706", "#3b1c0a");
+    rrect(ctx, w / 2 - 22, h - 32, 44, 4, 1.5, "#334155");
+    rrect(ctx, w / 2 - 20, h - 5, 40, 2.5, 0.8, "#d6d3d1");
+
     register(scene, "bldg_about", c);
   }
 
-  // Hobbies — music, cricket, travel and film displays in a hobby shop.
+  // 7. HOBBIES — Vibrant Sports, Music & Culture Lounge Loft (144×92)
   {
     const w = 144;
     const h = 92;
     const [c, ctx] = makeCanvas(w, h);
     castShadow(ctx, 8, 10, w - 10, h - 10, 8, 0.22);
     shadowEllipse(ctx, w / 2 + 3, h - 3, w * 0.5, 7, 0.28);
+
+    // Warm sunlit terracotta stucco & dark-teal roofline with Edison string bulbs!
     const wall = ctx.createLinearGradient(0, 28, 0, h);
-    wall.addColorStop(0, "#fef3c7");
-    wall.addColorStop(1, "#dca77a");
+    wall.addColorStop(0, "#fff7ed");
+    wall.addColorStop(1, "#f2b88b");
     rrect(ctx, 6, 28, w - 12, h - 32, 3, wall);
-    strokeRRect(ctx, 6, 28, w - 12, h - 32, 3, "#713f32", 1);
-    rrect(ctx, 3, 7, w - 6, 24, 4, "#713f32");
-    rrect(ctx, 9, 10, w - 18, 17, 3, "#352442");
-    ctx.fillStyle = "#fde68a";
-    ctx.font = "bold 11px monospace";
+    strokeRRect(ctx, 6, 28, w - 12, h - 32, 3, "#7c2d12", 1);
+
+    // Rooftop sign band framed in warm teak & teal
+    rrect(ctx, 3, 6, w - 6, 24, 4, "#115e59");
+    strokeRRect(ctx, 3, 6, w - 6, 24, 4, "#042f2e", 0.95);
+    rrect(ctx, 11, 9.5, w - 22, 16.5, 3, "#134e4a");
+    strokeRRect(ctx, 11, 9.5, w - 22, 16.5, 3, "#fbbf24", 1.1);
+    // Tiny string bulbs across the awning edge
+    for (let bx = 14; bx <= w - 14; bx += 14) {
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.arc(bx, 31, 1.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "#fef3c7";
+    ctx.font = "bold 10.5px monospace";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("HOBBIES", w / 2, 18);
-    // Record and cricket bat in the left display.
-    rrect(ctx, 13, 36, 34, 32, 2, "#713f32");
-    rrect(ctx, 15, 38, 30, 28, 1, "#513b63");
-    ctx.fillStyle = "#151827";
-    ctx.beginPath(); ctx.arc(25, 50, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#f472b6";
-    ctx.beginPath(); ctx.arc(25, 50, 2.5, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.translate(37, 51); ctx.rotate(0.3);
-    rrect(ctx, -1, -10, 2, 10, 1, "#d97706");
-    rrect(ctx, -2.5, -1, 5, 13, 1, "#fbbf24"); ctx.restore();
-    // Mountain and cinema poster in the right display.
-    rrect(ctx, w - 47, 36, 34, 32, 2, "#713f32");
-    rrect(ctx, w - 45, 38, 30, 28, 1, "#155e75");
-    ctx.fillStyle = "#a5f3fc";
-    ctx.beginPath(); ctx.moveTo(w - 44, 62); ctx.lineTo(w - 33, 44);
-    ctx.lineTo(w - 24, 57); ctx.lineTo(w - 20, 50); ctx.lineTo(w - 15, 62);
-    ctx.closePath(); ctx.fill();
-    rrect(ctx, w / 2 - 19, h - 29, 38, 25, 3, "#713f32");
-    drawGlassWindow(ctx, w / 2 - 15, h - 25, 13, 21, "#fde68a", "#b45309", "#57332b");
-    drawGlassWindow(ctx, w / 2 + 2, h - 25, 13, 21, "#fde68a", "#b45309", "#57332b");
-    rrect(ctx, w / 2 - 22, h - 31, 44, 4, 2, "#db2777");
+    ctx.fillText("HOBBIES LOUNGE", w / 2, 18);
+
+    // Striped terracotta & cream awning
+    for (let x = 6, i = 0; x < w - 6; x += 8, i++) {
+      rrect(ctx, x, 29, 8, 6.5, 0, i % 2 ? "#fff7ed" : "#ea580c");
+    }
+
+    // Left arched showcase: Spinning vinyl record + cricket bat & red ball
+    rrect(ctx, 12, 39, 36, 33, 3, "#431407");
+    rrect(ctx, 14, 41, 32, 29, 1.8, "#312e81");
+    ctx.fillStyle = "#09090b";
+    ctx.beginPath(); ctx.arc(24, 53, 8.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f43f5e";
+    ctx.beginPath(); ctx.arc(24, 53, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(38, 54); ctx.rotate(0.28);
+    rrect(ctx, -1, -10, 2, 10, 1, "#0f172a");
+    rrect(ctx, -2.6, -1, 5.2, 13, 1, "#fbbf24"); ctx.restore();
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath(); ctx.arc(32, 65, 2.2, 0, Math.PI * 2); ctx.fill();
+
+    // Right arched showcase: Snow-capped mountain peaks + glowing PlayStation blue icon
+    rrect(ctx, w - 48, 39, 36, 33, 3, "#431407");
+    rrect(ctx, w - 46, 41, 32, 29, 1.8, "#0369a1");
+    ctx.fillStyle = "#334155";
+    ctx.beginPath(); ctx.moveTo(w - 46, 68); ctx.lineTo(w - 34, 47); ctx.lineTo(w - 22, 68); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#e0f2fe";
+    ctx.beginPath(); ctx.moveTo(w - 34, 47); ctx.lineTo(w - 38.5, 55); ctx.lineTo(w - 29.5, 55); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath(); ctx.arc(w - 21, 59, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath(); ctx.arc(w - 21, 47, 2.3, 0, Math.PI * 2); ctx.fill();
+
+    // Cozy warm oak double entrance doors
+    rrect(ctx, w / 2 - 20, h - 30, 40, 26, 3, "#451a03");
+    drawGlassWindow(ctx, w / 2 - 16, h - 26, 14, 21, "#fde68a", "#d97706", "#2b1204");
+    drawGlassWindow(ctx, w / 2 + 2, h - 26, 14, 21, "#fde68a", "#d97706", "#2b1204");
+    rrect(ctx, w / 2 - 23, h - 32, 46, 4, 2, "#0f766e");
+
     register(scene, "bldg_resourceplan", c);
   }
 
-  // Contact — a neighborhood café with a mail counter.
+  // 8. CONTACT CAFE — Boutique Third-Wave Artisan Coffeehouse (144×82)
   {
     const w = 144;
     const h = 82;
     const [c, ctx] = makeCanvas(w, h);
-    castShadow(ctx, 8, 10, w - 10, h - 10, 8, 0.22);
-    shadowEllipse(ctx, w / 2 + 3, h - 3, w * 0.5, 7, 0.28);
-    const wall = ctx.createLinearGradient(0, 24, 0, h);
-    wall.addColorStop(0, "#fff1d6");
-    wall.addColorStop(1, "#e8b78d");
-    rrect(ctx, 6, 24, w - 12, h - 28, 3, wall);
-    strokeRRect(ctx, 6, 24, w - 12, h - 28, 3, "#75452d", 1);
-    rrect(ctx, 3, 5, w - 6, 22, 4, "#14532d");
-    rrect(ctx, 8, 8, w - 16, 15, 3, "#216044");
+    castShadow(ctx, 8, 10, w - 10, h - 10, 8, 0.24);
+    shadowEllipse(ctx, w / 2 + 3, h - 3, w * 0.52, 7.5, 0.3);
+
+    // Warm sunlit honey-plaster facade + deep emerald architectural pilasters + vertical cedar base
+    const wall = ctx.createLinearGradient(0, 22, 0, h);
+    wall.addColorStop(0, "#fffaf0");
+    wall.addColorStop(0.65, "#f3e3cc");
+    wall.addColorStop(1, "#dfc29b");
+    rrect(ctx, 6, 22, w - 12, h - 26, 3, wall);
+    strokeRRect(ctx, 6, 22, w - 12, h - 26, 3, "#14532d", 0.95);
+    // Slatted cedar wood wainscoting along lower facade
+    rrect(ctx, 6, 59, w - 12, 19, 1, "#7c421d");
+    ctx.fillStyle = "rgba(255,245,220,0.14)";
+    for (let sx = 9.5; sx < w - 9; sx += 3.6) ctx.fillRect(sx, 60.5, 1.3, 16);
+    // Deep forest-green framing corner pilasters
+    rrect(ctx, 6, 23, 5, h - 27, 1, "#064e3b");
+    rrect(ctx, w - 11, 23, 5, h - 27, 1, "#064e3b");
+
+    // Rich dark-emerald crown cornice + backlit brass-trimmed sign fascia
+    rrect(ctx, 2.5, 3, w - 5, 22, 4, "#022c22");
+    strokeRRect(ctx, 2.5, 3, w - 5, 22, 4, "#0f172a", 0.9);
+    rrect(ctx, 7, 6.5, w - 14, 15, 2.5, "#065f46");
+    strokeRRect(ctx, 7, 6.5, w - 14, 15, 2.5, "#fbbf24", 1.15);
+    // Subtle warm backlit glow strip beneath cornice
+    ctx.fillStyle = "rgba(254,240,138,0.45)";
+    ctx.fillRect(10, 21.5, w - 20, 1.2);
     ctx.fillStyle = "#fef3c7";
-    ctx.font = "bold 10px monospace";
+    ctx.font = "bold 9.8px monospace";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("CONTACT CAFÉ", w / 2 + 3, 16);
-    // Envelope badge and striped café awning.
-    rrect(ctx, 13, 11, 11, 8, 1, "#fbbf24");
-    ctx.strokeStyle = "#14532d"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(14, 12); ctx.lineTo(18.5, 16); ctx.lineTo(23, 12); ctx.stroke();
+    ctx.fillText("CONTACT CAFÉ", w / 2 + 6, 14.2);
+    // Steaming porcelain coffee cup emblem (left of title)
+    rrect(ctx, 13, 11.4, 8.6, 6.2, 1.6, "#fef3c7");
+    strokeRRect(ctx, 20.6, 12.6, 2.8, 3.6, 1.1, "#fef3c7", 0.9);
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.fillRect(15.2, 8.4, 1.1, 2.3);
+    ctx.fillRect(18.0, 7.8, 1.1, 2.9);
+
+    // Sculptural scalloped emerald & ivory striped canvas awning + soft overhang shadow
     for (let x = 6, i = 0; x < w - 6; x += 6, i++) {
-      rrect(ctx, x, 26, 6, 7, 0, i % 2 ? "#fff7ed" : "#15803d");
+      rrect(ctx, x, 24, 6, 8, 0, i % 2 ? "#fffbeb" : "#047857");
+      ctx.fillStyle = i % 2 ? "#f5f5f4" : "#065f46";
+      ctx.beginPath(); ctx.arc(x + 3, 32, 3, 0, Math.PI); ctx.fill();
     }
-    rrect(ctx, 5, 32, w - 10, 2, 1, "#75452d");
-    drawGlassWindow(ctx, 13, 39, 32, 23, "#fde68a", "#b45309", "#75452d");
-    drawGlassWindow(ctx, w - 45, 39, 32, 23, "#fde68a", "#b45309", "#75452d");
-    // Cup in the window.
-    rrect(ctx, 22, 49, 9, 6, 2, "#fff7ed");
-    strokeRRect(ctx, 30, 49, 4, 4, 2, "#fff7ed", 1);
-    rrect(ctx, w / 2 - 18, 37, 36, 35, 3, "#14532d");
-    drawGlassWindow(ctx, w / 2 - 14, 40, 13, 30, "#fde68a", "#15803d", "#14532d");
-    drawGlassWindow(ctx, w / 2 + 1, 40, 13, 30, "#fde68a", "#15803d", "#14532d");
-    rrect(ctx, w / 2 - 1, 56, 2, 5, 1, "#fbbf24");
+    ctx.fillStyle = "rgba(15,23,42,0.22)";
+    ctx.fillRect(6, 33.5, w - 12, 3.2);
+
+    // Panoramic warm-lit bow windows: Edison pendants, latte cup, espresso bar & glass pastry dome!
+    drawGlassWindow(ctx, 13, 38, 35, 23, "#fef3c7", "#78350f", "#064e3b");
+    ctx.fillStyle = "#fffbeb";
+    ctx.beginPath(); ctx.arc(24, 42.5, 2.0, 0, Math.PI * 2); ctx.arc(37, 42.5, 2.0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(254,240,138,0.25)";
+    ctx.fillRect(16, 40, 29, 17);
+    rrect(ctx, 21, 50.5, 9.5, 6.2, 1.8, "#fff7ed");
+    strokeRRect(ctx, 29.5, 51.6, 3.4, 3.6, 1.1, "#fff7ed", 0.9);
+    // Tiny potted window herb
+    ctx.fillStyle = "#16a34a"; ctx.beginPath(); ctx.arc(41, 54, 2.8, 0, Math.PI * 2); ctx.fill();
+
+    drawGlassWindow(ctx, w - 48, 38, 35, 23, "#fef3c7", "#78350f", "#064e3b");
+    ctx.fillStyle = "#fffbeb";
+    ctx.beginPath(); ctx.arc(w - 36, 42.5, 2.0, 0, Math.PI * 2); ctx.arc(w - 23, 42.5, 2.0, 0, Math.PI * 2); ctx.fill();
+    // Stainless espresso machine & glass pastry dome silhouette inside right window!
+    rrect(ctx, w - 44, 50.5, 13, 8, 1, "#334155");
+    rrect(ctx, w - 42, 52, 9, 2.5, 0.4, "#cbd5e1");
+    rrect(ctx, w - 27, 52, 10, 6.2, 1.8, "rgba(186,230,253,0.7)");
+    rrect(ctx, w - 24, 54.8, 4, 2.4, 0.6, "#d97706");
+
+    // Forest-green double doors with brass handle & glowing warm entry lantern sconces
+    rrect(ctx, w / 2 - 18, 36.5, 36, 39.5, 3, "#064e3b");
+    drawGlassWindow(ctx, w / 2 - 14, 39.5, 13, 33, "#fde68a", "#15803d", "#022c22");
+    drawGlassWindow(ctx, w / 2 + 1, 39.5, 13, 33, "#fde68a", "#15803d", "#022c22");
+    rrect(ctx, w / 2 - 1.3, 56, 2.6, 5.5, 1, "#fbbf24");
+    [w / 2 - 21.5, w / 2 + 19.5].forEach((lx) => {
+      rrect(ctx, lx, 44, 2.8, 4.2, 0.8, "#1e293b");
+      ctx.fillStyle = "#fde047"; ctx.fillRect(lx + 0.6, 44.8, 1.6, 2.4);
+    });
+
+    // Charming curb details: chalkboard A-frame menu sign + potted olive tree + brass mini railing
+    rrect(ctx, 13, 64, 10, 13, 1.2, "#0f172a");
+    strokeRRect(ctx, 13, 64, 10, 13, 1.2, "#d97706", 0.9);
+    ctx.fillStyle = "#fef3c7"; ctx.fillRect(15, 67, 6, 1.1); ctx.fillRect(15, 70, 4.5, 1.1); ctx.fillRect(15, 73, 5, 1.0);
+    // Tiny terracotta potted olive tree right
+    rrect(ctx, w - 21, 71, 7, 6.2, 1.0, "#c2410c");
+    ctx.fillStyle = "#451a03"; ctx.fillRect(w - 18.2, 66, 1.4, 5.5);
+    ctx.fillStyle = "#15803d";
+    ctx.beginPath(); ctx.arc(w - 17.5, 64, 4.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath(); ctx.arc(w - 19, 62.5, 2.2, 0, Math.PI * 2); ctx.fill();
+
     register(scene, "bldg_contact", c);
   }
-
 }
 
 function generatePropTextures(scene: Phaser.Scene) {
@@ -3420,13 +3612,131 @@ function generatePlayerSprites(scene: Phaser.Scene) {
   dirs.forEach((dir) => {
     for (let f = 0; f < 4; f++) {
       const [c, ctx] = makeCanvas(18, 26);
-      const bob = f === 1 || f === 3 ? -0.9 : 0;
+      const bob = f === 1 || f === 3 ? -0.85 : 0;
       const stepL = f === 1 ? -1.4 : f === 3 ? 1.4 : 0;
       const stepR = -stepL;
+      const isSide = dir === "left" || dir === "right";
 
-      shadowEllipse(ctx, 9.6, 23.2, 6.6, 2.3, 0.34);
+      // Mirror cleanly from canonical right-facing side profile for left
+      if (dir === "left") {
+        ctx.translate(18, 0);
+        ctx.scale(-1, 1);
+      }
 
-      // Tailored slate-indigo denim & cream/terracotta low-top sneakers
+      shadowEllipse(ctx, isSide ? 9.2 : 9.6, 23.2, isSide ? 5.6 : 6.6, 2.2, 0.34);
+
+      if (isSide) {
+        // ---- TRUE SIDE-PROFILE WALK CYCLE (natural horizontal stride & arm swing!) ----
+        const stride = f === 1 ? 2.4 : f === 3 ? -2.4 : 0;
+        const frontLift = f === 1 ? -1.0 : f === 3 ? 0 : 0;
+        const backLift = f === 3 ? -1.0 : f === 1 ? 0 : 0;
+        const armSwing = -stride * 0.72;
+
+        // Subtle back arm swinging opposite front arm
+        rrect(ctx, 7.8 - armSwing * 0.85, 11.4 + bob, 2.2, 5.2, 0.9, "#0b1120");
+        strokeRRect(ctx, 7.8 - armSwing * 0.85, 11.4 + bob, 2.2, 5.2, 0.9, "#020617", 0.6);
+        ctx.fillStyle = "#d99b6c";
+        ctx.beginPath();
+        ctx.arc(8.9 - armSwing * 0.85, 16.9 + bob, 1.0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Back leg (slightly darker for 3D depth)
+        rrect(ctx, 7.4 - stride, 16.8 + backLift, 2.8, 5.4, 0.9, "#1c2736");
+        strokeRRect(ctx, 7.4 - stride, 16.8 + backLift, 2.8, 5.4, 0.9, "#0f172a", 0.6);
+        rrect(ctx, 7.2 - stride, 20.6 + backLift, 3.9, 2.3, 0.85, "#e7e5e4");
+        strokeRRect(ctx, 7.2 - stride, 20.6 + backLift, 3.9, 2.3, 0.85, "#1e293b", 0.6);
+        ctx.fillStyle = "#c96a50";
+        ctx.fillRect(7.7 - stride, 21.7 + backLift, 2.9, 0.7);
+
+        // Front leg striding opposite
+        rrect(ctx, 7.4 + stride, 16.8 + frontLift, 2.9, 5.4, 0.9, "#273549");
+        strokeRRect(ctx, 7.4 + stride, 16.8 + frontLift, 2.9, 5.4, 0.9, "#0f172a", 0.65);
+        rrect(ctx, 7.2 + stride, 20.6 + frontLift, 4.1, 2.4, 0.85, "#faf8f5");
+        strokeRRect(ctx, 7.2 + stride, 20.6 + frontLift, 4.1, 2.4, 0.85, "#1e293b", 0.65);
+        ctx.fillStyle = "#e07a5f";
+        ctx.fillRect(7.7 + stride, 21.7 + frontLift, 3.1, 0.75);
+
+        // Compact leather backpack trailing behind the torso
+        rrect(ctx, 3.2, 11.9 + bob, 3.2, 5.1, 1.1, "#9a5425");
+        strokeRRect(ctx, 3.2, 11.9 + bob, 3.2, 5.1, 1.1, "#3b1c0a", 0.65);
+        ctx.fillStyle = "#fde68a";
+        ctx.fillRect(4.0, 13.0 + bob, 1.5, 0.7);
+
+        // Tailored narrow side-profile bomber jacket (midnight-obsidian + golden-amber trim)
+        const sideJacket = ctx.createLinearGradient(5.2, 10.6, 12.6, 18.6);
+        sideJacket.addColorStop(0, "#273549");
+        sideJacket.addColorStop(0.55, "#0f172a");
+        sideJacket.addColorStop(1, "#020617");
+        rrect(ctx, 5.3, 10.6 + bob, 7.4, 7.8, 2.4, sideJacket);
+        strokeRRect(ctx, 5.3, 10.6 + bob, 7.4, 7.8, 2.4, "#020617", 0.95);
+        // Cream tee & golden-amber edge facing forward
+        rrect(ctx, 10.6, 11.2 + bob, 1.9, 6.2, 0.5, "#faf8f5");
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(5.8, 11.2 + bob, 6.2, 0.95);
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(5.7, 17.3 + bob, 6.6, 0.85);
+        ctx.fillRect(10.0, 11.2 + bob, 0.75, 6.2);
+
+        // Foreground swinging arm opposing front leg
+        rrect(ctx, 7.5 + armSwing, 11.5 + bob, 2.4, 5.4, 1.0, "#0f172a");
+        strokeRRect(ctx, 7.5 + armSwing, 11.5 + bob, 2.4, 5.4, 1.0, "#020617", 0.72);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(7.8 + armSwing, 15.5 + bob, 1.8, 0.7);
+        ctx.fillStyle = "#eab68a";
+        ctx.beginPath();
+        ctx.arc(8.7 + armSwing, 17.2 + bob, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#3b1c0a";
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+
+        // Side-profile head
+        const skin = ctx.createLinearGradient(5.2, 4, 13, 11.5);
+        skin.addColorStop(0, "#f5caa2");
+        skin.addColorStop(1, "#cf8f5a");
+        rrect(ctx, 5.1, 4.1 + bob, 7.9, 7.5, 3.0, skin);
+        strokeRRect(ctx, 5.1, 4.1 + bob, 7.9, 7.5, 3.0, "#2b160c", 0.76);
+
+        // Swept-back dark quiff & fade facing right
+        const hGrad = ctx.createLinearGradient(4, 0.5 + bob, 14, 6 + bob);
+        hGrad.addColorStop(0, "#27272a");
+        hGrad.addColorStop(0.55, "#111118");
+        hGrad.addColorStop(1, "#09090b");
+        ctx.fillStyle = hGrad;
+        ctx.beginPath();
+        ctx.moveTo(4.6, 6.8 + bob);
+        ctx.quadraticCurveTo(4.1, 2.8 + bob, 6.6, 1.4 + bob);
+        ctx.quadraticCurveTo(10.0, 0.2 + bob, 13.5, 1.2 + bob);
+        ctx.lineTo(12.3, 3.0 + bob);
+        ctx.lineTo(13.6, 4.6 + bob);
+        ctx.lineTo(9.2, 4.4 + bob);
+        ctx.lineTo(8.2, 7.2 + bob);
+        ctx.lineTo(5.8, 7.2 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#52525b";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(6.4, 2.8 + bob);
+        ctx.quadraticCurveTo(9.6, 1.6 + bob, 12.4, 2.2 + bob);
+        ctx.stroke();
+
+        // Warm cheek, side eye with catchlight & smile
+        ctx.fillStyle = "rgba(244,114,94,0.2)";
+        ctx.beginPath(); ctx.ellipse(10.8, 9.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath(); ctx.arc(11.5, 7.9 + bob, 0.86, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(11.75, 7.6 + bob, 0.32, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#6c3424";
+        ctx.lineWidth = 0.65;
+        ctx.beginPath(); ctx.moveTo(10.6, 9.7 + bob); ctx.quadraticCurveTo(11.4, 10.2 + bob, 12.3, 9.7 + bob); ctx.stroke();
+
+        register(scene, `player_${dir}_${f}`, c);
+        continue;
+      }
+
+      // ---- FRONT (`down`) & BACK (`up`) WALK CYCLE ----
       rrect(ctx, 5.2, 17 + stepL, 3.0, 5.4, 1, "#273549");
       strokeRRect(ctx, 5.2, 17 + stepL, 3.0, 5.4, 1, "#0f172a", 0.65);
       rrect(ctx, 9.8, 17 + stepR, 3.0, 5.4, 1, "#273549");
@@ -3439,45 +3749,34 @@ function generatePlayerSprites(scene: Phaser.Scene) {
       ctx.fillRect(5.4, 21.9 + stepL, 2.6, 0.75);
       ctx.fillRect(10.0, 21.9 + stepR, 2.6, 0.75);
 
-      // Signature Hero Outfit: Midnight-Obsidian bomber jacket with bold Golden-Amber trim (distinct from ALL NPCs!)
       const jacket = ctx.createLinearGradient(4, 10.5, 14, 19);
       jacket.addColorStop(0, "#273549");
       jacket.addColorStop(0.45, "#0f172a");
       jacket.addColorStop(1, "#020617");
       rrect(ctx, 3.8, 10.6 + bob, 10.4, 8.0, 2.7, jacket);
       strokeRRect(ctx, 3.8, 10.6 + bob, 10.4, 8.0, 2.7, "#020617", 1.05);
-      // Golden-amber shoulder/rib trim & crisp cream tee
       ctx.fillStyle = "#fbbf24";
       ctx.fillRect(4.8, 11.2 + bob, 8.4, 1.0);
       ctx.fillStyle = "#f59e0b";
       ctx.fillRect(4.4, 17.5 + bob, 9.2, 0.9);
       if (dir === "down") {
         rrect(ctx, 7.2, 11.1 + bob, 3.6, 6.8, 0.6, "#faf8f5");
-        // Subtle silver chain
         ctx.strokeStyle = "#cbd5e1";
         ctx.lineWidth = 0.65;
         ctx.beginPath(); ctx.moveTo(7.7, 11.4 + bob); ctx.quadraticCurveTo(9, 12.6 + bob, 10.3, 11.4 + bob); ctx.stroke();
-        // Signature amber-gold jacket edges framing tee
         ctx.fillStyle = "#f59e0b";
         ctx.fillRect(6.5, 11.2 + bob, 0.75, 6.7);
         ctx.fillRect(10.75, 11.2 + bob, 0.75, 6.7);
-      } else if (dir === "up") {
-        // Sleek signature back stripe & compact leather pack
+      } else {
         ctx.fillStyle = "#fbbf24";
         ctx.fillRect(6.0, 11.6 + bob, 6.0, 0.95);
         rrect(ctx, 5.8, 12.6 + bob, 6.4, 3.6, 1.2, "#9a5425");
         strokeRRect(ctx, 5.8, 12.6 + bob, 6.4, 3.6, 1.2, "#3b1c0a", 0.65);
         ctx.fillStyle = "#fde68a";
         ctx.fillRect(7.4, 13.4 + bob, 3.2, 0.75);
-      } else {
-        rrect(ctx, dir === "left" ? 4.4 : 11.6, 11.4 + bob, 2.0, 6.0, 0.6, "#faf8f5");
-        ctx.fillStyle = "#f59e0b";
-        ctx.fillRect(dir === "left" ? 6.4 : 10.9, 11.4 + bob, 0.7, 6.0);
-        ctx.fillStyle = "#b46936";
-        ctx.fillRect(dir === "left" ? 7.8 : 7.0, 13.4 + bob, 2.2, 3.2);
       }
 
-      // Arms with golden-amber cuff trim & crisp dark outline
+      // Arms with golden-amber cuff trim
       rrect(ctx, 2.1, 11.8 + bob - stepL * 0.6, 2.4, 5.5, 1, "#0f172a");
       strokeRRect(ctx, 2.1, 11.8 + bob - stepL * 0.6, 2.4, 5.5, 1, "#020617", 0.78);
       rrect(ctx, 13.5, 11.8 + bob - stepR * 0.6, 2.4, 5.5, 1, "#0f172a");
@@ -3494,20 +3793,15 @@ function generatePlayerSprites(scene: Phaser.Scene) {
       ctx.lineWidth = 0.5;
       ctx.stroke();
 
-      // Head & sculpted swept-back dark hair with crisp indie outline
+      // Head & swept-back quiff with close-cropped temple fade
       const skin = ctx.createLinearGradient(5, 4, 13, 12);
       skin.addColorStop(0, "#f5caa2");
       skin.addColorStop(1, "#cf8f5a");
       rrect(ctx, 4.7, 4.1 + bob, 8.6, 7.5, 3.2, skin);
       strokeRRect(ctx, 4.7, 4.1 + bob, 8.6, 7.5, 3.2, "#2b160c", 0.78);
-
-      // Tapered modern fade + swept-up textured quiff (clean silhouette in all 4 directions!)
       ctx.fillStyle = "#27272a";
-      // Close-cropped temple fade
-      if (dir === "down" || dir === "up") {
-        ctx.fillRect(4.5, 5.2 + bob, 1.0, 1.9);
-        ctx.fillRect(12.5, 5.2 + bob, 1.0, 1.9);
-      }
+      ctx.fillRect(4.5, 5.2 + bob, 1.0, 1.9);
+      ctx.fillRect(12.5, 5.2 + bob, 1.0, 1.9);
 
       const hGrad = ctx.createLinearGradient(4, 0.5 + bob, 14, 6 + bob);
       hGrad.addColorStop(0, "#27272a");
@@ -3519,12 +3813,12 @@ function generatePlayerSprites(scene: Phaser.Scene) {
         ctx.beginPath();
         ctx.moveTo(4.4, 6.0 + bob);
         ctx.quadraticCurveTo(3.9, 3.0 + bob, 6.0, 1.8 + bob);
-        ctx.lineTo(7.4, 0.4 + bob); // lifted quiff peak
+        ctx.lineTo(7.4, 0.4 + bob);
         ctx.quadraticCurveTo(9.8, -0.2 + bob, 11.4, 1.0 + bob);
-        ctx.lineTo(13.0, 0.7 + bob); // stylish swept lock
+        ctx.lineTo(13.0, 0.7 + bob);
         ctx.quadraticCurveTo(14.5, 2.2 + bob, 13.7, 5.9 + bob);
         ctx.lineTo(12.9, 4.6 + bob);
-        ctx.quadraticCurveTo(10.0, 3.4 + bob, 7.2, 4.4 + bob); // sharp diagonal fringe
+        ctx.quadraticCurveTo(10.0, 3.4 + bob, 7.2, 4.4 + bob);
         ctx.lineTo(5.1, 5.8 + bob);
         ctx.closePath();
         ctx.fill();
@@ -3535,20 +3829,17 @@ function generatePlayerSprites(scene: Phaser.Scene) {
         ctx.moveTo(6.6, 2.7 + bob);
         ctx.quadraticCurveTo(9.4, 1.4 + bob, 12.1, 2.0 + bob);
         ctx.stroke();
-        // Expressive lively eyes, warm cheek blush & confident smile (NO sunglasses!)
         ctx.fillStyle = "rgba(244,114,94,0.22)";
         ctx.beginPath();
         ctx.ellipse(6.0, 9.2 + bob, 1.0, 0.55, 0, 0, Math.PI * 2);
         ctx.ellipse(12.0, 9.2 + bob, 1.0, 0.55, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Brows
         ctx.strokeStyle = "#1c1917";
         ctx.lineWidth = 0.7;
         ctx.beginPath();
         ctx.moveTo(6.0, 6.6 + bob); ctx.lineTo(7.9, 6.3 + bob);
         ctx.moveTo(10.1, 6.3 + bob); ctx.lineTo(12.0, 6.6 + bob);
         ctx.stroke();
-        // Eyes with white catchlights
         ctx.fillStyle = "#0f172a";
         ctx.beginPath();
         ctx.arc(7.1, 7.9 + bob, 0.9, 0, Math.PI * 2);
@@ -3559,12 +3850,10 @@ function generatePlayerSprites(scene: Phaser.Scene) {
         ctx.arc(7.4, 7.6 + bob, 0.35, 0, Math.PI * 2);
         ctx.arc(11.2, 7.6 + bob, 0.35, 0, Math.PI * 2);
         ctx.fill();
-        // Warm smile
         ctx.strokeStyle = "#6c3424";
         ctx.lineWidth = 0.7;
         ctx.beginPath(); ctx.moveTo(7.9, 9.7 + bob); ctx.quadraticCurveTo(9, 10.4 + bob, 10.1, 9.7 + bob); ctx.stroke();
-      } else if (dir === "up") {
-        // Tapered fade back view with sculpted elevated crown
+      } else {
         ctx.beginPath();
         ctx.moveTo(4.3, 6.2 + bob);
         ctx.quadraticCurveTo(4.0, 2.6 + bob, 6.4, 1.4 + bob);
@@ -3574,7 +3863,6 @@ function generatePlayerSprites(scene: Phaser.Scene) {
         ctx.closePath();
         ctx.fill();
         rrect(ctx, 4.7, 4.6 + bob, 8.6, 4.6, 1.6, "#18181b");
-        // Fade gradient strip near nape
         ctx.fillStyle = "#3f3f46";
         ctx.fillRect(5.4, 8.0 + bob, 7.2, 1.1);
         ctx.strokeStyle = "#52525b";
@@ -3583,64 +3871,6 @@ function generatePlayerSprites(scene: Phaser.Scene) {
         ctx.moveTo(6.2, 2.8 + bob);
         ctx.quadraticCurveTo(9.4, 1.5 + bob, 12.2, 2.8 + bob);
         ctx.stroke();
-      } else if (dir === "left") {
-        // Sleek side-swept quiff facing left + clean side fade
-        ctx.beginPath();
-        ctx.moveTo(13.5, 6.8 + bob);
-        ctx.quadraticCurveTo(14.0, 2.8 + bob, 11.4, 1.4 + bob);
-        ctx.quadraticCurveTo(8.0, 0.2 + bob, 4.4, 1.2 + bob); // forward lifted quiff!
-        ctx.lineTo(5.6, 3.0 + bob);
-        ctx.lineTo(4.2, 4.6 + bob);
-        ctx.lineTo(8.8, 4.4 + bob);
-        ctx.lineTo(9.8, 7.2 + bob);
-        ctx.lineTo(12.2, 7.2 + bob);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = "#52525b";
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.moveTo(11.6, 2.8 + bob);
-        ctx.quadraticCurveTo(8.4, 1.6 + bob, 5.5, 2.2 + bob);
-        ctx.stroke();
-        // Expressive side eye & warm smile facing left
-        ctx.fillStyle = "rgba(244,114,94,0.2)";
-        ctx.beginPath(); ctx.ellipse(7.2, 9.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#0f172a";
-        ctx.beginPath(); ctx.arc(6.4, 7.9 + bob, 0.88, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(6.2, 7.6 + bob, 0.32, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#6c3424";
-        ctx.lineWidth = 0.65;
-        ctx.beginPath(); ctx.moveTo(5.6, 9.7 + bob); ctx.quadraticCurveTo(6.6, 10.2 + bob, 7.4, 9.7 + bob); ctx.stroke();
-      } else {
-        // Sleek side-swept quiff facing right + clean side fade
-        ctx.beginPath();
-        ctx.moveTo(4.5, 6.8 + bob);
-        ctx.quadraticCurveTo(4.0, 2.8 + bob, 6.6, 1.4 + bob);
-        ctx.quadraticCurveTo(10.0, 0.2 + bob, 13.6, 1.2 + bob); // forward lifted quiff!
-        ctx.lineTo(12.4, 3.0 + bob);
-        ctx.lineTo(13.8, 4.6 + bob);
-        ctx.lineTo(9.2, 4.4 + bob);
-        ctx.lineTo(8.2, 7.2 + bob);
-        ctx.lineTo(5.8, 7.2 + bob);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = "#52525b";
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.moveTo(6.4, 2.8 + bob);
-        ctx.quadraticCurveTo(9.6, 1.6 + bob, 12.5, 2.2 + bob);
-        ctx.stroke();
-        // Expressive side eye & warm smile facing right
-        ctx.fillStyle = "rgba(244,114,94,0.2)";
-        ctx.beginPath(); ctx.ellipse(10.8, 9.1 + bob, 0.9, 0.5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#0f172a";
-        ctx.beginPath(); ctx.arc(11.6, 7.9 + bob, 0.88, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(11.8, 7.6 + bob, 0.32, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#6c3424";
-        ctx.lineWidth = 0.65;
-        ctx.beginPath(); ctx.moveTo(10.6, 9.7 + bob); ctx.quadraticCurveTo(11.4, 10.2 + bob, 12.4, 9.7 + bob); ctx.stroke();
       }
 
       register(scene, `player_${dir}_${f}`, c);

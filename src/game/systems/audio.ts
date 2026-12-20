@@ -97,6 +97,12 @@ class RetroAudio {
   npcBlip() {
     this.tone(420 + Math.random() * 140, 0.045, "square", 0.025);
   }
+
+  meow() {
+    // Soft playful cat meow (rise then gentle downward purr slide!)
+    this.tone(520, 0.09, "triangle", 0.05, 0, 760);
+    this.tone(760, 0.16, "triangle", 0.048, 0.08, 430);
+  }
 }
 
 export const retroAudio = new RetroAudio();

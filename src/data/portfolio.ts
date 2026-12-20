@@ -83,6 +83,7 @@ export interface NpcDefinition {
   greeting: string;
   lines: string[];
   linkedZoneId?: ZoneId;
+  floorAccess?: { zoneId: ZoneId; floor: 1 | 2; label: string };
   facing?: "down" | "up" | "left" | "right";
   seated?: boolean;
 }
@@ -607,8 +608,8 @@ export const ZONES: ZoneDefinition[] = [
   },
   {
     id: "arcade",
-    shortName: "Arcade",
-    title: "Arcade",
+    shortName: "Gaming Arcade",
+    title: "Gaming Arcade",
     subtitle: "Snake, Memory Match, Space Shooter, Flapper & Platformer",
     kind: "hub",
     hotkey: "4",

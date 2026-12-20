@@ -13,18 +13,29 @@ const LOGOS = {
   demons,
 };
 
-export default function CompanyLogo({ company }: { company: string }) {
+export default function CompanyLogo({
+  company,
+  size = 44,
+  className = "",
+}: {
+  company: string;
+  size?: number;
+  className?: string;
+}) {
   const logo = LOGOS[company.toLowerCase() as keyof typeof LOGOS];
   return (
-    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-stone-300/70 bg-white dark:border-slate-700">
+    <span
+      style={{ width: size, height: size }}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${company.toLowerCase() === "sephora" ? "bg-black" : "border border-stone-300/70 bg-white dark:border-slate-700"} ${className}`}
+    >
       {logo ? (
         <Image
           src={logo}
           alt=""
-          width={44}
-          height={44}
+          width={size}
+          height={size}
           unoptimized
-          className={company.toLowerCase() === "zeltalabs" ? "h-full w-full object-contain p-1" : "h-full w-full object-cover"}
+          className={company.toLowerCase() === "zeltalabs" ? "h-full w-full object-contain p-0.5" : "h-full w-full object-cover"}
         />
       ) : (
         <span className="font-semibold text-stone-700" aria-label={company}>{company.slice(0, 2)}</span>

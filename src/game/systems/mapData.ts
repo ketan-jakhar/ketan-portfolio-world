@@ -203,11 +203,31 @@ export function buildWorldMap(): WorldMapData {
   fillRect(2, 36, 5, 2, "bridge");
   setSolidRect(2, 36, 5, 2, false);
 
-  // Ring Avenue Network (3 tiles / 48px wide to match realistic vehicle scale!)
-  fillRect(3, 14, 54, 3, "road_h"); // North Boulevard
-  fillRect(3, 31, 54, 3, "road_h"); // South Boulevard
+  // Ring Avenue Network — END-TO-END horizontal boulevards (x=0..63) with bridges over water!
+  fillRect(2, 14, MAP_COLS - 4, 3, "road_h"); // North Boulevard (edge to edge)
+  fillRect(2, 31, MAP_COLS - 4, 3, "road_h"); // South Boulevard (edge to edge)
   fillRect(20, 17, 3, 14, "road_v"); // West Avenue
   fillRect(41, 17, 3, 14, "road_v"); // East Avenue
+
+  // Wide stone/timber road bridges connecting both horizontal boulevards over west & east water!
+  fillRect(0, 14, 3, 3, "bridge");
+  fillRect(MAP_COLS - 3, 14, 3, 3, "bridge");
+  fillRect(0, 31, 3, 3, "bridge");
+  fillRect(MAP_COLS - 3, 31, 3, 3, "bridge");
+  setSolidRect(0, 14, 3, 3, false);
+  setSolidRect(MAP_COLS - 3, 14, 3, 3, false);
+  setSolidRect(0, 31, 3, 3, false);
+  setSolidRect(MAP_COLS - 3, 31, 3, 3, false);
+
+  // Direct roadside plaza entry walkways from every building door straight to the curb!
+  fillRect(11, 11, 3, 3, "plaza"); // WORK -> North Blvd
+  fillRect(30, 11, 3, 3, "plaza"); // SKILLS -> North Blvd
+  fillRect(47, 11, 3, 3, "plaza"); // PROJECTS -> North Blvd
+  fillRect(11, 26, 3, 5, "plaza"); // EDUCATION -> South Blvd
+  fillRect(49, 26, 3, 5, "plaza"); // GAMING ARCADE -> South Blvd
+  fillRect(12, 34, 3, 2, "plaza"); // ABOUT ME -> South Blvd
+  fillRect(30, 34, 3, 2, "plaza"); // CONTACT -> South Blvd
+  fillRect(48, 34, 3, 2, "plaza"); // HOBBIES -> South Blvd
 
   // Clean 3x3 intersections
   [[20, 14], [41, 14], [20, 31], [41, 31]].forEach(([x, y]) =>
@@ -223,9 +243,11 @@ export function buildWorldMap(): WorldMapData {
   fillRect(12, 31, 2, 3, "crosswalk_v");
   fillRect(48, 31, 2, 3, "crosswalk_v");
 
-  // Express Metro Rail along East edge
+  // Express Metro Rail along East edge (with level crossings on both boulevards!)
   const railTrackX = 59;
   fillRect(railTrackX, 2, 1, MAP_ROWS - 5, "rail");
+  fillRect(railTrackX, 14, 1, 3, "crosswalk_h");
+  fillRect(railTrackX, 31, 1, 3, "crosswalk_h");
 
   // =========================================================================
   // 8 PORTFOLIO BUILDINGS ARRANGED AROUND THE CENTRAL FOUNTAIN
@@ -315,7 +337,7 @@ export function buildWorldMap(): WorldMapData {
       solidH: 6,
       doorX: 50,
       doorY: 26,
-      label: "ARCADE",
+      label: "GAMING ARCADE",
       accent: "#ec4899",
       floors: 1,
     },
@@ -486,37 +508,44 @@ export function buildWorldMap(): WorldMapData {
   addProp({ kind: "stall_amber", tileX: 26, tileY: 20, solid: true });
   addProp({ kind: "stall_blue", tileX: 37, tileY: 20, solid: true });
 
-  // Community Notice Boards, Vintage Postbox & Birdhouses (clean non-overlapping spots!)
-  addProp({ kind: "noticeboard", tileX: 23, tileY: 13, solid: true });
-  addProp({ kind: "noticeboard", tileX: 39, tileY: 13, solid: true });
-  addProp({ kind: "postbox", tileX: 25, tileY: 35, solid: true });
+  // Community Notice Boards, Vintage Postbox & Birdhouses (placed in side alcoves — clear of footpaths!)
+  addProp({ kind: "noticeboard", tileX: 23, tileY: 10, solid: true });
+  addProp({ kind: "noticeboard", tileX: 39, tileY: 10, solid: true });
+  addProp({ kind: "postbox", tileX: 25, tileY: 36, solid: true });
   addProp({ kind: "birdhouse", tileX: 19, tileY: 12, solid: true });
   addProp({ kind: "birdhouse", tileX: 43, tileY: 12, solid: true });
-  addProp({ kind: "birdhouse", tileX: 24, tileY: 34, solid: true });
+  addProp({ kind: "birdhouse", tileX: 24, tileY: 38, solid: true });
 
-  // Cute Parked Scooters / Vespas outside Arcade & Hobbies (no overlap with benches!)
-  addProp({ kind: "scooter", tileX: 45, tileY: 27, solid: true });
-  addProp({ kind: "scooter", tileX: 44, tileY: 36, solid: true, flipX: true });
+  // Fixed Dedicated Bike & Scooter Parking Bays (NEVER blocking main footpaths!)
+  // Bay 1: East side of Work HQ
+  addProp({ kind: "bikerack", tileX: 18, tileY: 11, solid: false });
+  addProp({ kind: "bike_red", tileX: 18, tileY: 11, solid: true });
+  addProp({ kind: "bike_blue", tileX: 19, tileY: 11, solid: true });
+  // Bay 2: Beside Skills Lab side corners
+  addProp({ kind: "bike_mint", tileX: 25, tileY: 11, solid: true });
+  addProp({ kind: "scooter", tileX: 38, tileY: 11, solid: true, flipX: true });
+  // Bay 3: Beside Projects Studio east yard
+  addProp({ kind: "bike_red", tileX: 54, tileY: 11, solid: true, flipX: true });
+  addProp({ kind: "scooter", tileX: 55, tileY: 11, solid: true, flipX: true });
+  // Bay 4: Education & Gaming Arcade side yards (clear of south walkways!)
+  addProp({ kind: "bike_blue", tileX: 18, tileY: 24, solid: true });
+  addProp({ kind: "scooter", tileX: 44, tileY: 24, solid: true });
+  addProp({ kind: "bike_red", tileX: 56, tileY: 24, solid: true, flipX: true });
+  // Bay 5: South side yards (clear of y=34..35 footpaths!)
+  addProp({ kind: "bike_mint", tileX: 18, tileY: 37, solid: true });
+  addProp({ kind: "scooter", tileX: 43, tileY: 37, solid: true, flipX: true });
+  addProp({ kind: "bike_blue", tileX: 55, tileY: 38, solid: true, flipX: true });
 
-  // Moored Wooden Rowboats & Water Lilies in the scenic South waterfront!
-  addProp({ kind: "boat", tileX: 14, tileY: 45, solid: false });
+  // Larger Moored Wooden Boats & Water Lilies along the scenic waterfront!
+  addProp({ kind: "boat", tileX: 6, tileY: 45, solid: false });
+  addProp({ kind: "boat", tileX: 15, tileY: 45, solid: false });
   addProp({ kind: "boat", tileX: 36, tileY: 45, solid: false });
   addProp({ kind: "boat", tileX: 48, tileY: 45, solid: false });
+  addProp({ kind: "boat", tileX: 56, tileY: 45, solid: false });
   addProp({ kind: "lilypad", tileX: 3, tileY: 35, solid: false });
   addProp({ kind: "lilypad", tileX: 4, tileY: 38, solid: false });
   addProp({ kind: "lilypad", tileX: 22, tileY: 46, solid: false });
   addProp({ kind: "lilypad", tileX: 42, tileY: 46, solid: false });
-
-  // Roadside Bike Rack & Parked Bicycles across the city! (clean non-overlapping spots!)
-  addProp({ kind: "bikerack", tileX: 18, tileY: 11, solid: false });
-  addProp({ kind: "bike_red", tileX: 18, tileY: 11, solid: true });
-  addProp({ kind: "bike_blue", tileX: 25, tileY: 11, solid: true });
-  addProp({ kind: "bike_mint", tileX: 42, tileY: 11, solid: true, flipX: true });
-  addProp({ kind: "bike_blue", tileX: 18, tileY: 25, solid: true });
-  addProp({ kind: "bike_red", tileX: 44, tileY: 25, solid: true, flipX: true });
-  addProp({ kind: "bike_mint", tileX: 19, tileY: 35, solid: true });
-  addProp({ kind: "bike_red", tileX: 42, tileY: 35, solid: true, flipX: true });
-  addProp({ kind: "bike_blue", tileX: 23, tileY: 27, solid: true });
 
   // Parked Cars in neat curb parking bays!
   let parkedCarCount = 0;

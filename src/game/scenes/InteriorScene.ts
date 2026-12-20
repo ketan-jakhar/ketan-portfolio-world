@@ -442,14 +442,16 @@ export class InteriorScene extends Phaser.Scene {
       });
       this.npcPrompts.set(def.id, prompt);
 
-      this.tweens.add({
-        targets: sprite,
-        y: ny - 2,
-        duration: 780 + Math.random() * 200,
-        yoyo: true,
-        repeat: -1,
-        ease: "Sine.easeInOut",
-      });
+      if (!isSeated) {
+        this.tweens.add({
+          targets: sprite,
+          y: ny - 2,
+          duration: 780 + Math.random() * 200,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.easeInOut",
+        });
+      }
     });
 
     // 6. Glowing South Exit Mat (only on Ground Floor; Floor 2 exits via Stairs to F1!)
@@ -552,6 +554,7 @@ export class InteriorScene extends Phaser.Scene {
     this.scale.on("resize", this.updateCameraZoom, this);
 
     eventBus.emit("interior:changed", this.zoneId);
+    eventBus.emit("interior:floorChanged", { zoneId: this.zoneId, floor: this.floor });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubs.forEach((u) => u());
@@ -927,6 +930,32 @@ export class InteriorScene extends Phaser.Scene {
         if (this.zoneId === "skills" && this.elevatorDoors) {
           this.playElevatorArrival();
         }
+      }),
+      eventBus.on("interior:requestFloor", ({ zoneId, floor }) => {
+        if (zoneId === this.zoneId && floor !== this.floor && this.blueprint.upperFloor) {
+          this.switchFloor(floor, true);
+        }
+      }),
+      eventBus.on("interior:openStation", (stationId) => {
+        if (this.pausedByModal || this.isSwitchingFloor) return;
+        const st = this.activeFloor.stations.find((s) => s.id === stationId);
+        if (!st) return;
+        if (st.action.kind === "floor") {
+          this.switchFloor(st.action.targetFloor);
+          return;
+        }
+        retroAudio.interact();
+        if (st.action.kind === "chai") {
+          retroAudio.chai();
+          eventBus.emit("chai:drunk");
+          return;
+        }
+        eventBus.emit("interact:triggered", {
+          kind: "station",
+          id: st.id,
+          label: st.prompt,
+          station: st,
+        });
       })
     );
   }
@@ -954,10 +983,11 @@ export class InteriorScene extends Phaser.Scene {
     const roomW = this.blueprint.cols * TILE_SIZE;
     const roomH = this.blueprint.rows * TILE_SIZE;
     const isDesktopHud = w >= 768 && h >= 540;
+    const isPortraitMobile = !isDesktopHud && h > w;
     const leftPad = isDesktopHud ? 216 : 0;
     const rightPad = isDesktopHud ? 12 : 0;
-    const topPad = isDesktopHud ? 48 : 118;
-    const bottomPad = isDesktopHud ? 68 : 96;
+    const topPad = isDesktopHud ? 48 : isPortraitMobile ? 84 : 118;
+    const bottomPad = isDesktopHud ? 68 : isPortraitMobile ? 250 : 96;
     const usableW = Math.max(200, w - leftPad - rightPad);
     const usableH = Math.max(160, h - topPad - bottomPad);
     // True width 100%, height auto between HUD margins (clamp vertically only if room would clip top/bottom)
@@ -1075,10 +1105,10 @@ export class InteriorScene extends Phaser.Scene {
     });
   }
 
-  private switchFloor(targetFloor: 1 | 2) {
+  private switchFloor(targetFloor: 1 | 2, remote = false) {
     if (this.isSwitchingFloor) return;
     this.isSwitchingFloor = true;
-    const doors = this.elevatorDoors;
+    const doors = remote ? null : this.elevatorDoors;
     const finishTransition = () => {
       retroAudio.warp();
       // Skills Floor 2 is a dedicated full-floor Skills view (NOT a popup modal!)
@@ -1090,7 +1120,7 @@ export class InteriorScene extends Phaser.Scene {
       }
       this.cameras.main.fadeOut(160, 12, 16, 28);
       this.time.delayedCall(160, () => {
-        this.scene.restart({ zoneId: this.zoneId, floor: targetFloor, viaElevator: Boolean(doors) });
+        this.scene.restart({ zoneId: this.zoneId, floor: targetFloor, viaElevator: Boolean(this.elevatorDoors) });
       });
     };
 

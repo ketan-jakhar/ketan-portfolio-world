@@ -139,8 +139,8 @@ export default function AboutSection() {
           <GraduationCap className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
           Education
         </div>
-        <div className="grid sm:grid-cols-3 gap-2.5 text-xs">
-          {[...PROFILE.educationHistory].reverse().map((ed) => (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          {PROFILE.educationHistory.map((ed) => (
             <div key={ed.id} className="space-y-0.5">
               <p className="font-semibold leading-snug">{ed.institution}</p>
               <p className="text-[11px] opacity-80">{ed.level}</p>

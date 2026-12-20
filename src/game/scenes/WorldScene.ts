@@ -43,6 +43,10 @@ interface LifeActor {
   facing: "down" | "up" | "left" | "right";
   animTimer: number;
   frame: number;
+  isParkActor?: boolean;
+  homeExit?: { x: number; y: number };
+  homeSpot?: { x: number; y: number };
+  parkState?: "active" | "leaving" | "gone" | "entering";
 }
 
 interface CarEntity {
@@ -114,7 +118,21 @@ export class WorldScene extends Phaser.Scene {
   private parkBall: Phaser.GameObjects.Arc | null = null;
   private parkBallShadow: Phaser.GameObjects.Ellipse | null = null;
   private ballPhase = 0;
-  private chatAdults: { sprite: Phaser.GameObjects.Sprite; bubble: Phaser.GameObjects.Text }[] = [];
+  private catMeowCooldown = 0;
+  private chatAdults: {
+    sprite: Phaser.GameObjects.Sprite;
+    bubble: Phaser.GameObjects.Text;
+    spriteBase: string;
+    facing: "left" | "right";
+    homeX: number;
+    homeY: number;
+    exitX: number;
+    exitY: number;
+    state: "active" | "leaving" | "gone" | "entering";
+    frameTimer: number;
+    frame: number;
+  }[] = [];
+  private isParkNight = false;
   private chatTimer = 0;
   private chatSpeaker = 0;
   private animTick = 0;
@@ -173,6 +191,7 @@ export class WorldScene extends Phaser.Scene {
     this.parkBall = null;
     this.parkBallShadow = null;
     this.ballPhase = 0;
+    this.isParkNight = false;
     this.chatAdults = [];
     this.chatTimer = 0;
     this.fountainSprite = null;
@@ -542,7 +561,8 @@ export class WorldScene extends Phaser.Scene {
           ? p.kind.replace("parked_", "car_")
           : `prop_${p.kind}`;
       const isPixelProp = p.kind === "boat" || p.kind === "lilypad";
-      const img = this.add.image(px, py, texKey).setScale(isPixelProp ? 1 : HD_DISPLAY_INV);
+      const propScale = p.kind === "boat" ? 1.6 : isPixelProp ? 1 : HD_DISPLAY_INV;
+      const img = this.add.image(px, py, texKey).setScale(propScale);
       img.setOrigin(0.5, 1);
       if (p.flipX) img.setFlipX(true);
       img.setDepth(
@@ -681,7 +701,8 @@ export class WorldScene extends Phaser.Scene {
       speed: number,
       scale = HD_DISPLAY_INV,
       randomOrder = false,
-      startIdx = 0
+      startIdx = 0,
+      parkMeta?: { exitX: number; exitY: number }
     ): LifeActor => {
       const start = waypoints[startIdx % waypoints.length];
       const sp = this.add
@@ -703,6 +724,10 @@ export class WorldScene extends Phaser.Scene {
         facing: "down",
         animTimer: 0,
         frame: 0,
+        isParkActor: Boolean(parkMeta),
+        homeExit: parkMeta ? { x: parkMeta.exitX, y: parkMeta.exitY } : undefined,
+        homeSpot: { x: start.x, y: start.y },
+        parkState: "active",
       };
       this.lifeActors.push(actor);
       return actor;
@@ -718,7 +743,8 @@ export class WorldScene extends Phaser.Scene {
       40,
       HD_DISPLAY_INV * 0.78,
       true,
-      0
+      0,
+      { exitX: 31.5, exitY: 16.8 }
     );
     makeActor(
       "kid",
@@ -729,10 +755,11 @@ export class WorldScene extends Phaser.Scene {
       38,
       HD_DISPLAY_INV * 0.78,
       true,
-      2
+      2,
+      { exitX: 31.5, exitY: 16.8 }
     );
 
-    // 2. Two adults chatting near SE park bench (facing each other in true side profile!)
+    // 2. Two adults chatting near SE park bench (leave at night, return in daylight!)
     const chatPos: [number, number, string, "right" | "left"][] = [
       [34.3, 26.8, "npc_human_0", "right"],
       [35.4, 26.8, "npc_human_4", "left"],
@@ -756,7 +783,19 @@ export class WorldScene extends Phaser.Scene {
         .setOrigin(0.5, 1)
         .setAlpha(i === 0 ? 0.95 : 0)
         .setDepth(905);
-      this.chatAdults.push({ sprite: sp, bubble });
+      this.chatAdults.push({
+        sprite: sp,
+        bubble,
+        spriteBase: base,
+        facing: dir,
+        homeX: tx * TILE_SIZE,
+        homeY: ty * TILE_SIZE,
+        exitX: 32.0 * TILE_SIZE,
+        exitY: 30.8 * TILE_SIZE,
+        state: "active",
+        frameTimer: 0,
+        frame: 0,
+      });
     });
 
     // Playful red-white ball bounced & passed between the 2 children in Central Park!
@@ -780,7 +819,8 @@ export class WorldScene extends Phaser.Scene {
       20,
       HD_DISPLAY_INV,
       false,
-      0
+      0,
+      { exitX: 40, exitY: 31.2 }
     );
     makeActor(
       "dog",
@@ -789,24 +829,27 @@ export class WorldScene extends Phaser.Scene {
       32,
       HD_DISPLAY_INV,
       false,
-      0
+      0,
+      { exitX: 40, exitY: 31.5 }
     );
 
-    // 4. Relaxed solo park stroller pausing randomly around the fountain
+    // 4. Relaxed solo park stroller pausing around the fountain (strictly outside fountain basin!)
     makeActor(
       "stroller",
       "npc_human_4",
       [
         { x: 32, y: 20, pause: true },
-        { x: 36, y: 22, pause: true },
-        { x: 36, y: 25, pause: true },
-        { x: 27, y: 24, pause: true },
-        { x: 27, y: 22, pause: true },
+        { x: 36, y: 21, pause: true },
+        { x: 36, y: 26, pause: true },
+        { x: 32, y: 27, pause: true },
+        { x: 27, y: 26, pause: true },
+        { x: 27, y: 21, pause: true },
       ],
       21,
       HD_DISPLAY_INV,
       true,
-      1
+      1,
+      { exitX: 39.2, exitY: 23.5 }
     );
 
     // 5. Relaxed ginger cat meandering & napping near sunny NE corner
@@ -821,7 +864,8 @@ export class WorldScene extends Phaser.Scene {
       14,
       HD_DISPLAY_INV,
       true,
-      0
+      0,
+      { exitX: 31.5, exitY: 17.5 }
     );
 
     // 6. Desktop extras: Office commuter entering/leaving WORK & visitor entering/leaving ARCADE!
@@ -1075,15 +1119,8 @@ export class WorldScene extends Phaser.Scene {
 
   private applyTheme(theme: ThemeMode) {
     this.currentTheme = theme;
-    if (theme === "light") {
-      // Crisp neutral-cool daylight so concrete cityscape reads cleanly (never muddy/brown!)
-      this.themeOverlay.setFillStyle(0xe0f2fe, 0.025);
-      if (this.vignetteOverlay) this.vignetteOverlay.setAlpha(0.28);
-      this.sunbeams.forEach((b) => b.setAlpha(0.42));
-      this.lanternGlows.forEach((g) => g.setAlpha(0.12));
-      this.buildingGlows.forEach((g) => g.setAlpha(0));
-      this.cameras.main.setBackgroundColor("#166294");
-    } else {
+    const goNight = theme === "dark";
+    if (goNight) {
       // Velvety neon-noir twilight where streetlamps, windows & fountain truly glow!
       this.themeOverlay.setFillStyle(0x0b1026, 0.48);
       if (this.vignetteOverlay) this.vignetteOverlay.setAlpha(0.62);
@@ -1091,6 +1128,53 @@ export class WorldScene extends Phaser.Scene {
       this.lanternGlows.forEach((g) => g.setAlpha(0.95));
       this.buildingGlows.forEach((g) => g.setAlpha(0.38));
       this.cameras.main.setBackgroundColor("#070b1a");
+    } else {
+      // Crisp neutral-cool daylight so concrete cityscape reads cleanly (never muddy/brown!)
+      this.themeOverlay.setFillStyle(0xe0f2fe, 0.025);
+      if (this.vignetteOverlay) this.vignetteOverlay.setAlpha(0.28);
+      this.sunbeams.forEach((b) => b.setAlpha(0.42));
+      this.lanternGlows.forEach((g) => g.setAlpha(0.12));
+      this.buildingGlows.forEach((g) => g.setAlpha(0));
+      this.cameras.main.setBackgroundColor("#166294");
+    }
+
+    // Trigger smooth park-life home departure (night) or arrival fade-in (day)!
+    if (goNight !== this.isParkNight) {
+      this.isParkNight = goNight;
+      if (goNight) {
+        this.lifeActors.forEach((a) => {
+          if (!a.isParkActor || a.parkState === "gone") return;
+          a.parkState = "leaving";
+          a.waitTimer = 0;
+        });
+        this.chatAdults.forEach((c) => {
+          if (c.state === "gone") return;
+          c.state = "leaving";
+          c.bubble.setAlpha(0);
+        });
+        if (this.parkBall) this.tweens.add({ targets: this.parkBall, alpha: 0, duration: 450 });
+        if (this.parkBallShadow) this.tweens.add({ targets: this.parkBallShadow, alpha: 0, duration: 450 });
+      } else {
+        this.lifeActors.forEach((a) => {
+          if (!a.isParkActor || !a.homeExit) return;
+          if (a.parkState === "gone" || !a.sprite.visible) {
+            a.sprite.setPosition(
+              a.homeExit.x * TILE_SIZE + TILE_SIZE / 2,
+              a.homeExit.y * TILE_SIZE + TILE_SIZE / 2
+            );
+            a.sprite.setAlpha(0).setVisible(true);
+          }
+          a.parkState = "entering";
+          a.waitTimer = 0;
+        });
+        this.chatAdults.forEach((c) => {
+          if (c.state === "gone" || !c.sprite.visible) {
+            c.sprite.setPosition(c.exitX, c.exitY).setAlpha(0).setVisible(true);
+          }
+          c.state = "entering";
+          c.bubble.setAlpha(0);
+        });
+      }
     }
   }
 
@@ -1121,6 +1205,62 @@ export class WorldScene extends Phaser.Scene {
   private isTileWalkable(tx: number, ty: number): boolean {
     if (tx < 0 || ty < 0 || tx >= this.mapData.cols || ty >= this.mapData.rows) return false;
     return !this.mapData.solidGrid[ty][tx];
+  }
+
+  private isNpcBlocked(wx: number, wy: number): boolean {
+    const f = this.mapData.fountain;
+    const fcx = (f.tileX + f.w / 2) * TILE_SIZE;
+    const fcy = (f.tileY + f.h / 2) * TILE_SIZE;
+    const rx = (f.w * TILE_SIZE) / 2 + 4;
+    const ry = (f.h * TILE_SIZE) / 2 + 3;
+    const nx = (wx - fcx) / rx;
+    const ny = (wy - fcy) / ry;
+    if (nx * nx + ny * ny < 1.0) return true;
+    const tx = Math.floor(wx / TILE_SIZE);
+    const ty = Math.floor(wy / TILE_SIZE);
+    if (!this.isTileWalkable(tx, ty)) return true;
+    for (const box of this.solidBoxes) {
+      if (Math.abs(wx - box.cx) < box.hw + 3 && Math.abs(wy - box.cy) < box.hh + 3) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private moveNpcSafely(sprite: Phaser.GameObjects.Sprite, dirX: number, dirY: number, step: number): boolean {
+    const candX = sprite.x + dirX * step;
+    const candY = sprite.y + dirY * step;
+    if (!this.isNpcBlocked(candX, candY)) {
+      sprite.x = candX;
+      sprite.y = candY;
+      return true;
+    }
+    if (Math.abs(dirX) > 0.05 && !this.isNpcBlocked(candX, sprite.y)) {
+      sprite.x = candX;
+      return true;
+    }
+    if (Math.abs(dirY) > 0.05 && !this.isNpcBlocked(sprite.x, candY)) {
+      sprite.y = candY;
+      return true;
+    }
+    // Slide tangentially around fountain if hitting dead-on!
+    const f = this.mapData.fountain;
+    const fcx = (f.tileX + f.w / 2) * TILE_SIZE;
+    const fcy = (f.tileY + f.h / 2) * TILE_SIZE;
+    const tx = sprite.x - fcx;
+    const ty = sprite.y - fcy;
+    const len = Math.hypot(tx, ty) || 1;
+    const perpX = -ty / len;
+    const perpY = tx / len;
+    const dot = perpX * dirX + perpY * dirY;
+    const sx = dot >= 0 ? perpX : -perpX;
+    const sy = dot >= 0 ? perpY : -perpY;
+    if (!this.isNpcBlocked(sprite.x + sx * step, sprite.y + sy * step)) {
+      sprite.x += sx * step;
+      sprite.y += sy * step;
+      return true;
+    }
+    return false;
   }
 
   private isInsideFountain(wx: number, wy: number, pad = 0): boolean {
@@ -1512,12 +1652,13 @@ export class WorldScene extends Phaser.Scene {
       });
       this.lifeActors.forEach((a) => {
         if (a.sprite.visible && isNearView(a.sprite.x, a.sprite.y, 70)) {
-          a.sprite.setTexture(`${a.spriteBase}_${this.waterFrame}`);
+          const dirKey = `${a.spriteBase}_${a.facing}_${this.waterFrame}`;
+          a.sprite.setTexture(this.textures.exists(dirKey) ? dirKey : `${a.spriteBase}_${this.waterFrame}`);
         }
       });
       this.chatAdults.forEach((c) => {
-        if (isNearView(c.sprite.x, c.sprite.y, 70)) {
-          c.sprite.setTexture(`${c.sprite.texture.key.replace(/_[01]$/, "")}_${this.waterFrame}`);
+        if (c.state === "active" && c.sprite.visible && isNearView(c.sprite.x, c.sprite.y, 70)) {
+          c.sprite.setTexture(`${c.spriteBase}_${c.facing}_${this.waterFrame}`);
         }
       });
     }
@@ -1532,23 +1673,130 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    // Alternating subtle chat pips between the two adults talking near the SE bench
+    // Alternating subtle chat pips between the two adults talking (only during active daytime!)
     if (this.chatAdults.length === 2) {
-      this.chatTimer += dt;
-      if (this.chatTimer > 2.8) {
-        this.chatTimer = 0;
-        this.chatSpeaker = 1 - this.chatSpeaker;
-        this.chatAdults.forEach((c, idx) => {
-          c.bubble.setAlpha(idx === this.chatSpeaker ? 0.92 : 0);
-        });
+      const bothActive = this.chatAdults.every((c) => c.state === "active");
+      if (bothActive) {
+        this.chatTimer += dt;
+        if (this.chatTimer > 2.8) {
+          this.chatTimer = 0;
+          this.chatSpeaker = 1 - this.chatSpeaker;
+          this.chatAdults.forEach((c, idx) => {
+            c.bubble.setAlpha(idx === this.chatSpeaker ? 0.92 : 0);
+          });
+        }
       }
+      // Smoothly walk chatting adults out to park exit at night / fade back in by day
+      this.chatAdults.forEach((c) => {
+        if (c.state === "leaving") {
+          const dx = c.exitX - c.sprite.x;
+          const dy = c.exitY - c.sprite.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 4 || c.sprite.alpha <= 0.04) {
+            c.state = "gone";
+            c.sprite.setAlpha(0).setVisible(false);
+          } else {
+            const spd = 28;
+            c.sprite.x += (dx / d) * spd * dt;
+            c.sprite.y += (dy / d) * spd * dt;
+            c.sprite.setAlpha(Math.max(0, c.sprite.alpha - dt * 0.52));
+            const dir: "left" | "right" | "up" | "down" =
+              Math.abs(dx) > Math.abs(dy) ? (dx >= 0 ? "right" : "left") : dy >= 0 ? "down" : "up";
+            c.frameTimer += dt;
+            if (c.frameTimer > 0.24) { c.frameTimer = 0; c.frame = 1 - c.frame; }
+            c.sprite.setTexture(`${c.spriteBase}_${dir}_${c.frame}`);
+            c.sprite.setDepth(c.sprite.y);
+          }
+        } else if (c.state === "entering") {
+          const dx = c.homeX - c.sprite.x;
+          const dy = c.homeY - c.sprite.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 3) {
+            c.sprite.setPosition(c.homeX, c.homeY).setAlpha(1);
+            c.sprite.setTexture(`${c.spriteBase}_${c.facing}_0`);
+            c.state = "active";
+          } else {
+            const spd = 30;
+            c.sprite.x += (dx / d) * spd * dt;
+            c.sprite.y += (dy / d) * spd * dt;
+            c.sprite.setAlpha(Math.min(1, c.sprite.alpha + dt * 0.8));
+            const dir: "left" | "right" | "up" | "down" =
+              Math.abs(dx) > Math.abs(dy) ? (dx >= 0 ? "right" : "left") : dy >= 0 ? "down" : "up";
+            c.frameTimer += dt;
+            if (c.frameTimer > 0.24) { c.frameTimer = 0; c.frame = 1 - c.frame; }
+            c.sprite.setTexture(`${c.spriteBase}_${dir}_${c.frame}`);
+            c.sprite.setDepth(c.sprite.y);
+          }
+        }
+      });
     }
 
     // Diverse organic city-life actor updates (kids playing, dog-walker w/ leash, commuters entering/leaving!)
     const dogOwner = this.lifeActors.find((a) => a.role === "dog_owner");
     const dogActor = this.lifeActors.find((a) => a.role === "dog");
     for (const a of this.lifeActors) {
-      if (a.role === "dog") continue; // dog follows owner right below!
+      if (a.role === "dog") {
+        // Mirror dog owner's dissolve/visibility state
+        if (dogOwner && dogOwner.parkState === "gone") {
+          a.parkState = "gone";
+          a.sprite.setAlpha(0).setVisible(false);
+        } else if (dogOwner && dogOwner.parkState === "leaving") {
+          a.sprite.setAlpha(Math.max(0, dogOwner.sprite.alpha));
+        } else if (dogOwner && dogOwner.parkState === "entering") {
+          a.sprite.setVisible(true).setAlpha(dogOwner.sprite.alpha);
+        } else if (dogOwner && dogOwner.parkState === "active") {
+          a.parkState = "active";
+          a.sprite.setVisible(true).setAlpha(1);
+        }
+        continue;
+      }
+      if (a.parkState === "gone") continue;
+      if (a.parkState === "leaving" && a.homeExit) {
+        const tx = a.homeExit.x * TILE_SIZE + TILE_SIZE / 2;
+        const ty = a.homeExit.y * TILE_SIZE + TILE_SIZE / 2;
+        const dx = tx - a.sprite.x;
+        const dy = ty - a.sprite.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 5 || a.sprite.alpha <= 0.04) {
+          a.parkState = "gone";
+          a.sprite.setAlpha(0).setVisible(false);
+        } else {
+          const spd = Math.max(26, a.speed * 0.9);
+          this.moveNpcSafely(a.sprite, dx / d, dy / d, spd * dt);
+          a.sprite.setAlpha(Math.max(0, a.sprite.alpha - dt * 0.55));
+          if (Math.abs(dx) > Math.abs(dy)) a.facing = dx >= 0 ? "right" : "left";
+          else a.facing = dy >= 0 ? "down" : "up";
+          a.animTimer += dt;
+          if (a.animTimer > 0.22) { a.animTimer = 0; a.frame = 1 - a.frame; }
+          const dirKey = `${a.spriteBase}_${a.facing}_${a.frame}`;
+          if (this.textures.exists(dirKey)) a.sprite.setTexture(dirKey);
+          a.sprite.setDepth(a.sprite.y);
+        }
+        continue;
+      }
+      if (a.parkState === "entering" && a.homeSpot) {
+        const tx = a.homeSpot.x * TILE_SIZE + TILE_SIZE / 2;
+        const ty = a.homeSpot.y * TILE_SIZE + TILE_SIZE / 2;
+        const dx = tx - a.sprite.x;
+        const dy = ty - a.sprite.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 5) {
+          a.sprite.setAlpha(1);
+          a.parkState = "active";
+        } else {
+          const spd = Math.max(28, a.speed * 0.95);
+          this.moveNpcSafely(a.sprite, dx / d, dy / d, spd * dt);
+          a.sprite.setAlpha(Math.min(1, a.sprite.alpha + dt * 0.8));
+          if (Math.abs(dx) > Math.abs(dy)) a.facing = dx >= 0 ? "right" : "left";
+          else a.facing = dy >= 0 ? "down" : "up";
+          a.animTimer += dt;
+          if (a.animTimer > 0.22) { a.animTimer = 0; a.frame = 1 - a.frame; }
+          const dirKey = `${a.spriteBase}_${a.facing}_${a.frame}`;
+          if (this.textures.exists(dirKey)) a.sprite.setTexture(dirKey);
+          a.sprite.setDepth(a.sprite.y);
+        }
+        continue;
+      }
       if (a.insideTimer > 0) {
         a.insideTimer -= dt;
         if (a.insideTimer <= 0) {
@@ -1587,8 +1835,12 @@ export class WorldScene extends Phaser.Scene {
         else if (target.pause) a.waitTimer = 2.0 + Math.random() * 2.8;
         else a.waitTimer = 0.3 + Math.random() * 0.8;
       } else {
-        a.sprite.x += (dx / dist) * a.speed * dt;
-        a.sprite.y += (dy / dist) * a.speed * dt;
+        const moved = this.moveNpcSafely(a.sprite, dx / dist, dy / dist, a.speed * dt);
+        if (!moved) {
+          // Pick a different clear waypoint instead of walking into a solid wall/fountain
+          a.wpIdx = (a.wpIdx + 1) % a.waypoints.length;
+          a.waitTimer = 0.6;
+        }
         if (a.spriteBase.startsWith("npc_human_") || a.spriteBase === "animal_cat" || a.spriteBase === "animal_dog") {
           if (Math.abs(dx) > Math.abs(dy)) a.facing = dx >= 0 ? "right" : "left";
           else a.facing = dy >= 0 ? "down" : "up";
@@ -1606,10 +1858,13 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // Animated ball bouncing between the 2 children playing in Central Park!
+    // Animated ball bouncing between the 2 children playing in Central Park (only when both active!)
     if (this.parkBall && this.parkBallShadow) {
       const kids = this.lifeActors.filter((a) => a.role === "kid");
-      if (kids.length >= 2) {
+      const kidsPlaying = kids.length >= 2 && kids.every((k) => k.parkState === "active");
+      if (kidsPlaying) {
+        if (this.parkBall.alpha < 1) this.parkBall.setAlpha(Math.min(1, this.parkBall.alpha + dt * 2.2));
+        if (this.parkBallShadow.alpha < 0.25) this.parkBallShadow.setAlpha(Math.min(0.25, this.parkBallShadow.alpha + dt * 0.6));
         this.ballPhase += dt * 1.45;
         const t = (Math.sin(this.ballPhase) + 1) / 2;
         const bx = Phaser.Math.Linear(kids[0].sprite.x, kids[1].sprite.x, t);
@@ -1623,19 +1878,61 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // Golden dog follows its owner along the outside footpath on a subtle leash!
+    // Cute cat meow when player walks nearby!
+    if (this.catMeowCooldown > 0) this.catMeowCooldown -= dt;
+    const catActor = this.lifeActors.find((a) => a.role === "cat");
+    if (
+      catActor &&
+      catActor.parkState === "active" &&
+      catActor.sprite.visible &&
+      this.catMeowCooldown <= 0
+    ) {
+      const catDist = Math.hypot(this.playerX - catActor.sprite.x, this.playerY - catActor.sprite.y);
+      if (catDist < TILE_SIZE * 2.4) {
+        this.catMeowCooldown = 4.6;
+        retroAudio.meow();
+        const meowBubble = this.add
+          .text(catActor.sprite.x, catActor.sprite.y - 18, "Meow! 🐾", {
+            fontFamily: '"Space Grotesk", Inter, system-ui, sans-serif',
+            fontSize: "7.5px",
+            fontStyle: "bold",
+            color: "#0f172a",
+            backgroundColor: "rgba(255,251,235,0.96)",
+            padding: { x: 4, y: 1.5 },
+            resolution: 3,
+          })
+          .setOrigin(0.5, 1)
+          .setDepth(920);
+        this.tweens.add({
+          targets: meowBubble,
+          y: meowBubble.y - 10,
+          alpha: 0,
+          duration: 1500,
+          ease: "Sine.easeOut",
+          onComplete: () => meowBubble.destroy(),
+        });
+        this.tweens.add({
+          targets: catActor.sprite,
+          y: catActor.sprite.y - 3,
+          duration: 110,
+          yoyo: true,
+          ease: "Sine.easeOut",
+        });
+      }
+    }
+
+    // Golden dog follows its owner along the outside footpath with a clearly visible leather leash!
     if (dogOwner && dogActor && this.leashGraphics) {
       const ownerHeadingY =
         dogOwner.waypoints[dogOwner.wpIdx]?.y * TILE_SIZE + TILE_SIZE / 2 - dogOwner.sprite.y;
       const leadX = dogOwner.sprite.x + 0.5;
-      const leadY = dogOwner.sprite.y + (ownerHeadingY >= 0 ? 11 : -11);
+      const leadY = dogOwner.sprite.y + (ownerHeadingY >= 0 ? 12 : -12);
       const dx = leadX - dogActor.sprite.x;
       const dy = leadY - dogActor.sprite.y;
       const d = Math.hypot(dx, dy);
       if (d > 2) {
         const move = Math.min(d, dogActor.speed * dt);
-        dogActor.sprite.x += (dx / d) * move;
-        dogActor.sprite.y += (dy / d) * move;
+        this.moveNpcSafely(dogActor.sprite, dx / d, dy / d, move);
         if (Math.abs(dx) > Math.abs(dy)) dogActor.facing = dx >= 0 ? "right" : "left";
         else dogActor.facing = dy >= 0 ? "down" : "up";
         dogActor.animTimer += dt;
@@ -1648,12 +1945,25 @@ export class WorldScene extends Phaser.Scene {
       }
       dogActor.sprite.setDepth(dogActor.sprite.y);
       this.leashGraphics.clear();
-      if (isNearView(dogOwner.sprite.x, dogOwner.sprite.y, 120)) {
-        this.leashGraphics.lineStyle(1.0, 0x78350f, 0.7);
+      this.leashGraphics.setDepth(Math.max(dogOwner.sprite.y, dogActor.sprite.y) + 3);
+      if (dogOwner.sprite.visible && dogActor.sprite.visible && isNearView(dogOwner.sprite.x, dogOwner.sprite.y, 140)) {
+        const ox = dogOwner.sprite.x + (dogOwner.facing === "left" ? -3 : 3);
+        const oy = dogOwner.sprite.y - 7;
+        const dxp = dogActor.sprite.x;
+        const dyp = dogActor.sprite.y - 5;
+        // Subtle saddle-leather leash + light rim + tiny red collar dot
+        this.leashGraphics.lineStyle(2.0, 0x451a03, 0.88 * dogOwner.sprite.alpha);
         this.leashGraphics.beginPath();
-        this.leashGraphics.moveTo(dogOwner.sprite.x + (dogOwner.sprite.flipX ? -2 : 2), dogOwner.sprite.y - 6);
-        this.leashGraphics.lineTo(dogActor.sprite.x + (dogActor.sprite.flipX ? -3 : 3), dogActor.sprite.y - 4);
+        this.leashGraphics.moveTo(ox, oy);
+        this.leashGraphics.lineTo(dxp, dyp);
         this.leashGraphics.strokePath();
+        this.leashGraphics.lineStyle(0.9, 0xd97706, 0.92 * dogOwner.sprite.alpha);
+        this.leashGraphics.beginPath();
+        this.leashGraphics.moveTo(ox, oy);
+        this.leashGraphics.lineTo(dxp, dyp);
+        this.leashGraphics.strokePath();
+        this.leashGraphics.fillStyle(0xdc2626, dogOwner.sprite.alpha);
+        this.leashGraphics.fillCircle(dxp, dyp, 1.5);
       }
     }
 
@@ -1695,8 +2005,8 @@ export class WorldScene extends Phaser.Scene {
       }
 
       car.sprite.x += car.currentSpeed * car.dir * dt;
-      if (car.dir === 1 && car.sprite.x > 58 * TILE_SIZE) car.sprite.x = 3 * TILE_SIZE;
-      if (car.dir === -1 && car.sprite.x < 3 * TILE_SIZE) car.sprite.x = 58 * TILE_SIZE;
+      if (car.dir === 1 && car.sprite.x > (MAP_COLS + 1.5) * TILE_SIZE) car.sprite.x = -1.5 * TILE_SIZE;
+      if (car.dir === -1 && car.sprite.x < -1.5 * TILE_SIZE) car.sprite.x = (MAP_COLS + 1.5) * TILE_SIZE;
 
       car.brakeGlow.setPosition(
         car.sprite.x + (car.dir === 1 ? -car.halfW : car.halfW),

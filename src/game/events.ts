@@ -23,6 +23,9 @@ type EventMap = {
   "player:moved": PlayerPositionPayload;
   "zone:entered": ZoneId;
   "interior:changed": ZoneId | null;
+  "interior:floorChanged": { zoneId: ZoneId; floor: 1 | 2 };
+  "interior:openStation": string;
+  "interior:requestFloor": { zoneId: ZoneId; floor: 1 | 2 };
   "interact:available": InteractablePayload | null;
   "interact:triggered": InteractablePayload;
   "bug:squashed": { count: number; total: number };

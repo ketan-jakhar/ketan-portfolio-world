@@ -242,7 +242,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
         facing: "down",
         greeting: "Welcome to Work HQ!",
         lines: ["All 5 companies are behind reception. Take the elevator on the right to see the office floor above."],
-        linkedZoneId: "work",
+        floorAccess: { zoneId: "work", floor: 2, label: "Visit office · Floor 2" },
       },
       {
         id: "work-visitor",
@@ -513,7 +513,7 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
   },
   arcade: {
     id: "arcade",
-    title: "Arcade Hall",
+    title: "Gaming Arcade",
     subtitle: "5 classic machines — free play, high scores saved",
     theme: "arcade",
     accent: "#ec4899",

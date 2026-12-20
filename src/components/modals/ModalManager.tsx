@@ -29,6 +29,7 @@ import {
   type ZoneId,
 } from "@/data/portfolio";
 import { useGameStore } from "@/store/useGameStore";
+import { eventBus } from "@/game/events";
 import ResumeDocument from "@/components/sections/ResumeDocument";
 import AboutSection from "@/components/sections/AboutSection";
 import ProjectsSection from "@/components/sections/ProjectsSection";
@@ -682,6 +683,20 @@ export default function ModalManager() {
               <p key={i}>{line}</p>
             ))}
           </div>
+          {npc.floorAccess && (
+            <button
+              type="button"
+              onClick={() => {
+                const { zoneId, floor } = npc.floorAccess!;
+                closeModal();
+                eventBus.emit("interior:requestFloor", { zoneId, floor });
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-pixel text-[9px] cursor-pointer"
+            >
+              {npc.floorAccess.label}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
           {npc.linkedZoneId && (
             <button
               type="button"
