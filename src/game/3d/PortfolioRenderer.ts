@@ -264,9 +264,17 @@ class Parts {
         this.box(metal,x,.69,z,.51,.055,.35);
         this.box(dark,x,.9,z-.15,.51,.37,.045);
         this.box(glass,x,.9,z-.12,.44,.29,.025);
-      } else if(k==="cafe_sketch"||k==="cafe_reader") {
-        this.box(0xe9d9b5,x,.69,z,.43,.055,.35);
-        for(let i=0;i<3;i++) this.box(wood,x,.72,z-.1+i*.09,.3,.012,.018);
+        this.box(0x78858c,x+.35,.665,z-.22,.16,.035,.2);
+        this.box(dark,x+.35,.685,z-.22,.11,.012,.15);
+      } else if(k==="cafe_sketch") {
+        this.box(0x70533c,x,.678,z,.46,.045,.37);
+        this.box(0xeee1c6,x,.704,z,.42,.026,.34);
+        for(let i=0;i<3;i++) this.box([0x809e9a,0xb78373,0xd5b269][i],x+.25,.687,z-.13+i*.12,.12,.035,.1);
+        this.box(wood,x-.12,.734,z,.035,.025,.34);
+      } else if(k==="cafe_reader") {
+        this.box(0x54766c,x,.678,z,.47,.045,.36);
+        for(const dx of [-.105,.105]) this.box(0xe9d9b5,x+dx,.708,z,.2,.036,.33);
+        for(let i=0;i<3;i++) this.box(wood,x+.105,.73,z-.1+i*.085,.15,.008,.012);
       } else {
         this.add("cylinder",0xd3bb99,x+.26,.72,z-.1,.15,.19,.15);
         this.box(0xe9d9b5,x,.68,z+.2,.24,.035,.17);
@@ -397,6 +405,10 @@ export class PortfolioRenderer {
     cab: makeCabGeometry(),
   };
   private material = new THREE.MeshStandardMaterial({ roughness: .83, metalness: .06 });
+  private glazing = new THREE.MeshPhysicalMaterial({
+    color:0x9bc7d0, transparent:true, opacity:.22, roughness:.22,
+    metalness:.08, depthWrite:false, side:THREE.DoubleSide,
+  });
   private statics = new THREE.Group();
   private actors = new THREE.Group();
   private cars = new THREE.Group();
@@ -634,7 +646,13 @@ export class PortfolioRenderer {
         z=wall.y+(horizontal?.5:wall.length/2), w=horizontal?wall.length:.12,d=horizontal?.12:wall.length;
       const h=wall.height, base=wall.finish==="oak"?wood:wall.finish==="slate"?dark:0x74a7b0;
       p.box(metal,x,.06,z,w+.03,.12,d+.03);
-      p.box(base,x,h/2,z,w,h,d);
+      if(wall.finish==="glass") {
+        const pane=new THREE.InstancedMesh(this.geometry.box,this.glazing,1);
+        const transform=new THREE.Object3D();
+        transform.position.set(x,h/2,z); transform.scale.set(w,h,d);
+        transform.updateMatrix(); pane.setMatrixAt(0,transform.matrix);
+        pane.renderOrder=2; this.statics.add(pane);
+      } else p.box(base,x,h/2,z,w,h,d);
       p.box(metal,x,h,z,w+.04,.065,d+.04);
       if(wall.finish==="glass") {
         for(let i=0;i<=wall.length;i++) {
@@ -658,6 +676,12 @@ export class PortfolioRenderer {
       // Manager's desk accessories and individually colored cubicle panels.
       p.box(0xe2c99c,5.7,.68,5.6,.3,.045,.37);
       p.add("cylinder",0xe8d9bd,4.3,.75,5.45,.16,.18,.16);
+      // Desk lamp and a document tray, positioned on the manager's worktop.
+      p.add("cylinder",metal,4.35,.68,5.2,.23,.055,.23);
+      p.add("cylinder",metal,4.35,.87,5.2,.045,.38,.045);
+      p.add("cone",0xd8b779,4.35,1.07,5.2,.31,.18,.31);
+      p.box(0x6e5848,5.7,.7,5.25,.35,.1,.31);
+      p.box(0xe2d4bc,5.7,.76,5.25,.3,.025,.26);
 
     }
     if(zone==="contact") {
@@ -820,8 +844,9 @@ export class PortfolioRenderer {
       }
       const activity=design?.activity;
       for(const side of [-1,1]) {
-        const taskMotion=activity==="typing"||activity==="sketching"||activity==="research"
-          ?Math.sin(t*.009+identity+side*2)*.19:0;
+        const taskMotion=activity==="typing"||activity==="sketching"||activity==="research"||
+          activity==="notes"||activity==="coffee"||activity==="playing"
+          ?Math.sin(t*(activity==="typing"?.012:.004)+identity+side*2)*(activity==="typing"?.19:.13):0;
         const gesture=(activity==="presenting"||activity==="conversation"||activity==="reception")&&side===1
           ? .32+Math.sin(t*.003+identity)*.27:0;
         const arm=seated?-.73+taskMotion+gesture:gesture-side*gait*.65;
@@ -955,6 +980,6 @@ export class PortfolioRenderer {
     this.observer.disconnect(); this.renderer.domElement.removeEventListener("pointerdown",this.onPointer);
     this.renderer.domElement.remove(); this.clear(this.statics); this.clear(this.actors); this.clear(this.cars);
     this.labels.forEach(x=>x.dispose()); Object.values(this.geometry).forEach(g=>g.dispose());
-    this.backdrop.dispose(); this.backdropNight.dispose(); this.fountainMaterial.dispose(); this.shadowGeo.dispose(); this.shadowTex.dispose(); this.shadowMat.dispose(); this.material.dispose(); this.renderer.dispose();
+    this.glazing.dispose(); this.backdrop.dispose(); this.backdropNight.dispose(); this.fountainMaterial.dispose(); this.shadowGeo.dispose(); this.shadowTex.dispose(); this.shadowMat.dispose(); this.material.dispose(); this.renderer.dispose();
   }
 }
