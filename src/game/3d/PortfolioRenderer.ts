@@ -6,7 +6,7 @@ import { designWalls, type PersonDesign } from "@/data/interiorDesign";
 import { TILE_SIZE, type ZoneId } from "@/data/portfolio";
 import { eventBus } from "@/game/events";
 
-type Shape = "box" | "round" | "sphere" | "cylinder" | "cone";
+type Shape = "box" | "round" | "sphere" | "cylinder" | "cone" | "taper" | "capsule";
 type Part = { shape: Shape; color: number; x: number; y: number; z: number; a: number; b: number; c: number };
 type Snapshot = {
   player: { x: number; y: number; facing: string };
@@ -325,7 +325,11 @@ class Parts {
     }
     if (/bench/.test(k)) { this.bench(x,z); return; }
     if (/sofa/.test(k)) {
-      this.box(0x527f82,x,.3,z,2.1,.34,.61); this.box(0x426d72,x,.57,z-.22,2.1,.46,.16); return;
+      this.add("round",0x527f82,x,.3,z,2.1,.34,.65);
+      this.add("round",0x426d72,x,.58,z-.23,2.1,.48,.19);
+      for(const dx of [-.93,.93]) this.add("round",0x426d72,x+dx,.48,z,.21,.37,.68);
+      for(const dx of [-.59,0,.59]) this.add("round",0x638f91,x+dx,.46,z+.05,.56,.13,.49);
+      return;
     }
     const w = /table|counter|reception|cubicle|bar/.test(k) ? 2.1 : 1;
     this.add("round",wood,x,.57,z,w,.13,.69);
@@ -347,6 +351,8 @@ export class PortfolioRenderer {
     box: new THREE.BoxGeometry(1,1,1), round: new RoundedBoxGeometry(1,1,1,2,.14),
     sphere: new THREE.SphereGeometry(.5,14,10), cylinder: new THREE.CylinderGeometry(.5,.5,1,20),
     cone: new THREE.ConeGeometry(.5,1,16),
+    taper: new THREE.CylinderGeometry(.39,.5,1,16),
+    capsule: new THREE.CapsuleGeometry(.5,1,5,12).scale(1,.5,1),
   };
   private material = new THREE.MeshStandardMaterial({ roughness: .83, metalness: .06 });
   private statics = new THREE.Group();
@@ -474,7 +480,8 @@ export class PortfolioRenderer {
       p.box(0x9c9b90,x,.08,z,b.w+.24,.16,b.h+.24);
       const facade:Record<string,number>={work:0x687d89,skills:0x667f85,projects:0x84788a,
         arcade:0x696882,education:0x917c68,hobbies:0x827568,contact:0x917968,hub:0x687d89};
-      p.box(facade[b.zoneId]||0x607483,x,h/2+.16,z,b.w,h,b.h); p.box(accent,x,h+.17,z,b.w+.16,.2,b.h+.16);
+      p.add("round",facade[b.zoneId]||0x607483,x,h/2+.16,z,b.w,h,b.h);
+      p.add("round",accent,x,h+.17,z,b.w+.16,.2,b.h+.16);
       p.box(dark,x,h+.31,z,b.w-.32,.12,b.h-.32);
       // Roof parapets, service units and distinct facade trim.
       for(const zz of [b.tileY+.08,b.tileY+b.h-.08])
@@ -508,6 +515,15 @@ export class PortfolioRenderer {
         p.box(metal,xx,h+.45,z,.76,.18,1.1);
         p.box(0x637746,xx,h+.56,z,.62,.1,.94);
         p.add("sphere",0x639054,xx,h+.72,z,.6,.44,.82);
+      }
+      if(b.zoneId==="contact") {
+        // Canvas storefront canopy with a scalloped edge above the cafe entrance.
+        p.add("round",0x496b59,doorX,1.43,doorZ+.18,2.05,.16,1.08);
+        for(let n=0;n<8;n++) {
+          const xx=doorX-.89+n*.255;
+          p.add("round",n%2?0xd7c49d:0x53745e,xx,1.52,doorZ+.2,.25,.055,.99);
+          p.add("sphere",n%2?0xd7c49d:0x53745e,xx,1.4,doorZ+.7,.25,.22,.09);
+        }
       }
       p.box(accent,b.doorX+.5,.015,b.doorY+.5,.95,.03,.65); this.label(b.label,x,h+.9,z,accent);
     }
@@ -597,7 +613,7 @@ export class PortfolioRenderer {
     this.roomShadow.scale.set(bp.cols+5,bp.rows+5,1);
     this.statics.add(this.roomShadow);
     for(let z=0;z<bp.rows;z++) for(let x=0;x<bp.cols;x++)
-      p.box((x+z)%2?bp.floorHex:bp.floorAltHex,x+.5,-.08,z+.5,1,.16,1);
+      p.box((x+z)%2?bp.floorHex:new THREE.Color(bp.floorHex).lerp(new THREE.Color(bp.floorAltHex),.26).getHex(),x+.5,-.08,z+.5,1,.16,1);
     p.box(bp.wallHex,bp.cols/2,1.35,.18,bp.cols,2.7,.36);
     p.box(bp.wallTopHex,bp.cols/2,2.73,.18,bp.cols+.1,.14,.44);
     for(const x of [.16,bp.cols-.16]) p.box(bp.wallHex,x,.42,bp.rows/2,.32,.84,bp.rows);
@@ -633,9 +649,7 @@ export class PortfolioRenderer {
     }
     // Flush floor strips and small inset lights follow the room perimeter.
     for(const zz of [.8,bp.rows-.7]) {
-      p.box(hex(bp.accent),bp.cols/2,.012,zz,bp.cols-1,.024,.045);
-      for(let xx=1;xx<bp.cols-1;xx+=2)
-        p.add("cylinder",0xe9c98d,xx,.025,zz,.14,.035,.14);
+      p.box(bp.wallTopHex,bp.cols/2,.008,zz,bp.cols-1,.016,.035);
     }
     for(const d of fl.decor) p.furniture(d.prop,d.tileX+.5,d.tileY+.5,hex(bp.accent));
     for(const s of fl.stations) {
@@ -662,7 +676,7 @@ export class PortfolioRenderer {
         this.actors.add(mesh); this.batches.set(shape,mesh);
       }
     }
-    const counts: Record<Shape,number>={box:0,round:0,sphere:0,cylinder:0,cone:0},m=new THREE.Object3D();
+    const counts: Record<Shape,number>={box:0,round:0,sphere:0,cylinder:0,cone:0,taper:0,capsule:0},m=new THREE.Object3D();
     const dt=this.lastMotionTime?Math.min(.06,Math.max(.001,(t-this.lastMotionTime)/1000)):1/60;
     this.lastMotionTime=t;
     const blend=1-Math.exp(-18*dt);
@@ -695,6 +709,9 @@ export class PortfolioRenderer {
       const identity=Array.from(person?.id||"hero").reduce((n,c)=>n+c.charCodeAt(0),0);
       const skin=[0xc68d67,0xa96e4d,0xe2aa80,0x87583f][identity%4];
       const hair=[0x302c31,0x49352b,0x242c37,0x614535][identity%4];
+      const pants=[0x34485d,0x424755,0x45584f,0x554b4b][identity%4];
+      const shoe=[0x39343a,0x74533f,0x343f4b][identity%3];
+      const breathe=Math.sin(t*.002+identity)*.012*(1-state.stride);
       if(seated) {
         add("round",wood,0,.38,-.11,.64,.12,.58);
         add("round",wood,0,.63,-.34,.62,.45,.1);
@@ -705,27 +722,65 @@ export class PortfolioRenderer {
           add("round",0x28313a,side*.12,.08,.43,.19,.12,.28);
         }
       } else for(const side of [-1,1]) {
-        const swing=side*gait*.72, dx=side*.125;
-        add("round",dark,dx,.47-Math.cos(swing)*.22,-Math.sin(swing)*.22,.17,.44,.2,swing);
-        add("round",0x28313a,dx,.47-Math.cos(swing)*.42,.06-Math.sin(swing)*.42,.19,.12,.31,swing);
+        const swing=side*gait*.72, dx=side*.12;
+        add("capsule",pants,dx,.48-Math.cos(swing)*.17,-Math.sin(swing)*.17,.19,.36,.2,swing);
+        add("capsule",pants,dx,.48-Math.cos(swing)*.37,-Math.sin(swing)*.37,.16,.27,.17,swing);
+        const fy=.48-Math.cos(swing)*.43, fz=.055-Math.sin(swing)*.43;
+        add("round",0xb5a894,dx,fy-.047,fz,.19,.045,.31,swing);
+        add("round",shoe,dx,fy,fz,.19,.12,.3,swing);
       }
+      const activity=design?.activity;
       for(const side of [-1,1]) {
-        const taskMotion=design?.activity==="typing"||design?.activity==="sketching"||design?.activity==="research"
-          ?Math.sin(t*.009+identity+side)*.12:0;
-        const arm=seated?-.65+taskMotion:design?.activity==="presenting"&&side===1?1.05+Math.sin(t*.003)*.13:-side*gait*.65;
-        add("round",shirt,side*.3,.86-lower-Math.cos(arm)*.18,-Math.sin(arm)*.18,.14,.36,.2,arm);
-        add("sphere",skin,side*.3,.86-lower-Math.cos(arm)*.38,-Math.sin(arm)*.38,.13,.17,.13);
+        const taskMotion=activity==="typing"||activity==="sketching"||activity==="research"
+          ?Math.sin(t*.009+identity+side*2)*.19:0;
+        const gesture=(activity==="presenting"||activity==="conversation"||activity==="reception")&&side===1
+          ? .32+Math.sin(t*.003+identity)*.27:0;
+        const arm=seated?-.73+taskMotion+gesture:gesture-side*gait*.65;
+        const sx=side*.255, sy=.85-lower+breathe;
+        add("capsule",shirt,sx,sy-Math.cos(arm)*.12,-Math.sin(arm)*.12,.16,.27,.17,arm);
+        const elbowY=sy-Math.cos(arm)*.23, elbowZ=-Math.sin(arm)*.23;
+        const fore=seated?-1.12+taskMotion:arm-.12;
+        add("capsule",skin,sx,elbowY-Math.cos(fore)*.095,elbowZ-Math.sin(fore)*.095,.115,.22,.12,fore);
+        add("sphere",skin,sx,elbowY-Math.cos(fore)*.2,elbowZ-Math.sin(fore)*.2,.13,.15,.13);
       }
-      add("round",shirt,0,.68-lower,0,.47,.49,.28);
-      add("sphere",skin,0,1.05-lower,0,.39,.43,.39);
-      add("sphere",hair,0,1.22-lower,-.015,.41,.22,.41);
-      add("sphere",skin,0,1.05-lower,.19,.09,.1,.1);
-      if(identity%3===0) add("sphere",hair,0,1.08-lower,-.19,.3,.34,.16);
+      // Tapered clothing, rounded shoulders and a visible neck soften the silhouette.
+      add("taper",shirt,0,.69-lower+breathe,0,.47,.43,.3);
+      add("sphere",shirt,0,.86-lower+breathe,0,.48,.19,.29);
+      add("cylinder",skin,0,.94-lower+breathe,0,.14,.17,.14);
+      add("sphere",skin,0,1.13-lower+breathe,.015,.4,.43,.39);
+      for(const dx of [-.2,.2]) add("sphere",skin,dx,1.12-lower+breathe,0,.075,.13,.08);
+      add("sphere",hair,0,1.31-lower+breathe,-.025,.42,.22,.41);
+      add("sphere",hair,0,1.2-lower+breathe,-.155,.36,.29,.15);
+      if(identity%3===0) {
+        add("sphere",hair,-.035,1.29-lower+breathe,.135,.29,.13,.16);
+        add("sphere",hair,0,1.16-lower+breathe,-.22,.23,.24,.17);
+      } else if(identity%3===1) {
+        add("sphere",hair,.105,1.28-lower+breathe,.12,.2,.14,.18);
+      } else {
+        for(let n=0;n<3;n++) add("sphere",hair,-.12+n*.12,1.32-lower+breathe,.08,.16,.14,.2);
+      }
+      // Small facial features remain legible at the game's orthographic scale.
+      for(const dx of [-.083,.083]) {
+        add("sphere",0x302d31,dx,1.15-lower+breathe,.192,.047,.059,.035);
+        add("sphere",hair,dx,1.205-lower+breathe,.184,.085,.024,.035);
+      }
+      add("sphere",skin,0,1.095-lower+breathe,.211,.075,.085,.075);
+      add("sphere",0x9b594c,0,1.035-lower+breathe,.187,.087,.025,.025);
+      if(identity%2===0) {
+        for(const dx of [-.075,.075]) add("round",0xd5c5aa,dx,.89-lower+breathe,.115,.08,.1,.045);
+      }
+      add("taper",pants,0,.475-lower,0,.43,.15,.29);
+      if(identity%3===1) {
+        add("round",0xb9aa91,0,.74-lower+breathe,.148,.035,.3,.023);
+        for(const y of [.65,.75,.85]) add("sphere",0xe1c99c,0,y-lower+breathe,.164,.035,.035,.025);
+      } else if(identity%3===2) {
+        add("round",0x647b87,0,.82-lower+breathe,-.19,.28,.32,.12);
+      }
       if(design?.accessory==="glasses") {
-        for(const dx of [-.095,.095]) add("box",dark,dx,1.1-lower,.19,.15,.065,.035);
+        for(const dx of [-.095,.095]) add("box",dark,dx,1.15-lower+breathe,.21,.15,.065,.035);
       }
       if(design?.accessory==="headphones") {
-        for(const dx of [-.21,.21]) add("round",metal,dx,1.08-lower,0,.09,.18,.17);
+        for(const dx of [-.21,.21]) add("round",metal,dx,1.15-lower+breathe,0,.09,.18,.17);
       }
       if(design?.accessory==="apron") add("round",0x355e54,0,.66-lower,.15,.36,.44,.05);
       if(design?.activity==="reading"||design?.activity==="notes"||design?.activity==="sketching")
@@ -750,7 +805,7 @@ export class PortfolioRenderer {
       this.key=key; this.fountain=null; this.roomShadow=null; this.motes=null; this.motion=[]; this.lastMotionTime=0; this.clear(this.statics); this.clear(this.cars); this.carModels=[];
       this.labels.forEach(x=>x.dispose()); this.labels=[];
       if(s.zone) this.interior(s.zone,s.floor||1); else this.world();
-      this.motes=new THREE.InstancedMesh(this.geometry.sphere,this.material,24);
+      this.motes=new THREE.InstancedMesh(this.geometry.sphere,this.material,s.zone?0:24);
       this.motes.frustumCulled=false;
       for(let i=0;i<24;i++) this.motes.setColorAt(i,new THREE.Color(i%2?0xf3d28f:0xa4d8bc));
       this.statics.add(this.motes);
@@ -777,7 +832,7 @@ export class PortfolioRenderer {
     this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(); this.people(s,t);
     if(this.motes) {
       const m=new THREE.Object3D(),bp=s.zone?INTERIORS[s.zone]:null;
-      for(let i=0;i<24;i++) {
+      for(let i=0;i<this.motes.count;i++) {
         const x=bp?1+(i*7.31)%(bp.cols-2):23.5+(i*1.37)%16;
         const z=bp?1+(i*5.73)%(bp.rows-2):17.5+(i*2.13)%13;
         const t0=t*.00055+i*2.4;
