@@ -984,6 +984,25 @@ export class InteriorScene extends Phaser.Scene {
     const roomH = this.blueprint.rows * TILE_SIZE;
     const isDesktopHud = w >= 768 && h >= 540;
     const isPortraitMobile = !isDesktopHud && h > w;
+    const camera = this.cameras.main;
+
+    if (!isDesktopHud && this.isTouch) {
+      // Give touch players a readable, player-centered view of the room.
+      const top = isPortraitMobile ? 84 : 90;
+      const bottom = isPortraitMobile ? (this.zoneId === "work" ? 144 : 250) : 96;
+      const viewHeight = Math.max(100, h - top - bottom);
+      const zoom = Math.max(2.1, w / roomW, viewHeight / roomH);
+      camera.setViewport(0, top, w, viewHeight);
+      camera.setZoom(zoom);
+      camera.setBounds(0, 0, roomW, roomH);
+      camera.centerOn(this.player.x, this.player.y);
+      camera.startFollow(this.player, true, 0.12, 0.12);
+      return;
+    }
+
+    camera.stopFollow();
+    camera.removeBounds();
+    camera.setViewport(0, 0, w, h);
     const leftPad = isDesktopHud ? 216 : 0;
     const rightPad = isDesktopHud ? 12 : 0;
     const topPad = isDesktopHud ? 48 : isPortraitMobile ? 84 : 118;
@@ -994,11 +1013,10 @@ export class InteriorScene extends Phaser.Scene {
     const widthZoom = usableW / roomW;
     const heightZoom = usableH / roomH;
     const zoom = Math.min(widthZoom, heightZoom);
-    this.cameras.main.setZoom(zoom);
-    this.cameras.main.stopFollow();
+    camera.setZoom(zoom);
     const safeCenterX = leftPad + usableW / 2;
     const safeCenterY = topPad + usableH / 2;
-    this.cameras.main.centerOn(
+    camera.centerOn(
       roomW / 2 - (safeCenterX - w / 2) / zoom,
       roomH / 2 - (safeCenterY - h / 2) / zoom
     );
