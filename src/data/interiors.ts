@@ -839,3 +839,55 @@ export const INTERIORS: Record<ZoneId, InteriorBlueprint> = {
     ],
   },
 };
+
+// Additional occupants use clear aisle or seating tiles in the existing blueprints.
+type ExtraPerson = [string,string,string,number,number,string,string,"up"|"down"|"left"|"right",string];
+const extraPeople: Partial<Record<ZoneId, Partial<Record<1|2,ExtraPerson[]>>>> = {
+  hub: {
+    1: [
+      ["about-reader","Reader","Reading nook",6,11,"#7c9bba","#e6bd70","up","The reading nook is a good place to browse."],
+      ["about-visitor","Visitor","Bio display",8,7,"#ab806e","#8dcbd2","up","I'm looking through the introduction."],
+    ],
+    2: [
+      ["facts-reader","Reader","Facts display",9,7,"#798bb5","#edb96c","up","I'm reading the notes on this display."],
+      ["about-guest","Guest","Conversation seating",11,10,"#a56d8b","#79b9aa","left","The contact station is just north of here."],
+    ],
+  },
+  work: { 1: [
+    ["work-display-reader","Visitor","Company displays",11,7,"#698bb1","#d9ae68","up","I'm comparing the company timelines."],
+    ["work-lobby-guide","Coordinator","Lobby",20,11,"#9e729e","#88b6a0","down","The office floor is up the elevator on the right."],
+  ] },
+  skills: { 1: [
+    ["skills-reader","Developer","Language terminal",6,7,"#438fa6","#e0b662","up","I'm reviewing the language categories."],
+    ["skills-analyst","Analyst","AI terminal",16,7,"#a479ad","#7ac2a3","up","I'm tracing the agent diagram."],
+  ] },
+  projects: { 1: [
+    ["proj-reviewer","Reviewer","Docs exhibit",20,8,"#7f8fb4","#e1ae6d","up","I'm checking the document flow."],
+    ["proj-builder","Builder","Studio table",8,11,"#5b9b8b","#c77e9c","up","I'm reviewing the voice routing notes."],
+  ] },
+  arcade: { 1: [
+    ["arcade-snake-player","Player","Snake cabinet",4,6,"#4f9b81","#e8b961","up","I'm planning the next turn."],
+    ["arcade-shooter-player","Player","Shooter cabinet",13,6,"#5d85bb","#e387a0","up","I'm lining up the next shot."],
+    ["arcade-platform-player","Player","Platformer cabinet",22,6,"#b87854","#91b8da","up","I'm timing the next jump."],
+  ] },
+  education: {
+    1: [["edu-student","Student","Campus displays",12,8,"#7e91b3","#e2ae6d","up","I'm reading the school timeline."]],
+    2: [["lib-notes","Student","Study table",16,12,"#729b81","#dca373","up","I'm writing a summary of the chapter."]],
+  },
+  hobbies: { 1: [
+    ["hob-listener","Listener","Music corner",5,6,"#a574a6","#e2ab68","up","I'm choosing a record."],
+    ["hob-player","Player","Gaming corner",13,10,"#607fae","#e78296","up","I'm practicing a game on the console."],
+    ["hob-film","Viewer","Cinema corner",21,11,"#a7835d","#83c6b3","up","I'm watching the screening."],
+  ] },
+};
+for (const [zone,floors] of Object.entries(extraPeople)) {
+  const bp=INTERIORS[zone as ZoneId];
+  for (const [floor,entries] of Object.entries(floors)) {
+    const target=floor==="2"?bp.upperFloor:bp;
+    if (!target || !entries) continue;
+    for (const [id,name,role,tileX,tileY,color,accent,facing,greeting] of entries) {
+      target.npcs.push({id,name,role,tileX,tileY,color,accent,facing,greeting,
+        lines:[greeting],linkedZoneId:zone as ZoneId});
+    }
+  }
+}

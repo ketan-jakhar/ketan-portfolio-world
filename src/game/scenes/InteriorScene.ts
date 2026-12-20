@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { designWalls, personDesign } from "@/data/interiorDesign";
 import { INTERIORS, type InteriorBlueprint, type InteriorFloorData } from "@/data/interiors";
 import { TILE_SIZE, type NpcDefinition, type ZoneId } from "@/data/portfolio";
 import { eventBus, type InteractablePayload, type ThemeMode } from "@/game/events";
@@ -83,7 +84,11 @@ export class InteriorScene extends Phaser.Scene {
   getRenderActors() {
     return {
       player: { x: this.playerX, y: this.playerY, facing: this.facing },
-      people: this.npcSprites.map(n => ({ x: n.sprite.x, y: n.sprite.y, key: n.spriteBase })),
+      people: this.npcSprites.map((n,i) => {
+        const def=this.activeFloor.npcs[i];
+        return { x:(def.tileX+.5)*TILE_SIZE, y:(def.tileY+.5)*TILE_SIZE, key:n.spriteBase,
+          id:def.id, color:def.color, design:personDesign(def.id,def.role,def.facing) };
+      }),
       zone: this.zoneId,
       floor: this.floor,
     };
@@ -150,6 +155,13 @@ export class InteriorScene extends Phaser.Scene {
     );
     if (this.floor === 1) {
       this.solidGrid[bp.exitTile.y][bp.exitTile.x] = false;
+    }
+    for (const wall of designWalls(this.zoneId,this.floor)) {
+      if (!wall.solid) continue;
+      for(let i=0;i<wall.length;i++) {
+        const x=wall.x+(wall.axis==="x"?i:0), y=wall.y+(wall.axis==="y"?i:0);
+        if(x>0 && x<bp.cols-1 && y>1 && y<bp.rows-1) this.solidGrid[y][x]=true;
+      }
     }
 
     // 1. Distinct Theme-Specific Floor Rendering!
