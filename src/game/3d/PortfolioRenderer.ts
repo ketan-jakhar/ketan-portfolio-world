@@ -288,6 +288,7 @@ class Parts {
       this.box(accent,x,.34,z+.25,width-.25,.06,.04);
       for(let i=0;i<7;i++) this.box(0x956d4c,x-.86+i*.28,.35,z+.27,.035,.39,.035);
       if(k==="cafe_counter") {
+        this.add("round",0xd9d1bf,x,.69,z,2.3,.085,.89);
         this.add("round",metal,x-.62,.89,z-.06,.57,.48,.49);
         this.box(dark,x-.62,.91,z+.2,.42,.12,.04);
         this.add("cylinder",0xf1dfba,x+.52,.76,z+.1,.16,.2,.16);
@@ -384,6 +385,7 @@ class Parts {
     this.add("round",wood,x,.57,z,w,.13,.69);
     for (const dx of [-w*.36,w*.36]) this.box(metal,x+dx,.27,z,.12,.54,.47);
     if (/desk|cubicle/.test(k)) {
+      this.add("round",0xb59a78,x,.635,z,w+.04,.065,.72);
       this.add("round",dark,x,.88,z-.12,.55,.4,.1); this.box(accent,x,.88,z-.06,.46,.3,.015);
       this.box(metal,x,.66,z+.15,.49,.035,.16);
       this.add("cylinder",metal,x+.36,.66,z-.12,.17,.04,.17);
@@ -727,43 +729,27 @@ export class PortfolioRenderer {
     this.statics.add(this.roomShadow);
     for(let z=0;z<bp.rows;z++) for(let x=0;x<bp.cols;x++)
       p.box((x+z)%2?bp.floorHex:new THREE.Color(bp.floorHex).lerp(new THREE.Color(bp.floorAltHex),.26).getHex(),x+.5,-.08,z+.5,1,.16,1);
-    p.box(bp.wallHex,bp.cols/2,1.35,.18,bp.cols,2.7,.36);
+    const plaster=new THREE.Color(bp.wallHex).lerp(new THREE.Color(0xb9b5ad),.38).getHex();
+    p.box(plaster,bp.cols/2,1.35,.18,bp.cols,2.7,.36);
     p.box(bp.wallTopHex,bp.cols/2,2.73,.18,bp.cols+.1,.14,.44);
-    for(const x of [.16,bp.cols-.16]) p.box(bp.wallHex,x,.42,bp.rows/2,.32,.84,bp.rows);
-    for(let x=2;x<bp.cols-1;x+=3) {
-      if(bp.theme==="library") {
-        p.box(wood,x,1.4,.41,2.15,2.2,.16);
-        for(let row=0;row<3;row++) for(let col=0;col<7;col++) {
-          const h=.38+(col%3)*.06;
-          p.box([0x8e624f,0x537b7b,0xc69e5b,0x746284][(col+row)%4],
-            x-.84+col*.28,.62+row*.64+h/2,.52,.2,h,.13);
-        }
-      } else if(bp.theme==="arcade"||bp.theme==="cyber"||bp.theme==="gallery") {
-        p.box(dark,x,1.65,.4,2.15,1.4,.13);
-        p.box(hex(bp.accent),x,1.65,.49,1.94,1.18,.04);
-        for(let n=0;n<3;n++) p.box(metal,x-.58+n*.58,1.65,.52,.34,.63,.025);
-      } else {
-        p.box(metal,x,1.65,.39,2.1,1.3,.09); p.box(glass,x,1.65,.45,1.9,1.08,.04);
-        p.box(metal,x,1.65,.48,.04,1.12,.04);
-        p.box(0x8ebec6,x-.61,1.76,.485,.06,.77,.025);
-      }
-      p.box(metal,x,2.5,.45,1.08,.1,.19);
-      p.box(0xf2d49a,x,2.44,.52,.84,.055,.14);
-    }
+    for(const x of [.16,bp.cols-.16]) p.box(plaster,x,.42,bp.rows/2,.32,.84,bp.rows);
+    // Contemporary wall detailing: flush panel joints and a continuous recessed cove.
+    const seam=new THREE.Color(bp.wallHex).lerp(new THREE.Color(0x17212c),.2).getHex();
+    for(let x=2.5;x<bp.cols-1;x+=2.5)
+      p.box(seam,x,1.35,.37,.018,2.4,.025);
+    p.box(bp.wallTopHex,bp.cols/2,2.57,.4,bp.cols-.3,.13,.15);
+    p.box(0xe2c89b,bp.cols/2,2.49,.44,bp.cols-.5,.035,.08);
     p.roomFinish(zone,floor,bp.cols,bp.rows);
     this.label(fl.title,bp.cols/2,3.25,.2,hex(bp.accent));
-    // Baseboards, wall panels and inlaid floor borders.
-    p.box(metal,bp.cols/2,.13,.4,bp.cols-.3,.22,.09);
-    for(const xx of [.34,bp.cols-.34]) p.box(metal,xx,.12,bp.rows/2,.08,.2,bp.rows-.3);
-    p.box(bp.rugHex,bp.cols/2,.007,bp.rows-2.1,2.1,.014,2.2);
-    for(let xx=1;xx<bp.cols-1;xx+=2) {
-      p.box(bp.wallTopHex,xx,.64,.4,1.55,.55,.1);
-      p.box(hex(bp.accent),xx,.4,.46,1.4,.045,.055);
-    }
-    // Flush floor strips and small inset lights follow the room perimeter.
-    for(const zz of [.8,bp.rows-.7]) {
-      p.box(bp.wallTopHex,bp.cols/2,.008,zz,bp.cols-1,.016,.035);
-    }
+    // Flush skirting and a restrained entrance runner.
+    p.box(seam,bp.cols/2,.1,.4,bp.cols-.3,.16,.07);
+    for(const xx of [.34,bp.cols-.34]) p.box(seam,xx,.1,bp.rows/2,.06,.16,bp.rows-.3);
+    p.add("round",new THREE.Color(bp.floorHex).lerp(new THREE.Color(bp.rugHex),.28).getHex(),
+      bp.cols/2,.012,bp.rows-2.1,2.1,.024,2.2);
+    // Large-format floor joints stay low contrast.
+    const grout=new THREE.Color(bp.floorHex).lerp(new THREE.Color(0x55504a),.12).getHex();
+    for(let x=2;x<bp.cols;x+=2) p.box(grout,x,.003,bp.rows/2,.012,.006,bp.rows-.3);
+    for(let z=2;z<bp.rows;z+=2) p.box(grout,bp.cols/2,.003,z,bp.cols-.3,.006,.012);
     for(const d of fl.decor) p.furniture(d.prop,d.tileX+.5,d.tileY+.5,hex(bp.accent));
     for(const s of fl.stations) {
       p.furniture(s.prop,s.tileX+.5,s.tileY+.5,hex(s.color));
